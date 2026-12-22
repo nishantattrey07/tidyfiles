@@ -52,11 +52,13 @@ enum MenuIcon {
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { let s = AppModel.shared.settings; return !s.menuBar && !s.auto }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { Windows.open("main") }; return true }
-    func applicationDidBecomeActive(_ n: Notification) { let m = AppModel.shared; m.modelState = AppleModel.state; m.voiceReady = Voice.ready(m.settings.speech); m.applyLook() }
+    func applicationDidBecomeActive(_ n: Notification) { let m = AppModel.shared; m.checkDay(); m.modelState = AppleModel.state; m.voiceReady = Voice.ready(m.settings.speech); m.applyLook() }
     func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply { // never stop in the middle of a sort
-        if AppModel.shared.desks.values.contains(where: { $0.phase == .sorting }) { Task { @MainActor in while AppModel.shared.desks.values.contains(where: { $0.phase == .sorting }) { try? await Task.sleep(for: .milliseconds(100)) }; a.reply(toApplicationShouldTerminate: true) }; return .terminateLater }
-        if AppModel.shared.projects.moving { Task { @MainActor in while AppModel.shared.projects.moving { try? await Task.sleep(for: .milliseconds(100)) }; a.reply(toApplicationShouldTerminate: true) }; return .terminateLater }
-        return .terminateNow
+        let m = AppModel.shared; Task { @MainActor in
+            while m.desks.values.contains(where: { $0.phase == .sorting }) || m.projects.moving { try? await Task.sleep(for: .milliseconds(100)) }
+            // What the second look found is saved first. A disk that does not answer must not keep the app open.
+            await withTaskGroup(of: Void.self) { g in g.addTask { await m.finishSaving() }; g.addTask { try? await Task.sleep(for: .seconds(5)) }; await g.next(); a.reply(toApplicationShouldTerminate: true); g.cancelAll() }
+        }; return .terminateLater
     }
     /// tidyfiles://open, tidyfiles://search?q=…, or a folder dropped on the Dock icon. A link can open pages; it can never move a file.
     func application(_ a: NSApplication, open urls: [URL]) {

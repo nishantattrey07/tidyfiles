@@ -43,7 +43,7 @@ struct SortPage: View {
                 switch desk.phase {
                 case .sorting: Button("Sorting…") {}.buttonStyle(MainButton()).disabled(true)
                 case .sorted: HStack(spacing: 10) { if let r = desk.runID { Button("Undo") { Task { await m.undo(r) } }.buttonStyle(QuietButton(tint: Tint.green)) }; if !desk.items.isEmpty { Button("See What’s Left") { Task { await m.read(desk.root) } }.buttonStyle(MainButton()) } }
-                default: if !desk.items.isEmpty { Button(desk.ready.count == 1 ? "Sort 1 File" : "Sort \(desk.ready.count) Files") { Task { await m.sort(desk.root) } }.buttonStyle(MainButton()).disabled(desk.phase != .ready || desk.ready.isEmpty).help("Nothing moves before you press this") }
+                default: if !desk.items.isEmpty { let n = desk.ready.count, old = desk.phase == .ready && desk.madeFrom != m.number; Button(old ? "Updating the list…" : n == 1 ? "Sort 1 File" : "Sort \(n) Files") { Task { await m.sort(desk.root) } }.buttonStyle(MainButton()).disabled(desk.phase != .ready || n == 0 || old).help("Nothing moves before you press this") }
                 }
             }.padding(.top, 4)
         }
@@ -58,7 +58,7 @@ struct SortPage: View {
         case .sorted: return [String(localized: "Sorted \(files(desk.landing.count))"), desk.failures.isEmpty ? "" : String(localized: "\(desk.failures.count) stayed: \(desk.failures[0].1)")].filter { !$0.isEmpty }.joined(separator: " · ")
         case .ready:
             if desk.items.isEmpty { return String(localized: "No loose files") }; let f = Set(desk.ready.map(\.folder)).count
-            var l = [String(localized: "\(files(desk.ready.count)) into \(folders(f))")]; if !desk.waiting.isEmpty { l.append(String(localized: "\(desk.waiting.count) to check")) }; if !desk.copies.isEmpty { l.append(plural(desk.copies.count, String(localized: "copy"), String(localized: "copies"))) }; if desk.looking { l.append(String(localized: "taking a second look")) }; return l.joined(separator: " · ")
+            var l = [String(localized: "\(files(desk.ready.count)) into \(folders(f))")]; if !desk.waiting.isEmpty { l.append(String(localized: "\(desk.waiting.count) to check")) }; if !desk.copies.isEmpty { l.append(plural(desk.copies.count, String(localized: "copy"), String(localized: "copies"))) }; if desk.looking { l.append(String(localized: "second look \(desk.looked.0) of \(desk.looked.1)")) }; return l.joined(separator: " · ")
         }
     }
     private var denied: some View {
@@ -117,7 +117,7 @@ struct FolderCard: View {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 8) {
                     ZStack { StoneShape().fill(Tint.stone(folder)).frame(width: 26, height: 26); Image(systemName: Tint.symbol(folder)).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white) }
-                    VStack(alignment: .leading, spacing: 0) { Text(verbatim: last).type(13, .semibold).foregroundStyle(Tint.ink).lineLimit(1); if let parent { Text(verbatim: parent).type(10).foregroundStyle(Tint.faint).lineLimit(1) } }
+                    VStack(alignment: .leading, spacing: 0) { Text(verbatim: last).type(13, .semibold).foregroundStyle(Tint.ink).lineLimit(1).minimumScaleFactor(0.75); if let parent { Text(verbatim: parent).type(10).foregroundStyle(Tint.faint).lineLimit(1) } }
                     Spacer(minLength: 4); Counter(items: items, desk: desk)
                 }
                 Color.clear.frame(height: Slots.height(items.count, width)).frame(maxWidth: .infinity).anchorPreference(key: SlotKey.self, value: .bounds) { [folder: $0] }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -158,7 +158,7 @@ struct Pool: View {
                 case .sorted: Text("All in place").type(17, .medium, .serif).italic().foregroundStyle(Tint.green)
                 case .sorting: TimelineView(.animation(minimumInterval: 1 / 12)) { t in label(desk.landing.filter { Flight.at(desk, $0.id, t.date) < 0.12 }.count) }
                 case .reading(let n, let of) where of > 0: VStack(spacing: 6) { ProgressView(value: Double(n), total: Double(of)).progressViewStyle(.linear).tint(Tint.green).frame(width: 150); Text("Reading \(n) of \(of)").type(12).monospacedDigit().foregroundStyle(Tint.soft) }
-                case .ready: label(desk.items.count)
+                case .ready: label(desk.ready.count)
                 default: EmptyView()
                 }
             }.padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(Tint.card.opacity(0.92)).shadow(color: .black.opacity(0.07), radius: 6, y: 2)).padding(.bottom, 4)

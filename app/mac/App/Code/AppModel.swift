@@ -10,7 +10,19 @@ enum Page: Hashable { case folder(String), search, all, together, map, projects,
 @MainActor @Observable final class Desk: Identifiable {
     enum Phase: Equatable { case idle, reading(Int, Int), ready, sorting, sorted }
     let root: String
-    var phase = Phase.idle; var items: [TrayItem] = []; var left: [LeftAlone] = []; var existing: [String] = []; var refused: String?; var denied = false; var runID: String?; var failures: [(String, String)] = []; var looking = false
+    var phase = Phase.idle; var items: [TrayItem] = []; var left: [LeftAlone] = []; var existing: [String] = []; var refused: String?; var denied = false; var runID: String?; var failures: [(String, String)] = []; var looking = false; var looked = (0, 0)
+    /// The context number the shown list was made with. Sort waits while it is behind.
+    var madeFrom = -1
+    /// Every card that was found, also those a rule hides from the list. All lists start from here.
+    @ObservationIgnored var found: [String: Card] = [:]
+    /// Counts your changes and removals. A list that was started before one of them is made again.
+    @ObservationIgnored var revision = 0
+    /// Counts readings and sorts. Results of an older one are ignored.
+    @ObservationIgnored var turn = 0
+    @ObservationIgnored var run: Task<Void, Never>?; @ObservationIgnored var wanted = false; @ObservationIgnored var rush = false; @ObservationIgnored var shownAt = ContinuousClock.now - .seconds(1); @ObservationIgnored var closer: Task<Void, Never>?
+    var isReading: Bool { if case .reading = phase { true } else { false } }
+    /// A new reading or a sort: whatever still runs for this folder is too late.
+    func turnOver() { turn += 1; revision += 1; wanted = false; closer?.cancel(); closer = nil; looking = false }
     var landing: [TrayItem] = [] { didSet { order = Dictionary(landing.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) } } // what the last sort moved, kept so the pieces can fly and stay
     var started: Date?; var epoch = 0; var _sets: [CopySet] = []; var order: [String: Int] = [:]
     nonisolated var id: String { root }
@@ -29,7 +41,10 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     static var home: String { ProcessInfo.processInfo.environment["TIDYFILES_HOME"] ?? NSHomeDirectory() }
 
     let store: Store, mover: Mover, disk = Disk(), pool = ReaderPool(), meaning = Meaning()
-    var settings: Prefs { didSet { if settings != oldValue { save(); if settings.rules != oldValue.rules || settings.memory != oldValue.memory || settings.folderNames != oldValue.folderNames || settings.rename != oldValue.rename || settings.dateAt != oldValue.dateAt || settings.photoGroups != oldValue.photoGroups || settings.fyStart != oldValue.fyStart { replan() } } } }
+    var settings: Prefs { didSet { if settings != oldValue { save(); settingsChanged(oldValue) } } }
+    /// Goes up when rules, habits, naming settings, learned words or the day change: every decision depends on them.
+    private(set) var number = 0; @ObservationIgnored private(set) var ctx = Context()
+    @ObservationIgnored let maker = ListMaker(); @ObservationIgnored private var readings = 0; @ObservationIgnored private var memories = 0; @ObservationIgnored private var labelling: Task<Void, Never>?; @ObservationIgnored private var saving: Task<Void, Never>?; @ObservationIgnored private(set) var unsaved = false; @ObservationIgnored private var historyTurn = 0
     @ObservationIgnored var shelf = Shelf()
     var runs: [Run] = []; var desks: [String: Desk] = [:]; var sidebar = true
     var page: Page? { didSet { if page != oldValue { onPage() } } }
@@ -51,7 +66,6 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         store = Store(support: support); mover = Mover(support: support); settings = store.load(Prefs.self, "settings.json") ?? Prefs()
     }
     var support: String { store.support }
-    var ctx: Context { settings.context(bayes) }
     var sources: [Source] { settings.sources }
     func desk(_ root: String) -> Desk { if let d = desks[root] { return d }; let d = Desk(root); desks[root] = d; return d }
     /// What a folder is called on the page. The practice folder has a name of its own.
@@ -62,7 +76,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     func begin() {
         voiceReady = Voice.ready(settings.speech)
-        bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers()
+        bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
         let fixed = mover.recoverAll(); runs = mover.list()
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
         if let b = store.load([String: [UInt64]].self, "baseline.json") { baseline = b.mapValues(Set.init) }
@@ -74,7 +88,10 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         for v in (try? disk.list("/Volumes")) ?? [] { mounted("/Volumes/\(v)") }
     }
     private func save() { store.save(settings, "settings.json") }
-    private func saveCards() { let l = shelf.all, s = store; Task.detached(priority: .utility) { s.save(l, "cards.json") } }
+    /// One after the other, so an older copy never lands on a newer one.
+    private func saveCards() { let l = shelf, s = store, before = saving; unsaved = false; saving = Task.detached(priority: .utility) { await before?.value; s.save(l.all, "cards.json") } }
+    /// Before the app stops: what the second look found is written down, and a save that runs is finished.
+    func finishSaving() async { for d in desks.values { d.closer?.cancel() }; if unsaved { saveCards() }; await saving?.value }
     func applyLook() {
         NSApp.appearance = settings.look == "light" ? NSAppearance(named: .aqua) : settings.look == "dark" ? NSAppearance(named: .darkAqua) : nil
         if settings.icon != "marble", let p = Bundle.main.path(forResource: "icon-\(settings.icon)", ofType: "png"), let i = NSImage(contentsOfFile: p) { NSApp.applicationIconImage = i } else { NSApp.applicationIconImage = nil }
@@ -95,7 +112,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if !settings.sources.contains(where: { $0.path == path }) { settings.sources.append(Source(path, note: note)); rebase(path) }
         if open { page = .folder(path) }; watch(); return true
     }
-    func remove(_ s: Source) { settings.sources.removeAll { $0.path == s.path }; touch(); desks[s.path] = nil; shelf.keep([], under: s.path); touch(); saveCards(); if page == .folder(s.path) { page = settings.sources.first.map { .folder($0.path) } }; if settings.sources.isEmpty { welcome = true }; watch() }
+    func remove(_ s: Source) { settings.sources.removeAll { $0.path == s.path }; touch(); desks[s.path]?.turnOver(); desks[s.path] = nil; shelf.keep([], under: s.path); touch(); saveCards(); if page == .folder(s.path) { page = settings.sources.first.map { .folder($0.path) } }; if settings.sources.isEmpty { welcome = true }; watch() }
 
     // MARK: Read a folder
 
@@ -108,68 +125,115 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         default: break
         }
     }
-    func refresh() { switch page { case .folder(let r): Task { await read(r) }; case .clean: Task { await findClean() }; case .projects: projects.read(); default: runs = mover.list(); Task { await indexAll() } } }
+    func refresh() { switch page { case .folder(let r): Task { await read(r) }; case .clean: Task { await findClean() }; case .projects: projects.read(); default: Task { await history(); await indexAll() } } }
 
     func read(_ root: String) async {
-        let d = desk(root); if case .reading = d.phase { return }; if d.phase == .sorting { return }
-        d.phase = .reading(0, 0); d.refused = nil; d.denied = false; d.landing = []; d.failures = []; d.runID = nil
+        let d = desk(root); if d.isReading || d.phase == .sorting { return }
+        d.turnOver(); let turn = d.turn; d.phase = .reading(0, 0); d.refused = nil; d.denied = false; d.landing = []; d.failures = []; d.runID = nil
         let disk = disk
+        func stop() { d.found = [:]; d.items = []; d.madeFrom = number; d.phase = .ready }
         let s: ScanResult
-        do { s = try await Task.detached { try scan(root, disk: disk) }.value } catch { d.denied = true; d.items = []; d.phase = .ready; return }
-        d.left = s.left; d.existing = s.folders; d.refused = s.refused; if s.refused != nil { d.items = []; d.phase = .ready; return }
-        var cards: [Card] = []; var todo: [FileInfo] = []
-        for f in s.files { if let c = shelf.known(f, root: root), c.readAt > 0 { cards.append(c) } else { todo.append(f) } }
-        d.phase = .reading(cards.count, s.files.count); plan(d, cards)
+        do { s = try await Task.detached { try scan(root, disk: disk) }.value } catch { if d.turn == turn { d.denied = true; stop() }; return }
+        guard d.turn == turn else { return }
+        d.left = s.left; d.existing = s.folders; d.refused = s.refused; if s.refused != nil { stop(); return }
+        var found: [String: Card] = [:], slow: [FileInfo] = []
         // Files whose type says it all need no reading: they come first, so the page fills at once.
-        let quick = todo.filter { Self.needsNoReading($0) }; for f in quick { var c = Card(f, root: root); c.readAt = Date().timeIntervalSince1970; c.label(c.suggest(ctx)); shelf.put(c); cards.append(c) }
-        plan(d, cards); d.phase = .reading(cards.count, s.files.count)
-        let slow = todo.filter { !Self.needsNoReading($0) }, bag = Bag(cards)
-        await pool.read(slow) { f, r in await self.took(f, r, root: root, bag: bag, desk: d, total: s.files.count) }
-        cards = await bag.all; await pool.rest()
-        let infos = cards.map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value
-        plan(d, cards, sets); d.phase = .ready; d.epoch = stamp; touch(); saveCards()
-        await lookCloser(d)
+        for f in s.files { if let c = shelf.known(f, root: root), c.readAt > 0 { found[f.path] = c } else if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = Date().timeIntervalSince1970; shelf.put(c); found[f.path] = c } else { slow.append(f) } }
+        d.found = found; d.phase = .reading(found.count, s.files.count); plan(d, rush: true)
+        await pool.read(slow, each: { f, r in await self.took(f, r, desk: d, turn: turn, total: s.files.count) }); await pool.rest()
+        guard d.turn == turn else { return }
+        let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value
+        guard d.turn == turn else { return }
+        d.copySets = sets; repeat { plan(d, rush: true); await d.run?.value; guard d.turn == turn else { return } } while d.wanted
+        d.phase = .ready; if d.madeFrom != number { plan(d, rush: true) }; touch(); d.epoch = stamp; saveCards()
+        let closer = Task { await lookCloser(d) }; d.closer = closer; await closer.value
         // Files saved a moment ago were left out. Look once more when they have settled, unless you are at work on the list.
-        if s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }) { Task { try? await Task.sleep(for: .seconds(6)); if case .folder(root) = self.page, d.phase == .ready, !d.items.contains(where: { $0.byHand }), self.why == nil, self.viewer == nil { await self.read(root) } } }
+        if d.turn == turn, s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }) { Task { try? await Task.sleep(for: .seconds(6)); if case .folder(root) = self.page, d.phase == .ready, !d.items.contains(where: { $0.byHand }), self.why == nil, self.viewer == nil { await self.read(root) } } }
     }
     static func needsNoReading(_ f: FileInfo) -> Bool { ["installer", "archive", "code", "font", "design", "other"].contains(f.group) || f.ext == "mobi" || f.ext == "azw3" }
     private actor Bag { var all: [Card]; init(_ c: [Card]) { all = c }; func add(_ c: Card) -> Int { all.append(c); return all.count } }
-    private func took(_ f: FileInfo, _ r: Reading, root: String, bag: Bag, desk d: Desk?, total: Int) async {
-        let c = card(f, r, root: root); let n = await bag.add(c); shelf.put(c)
-        guard let d else { return }; d.phase = .reading(n, total)
-        if n < 60 || n % 12 == 0 { plan(d, await bag.all) }
+    private func took(_ f: FileInfo, _ r: Reading, desk d: Desk, turn: Int, total: Int) {
+        guard d.turn == turn else { return }; let c = blank(f, r, root: d.root); d.found[c.path] = c; shelf.put(c); plan(d)
     }
-    private func card(_ f: FileInfo, _ r: Reading, root: String) -> Card {
+    /// The card of a file that was read, before anything is decided about it.
+    private func blank(_ f: FileInfo, _ r: Reading, root: String) -> Card {
         var c = Card(f, root: root); c.keep(r); c.readAt = Date().timeIntervalSince1970
         if settings.eventsForPhotos, c.group == "image", let day = c.takenDate { c.event = Events.at(day, c.takenTime) }
-        c.label(c.suggest(ctx)); return c
+        return c
     }
-    private func plan(_ d: Desk, _ cards: [Card], _ sets: [CopySet]? = nil) {
-        let made = makeTray(cards.sorted { $0.mtime > $1.mtime }, ctx: ctx, copies: sets ?? d.copySets, leaveOut: Set(settings.leaveOut), before: d.items); if let sets { d.copySets = sets }
-        d.items = settle(made, root: d.root, existing: d.existing, disk: disk)
-    }
-    /// Rules or habits changed: work the list out again. Nothing is read twice.
-    func replan() { for d in desks.values where d.phase == .ready { plan(d, d.items.map(\.card)) }; for c in shelf.all { var c = c; c.label(c.suggest(ctx)); shelf.put(c) }; touch() }
-    private func replace(_ d: Desk, _ c: Card) { shelf.put(c); plan(d, d.items.map { $0.id == c.path ? c : $0.card }) }
+    private func card(_ f: FileInfo, _ r: Reading, root: String) -> Card { var c = blank(f, r, root: root); c.label(c.suggest(ctx)); return c }
 
-    /// Second look at what the first readers were not sure about: voice notes, then Apple's model. One file at a time.
-    private func lookCloser(_ d: Desk) async {
-        d.looking = true; defer { d.looking = false }
-        for it in d.items where d.phase == .ready {
-            var c = it.card
-            if ["audio", "video"].contains(c.group), c.segments.isEmpty, c.how != "speech", voiceReady, (c.duration ?? 0) < 3600, it.card.kind != "screenrec" { c = await hear(c); if d.phase == .ready { replace(d, c) } }
-            else if settings.appleModel, modelState == .ready, c.says == nil, it.waits || (c.kind == "letter" && isUnclear(c.name)), c.text.count > 20 { c.says = await AppleModel.facts(c.text, name: c.name) ?? ModelSays(); if d.phase == .ready { replace(d, c) } }
+    // MARK: Lists, made away from the window
+
+    /// Asks for a new list. Files and answers show at most twice a second; what you do yourself does not wait.
+    private func plan(_ d: Desk, rush: Bool = false) { d.wanted = true; if rush { d.rush = true }; if d.run == nil { d.run = Task { await makeLists(d) } } }
+    private func makeLists(_ d: Desk) async {
+        defer { d.run = nil }
+        while d.wanted, desks[d.root] === d, d.phase == .ready || d.isReading {
+            while !d.rush, ContinuousClock.now - d.shownAt < .milliseconds(500) { try? await Task.sleep(for: .milliseconds(40)) }
+            guard desks[d.root] === d, d.phase == .ready || d.isReading else { return }
+            d.wanted = false; d.rush = false; let revision = d.revision, turn = d.turn, n = number
+            let o = ListMaker.Order(root: d.root, cards: Array(d.found.values), context: ctx, number: n, copies: d.copySets, leaveOut: Set(settings.leaveOut), before: d.items, existing: d.existing), inputs = d.found
+            guard let made = try? await maker.list(o, disk: disk) else { return }
+            guard desks[d.root] === d, d.phase == .ready || d.isReading else { return }
+            guard d.turn == turn, d.revision == revision else { d.wanted = true; d.rush = true; continue }
+            if d.items != made.items { d.items = made.items }; d.madeFrom = n; d.shownAt = .now; if case .reading(_, let of) = d.phase { d.phase = .reading(inputs.count, of) }
+            for (p, s) in made.decisions { guard let c = shelf.cards[p], let from = inputs[p] else { continue }; var x = c; x.label(s); if !x.sameLabel(c) { shelf.update(p, ifSame: DecisionInput(from)) { $0.label(s) } } }
+            if n != number { d.wanted = true; d.rush = true }
         }
-        saveCards()
     }
-    private func hear(_ c: Card) async -> Card {
-        var c = c; let s = await Voice.listen(c.path, lang: settings.speech); c.segments = s; c.text = s.map(\.text).joined(separator: "\n"); c.how = "speech"
-        if let first = s.first?.text { c.ownTitle = headline(c.text) ?? squash(first).head(60) }; c.label(c.suggest(ctx)); shelf.put(c); return c
+    private func settingsChanged(_ old: Prefs) {
+        let s = settings
+        if s.memory != old.memory, s.memory == Memory() || s.memory.papers.isEmpty && !old.memory.papers.isEmpty { memories += 1 }
+        if s.memory.papers != old.memory.papers { let l = s.memory.papers; Task { let b = await Task.detached { Bayes(extra: l) }.value; if settings.memory.papers == l { bayes = b; contextChanged(labels: true) } } }
+        func alone(_ p: Prefs) -> [Rule] { p.rules.filter { $0.on && $0.then.leave } }
+        if s.rules != old.rules || s.memory.sender != old.memory.sender || s.memory.kind != old.memory.kind || s.folderNames != old.folderNames || s.rename != old.rename || s.dateAt != old.dateAt || s.photoGroups != old.photoGroups || s.fyStart != old.fyStart { contextChanged(labels: alone(s) != alone(old)) }
+    }
+    /// Every open list is made again. Nothing is read twice. Labels, which search uses, depend only on rules and learned words.
+    private func contextChanged(labels: Bool) {
+        ctx = settings.context(bayes); number += 1; for d in desks.values where d.phase == .ready || d.isReading { plan(d, rush: true) }
+        guard labels || labelling != nil else { return }; labelling?.cancel()
+        labelling = Task(priority: .background) {
+            try? await Task.sleep(for: .seconds(1)); if Task.isCancelled { return }; let l = Array(shelf.cards.values), c = ctx, n = number
+            for part in stride(from: 0, to: l.count, by: 50) {
+                while Self.saving { try? await Task.sleep(for: .seconds(20)); if Task.isCancelled { return } }
+                let some = Array(l[part..<min(l.count, part + 50)]); guard let made = try? await maker.decide(some, c, n, keep: false), !Task.isCancelled else { return }
+                for x in some { if let s = made[x.path] { var y = x; y.label(s); if !y.sameLabel(x) { shelf.update(x.path, ifSame: DecisionInput(x)) { $0.label(s) } } } }
+            }
+            let s = stamp; touch(); for d in desks.values where d.epoch == s { d.epoch = stamp }; labelling = nil; saveCards()
+        }
+    }
+    /// Work that nobody waits for rests while the Mac saves power or is hot.
+    private static var saving: Bool { let p = ProcessInfo.processInfo; return p.isLowPowerModeEnabled || p.thermalState == .serious || p.thermalState == .critical }
+    /// A new day changes what counts as a date in the future.
+    func checkDay() { if ctx.today != isoLocal(Date()) { contextChanged(labels: false) } }
+    /// Changes one card everywhere, unless the file or its card changed in the meantime. Never brings a card back.
+    @discardableResult private func update(_ d: Desk, _ path: String, ifSame i: DecisionInput, _ change: (inout Card) -> Void) -> Bool {
+        guard var c = d.found[path], DecisionInput(c) == i else { return false }; change(&c); d.found[path] = c; shelf.update(path, ifSame: i, change); return true
+    }
+
+    /// Second look at what the first readers were not sure about: voice notes, then Apple's model. One file at a time. The next list decides with the answer and renews the label.
+    private func lookCloser(_ d: Desk) async {
+        let turn = d.turn; func listens(_ c: Card) -> Bool { ["audio", "video"].contains(c.group) && c.segments.isEmpty && c.how != "speech" && voiceReady && (c.duration ?? 0) < 3600 && c.kind != "screenrec" }
+        func asks(_ c: Card, _ it: TrayItem) -> Bool { settings.appleModel && modelState == .ready && c.says == nil && (it.waits || (it.card.kind == "letter" && isUnclear(c.name))) && c.text.count > 20 }
+        let todo = d.items.filter { listens($0.card) || asks($0.card, $0) }.map(\.id); guard !todo.isEmpty else { return }
+        d.looking = true; d.looked = (0, todo.count); defer { if d.turn == turn { d.looking = false }; if unsaved { saveCards() } }
+        for (n, id) in todo.enumerated() {
+            guard !Task.isCancelled, d.turn == turn, d.phase == .ready else { return }
+            guard let c = d.found[id], let it = d.items.first(where: { $0.id == id }), !it.byHand else { d.looked.0 = n + 1; continue }; let was = DecisionInput(c)
+            if listens(c) { let h = await heard(c); if Task.isCancelled || d.turn != turn { return }; if update(d, id, ifSame: was, { $0.segments = h.segments; $0.text = h.text; $0.how = h.how; $0.ownTitle = h.ownTitle }) { unsaved = true; plan(d) } }
+            else if asks(c, it) { let a = await AppleModel.facts(c.text, name: c.name); if Task.isCancelled || d.turn != turn { return }; if update(d, id, ifSame: was, { $0.says = a ?? ModelSays() }) { unsaved = true; plan(d) } } // no answer is an answer too, or it would be asked for ever
+            d.looked.0 = n + 1; if unsaved, (n + 1) % 20 == 0 { saveCards() }
+        }
+    }
+    private func heard(_ c: Card) async -> Card {
+        var c = c; let s = await Voice.listen(c.path, lang: settings.speech); c.segments = s; c.text = String(s.map(\.text).joined(separator: "\n").prefix(20000)); c.how = "speech"
+        if let first = s.first?.text { c.ownTitle = headline(c.text) ?? squash(first).head(60) }; c.label(c.suggest(ctx)); return c
     }
 
     // MARK: Changes on the list
 
-    func change(_ d: Desk, _ id: String, _ fn: (inout TrayItem) -> Void) { guard let i = d.items.firstIndex(where: { $0.id == id }) else { return }; fn(&d.items[i]); d.items = settle(d.items, root: d.root, existing: d.existing, disk: disk) }
+    func change(_ d: Desk, _ id: String, _ fn: (inout TrayItem) -> Void) { guard let i = d.items.firstIndex(where: { $0.id == id }) else { return }; var l = d.items; fn(&l[i]); d.items = settle(l, root: d.root, existing: d.existing, disk: disk); d.revision += 1; if d.run != nil { plan(d, rush: true) } }
     func setName(_ d: Desk, _ id: String, _ raw: String) { let ext = d.items.first { $0.id == id }?.card.ext ?? "", s = cleanStem(raw.hasSuffix(".\(ext)") ? String(raw.dropLast(ext.count + 1)) : raw, ext: ext); if !s.isEmpty { change(d, id) { $0.stem = s; $0.byHand = true; $0.on = true } } }
     /// "It's something else": file it there, and remember for next time.
     func setFolder(_ d: Desk, _ id: String, _ folder: String, remember: Bool = true) {
@@ -177,47 +241,55 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         change(d, id) { $0.folder = f; $0.byHand = true; $0.on = true; $0.copyOf = nil }
         if remember { settings.memory.learn([Taught(sender: it.plan.sender, kind: it.card.kind, folder: f, was: it.plan.folder)]); offers = settings.memory.offers() }
     }
-    func leaveOut(_ d: Desk, _ id: String) { settings.leaveOut.append(id); d.items.removeAll { $0.id == id } }
+    func leaveOut(_ d: Desk, _ id: String) { settings.leaveOut.append(id); drop(d, id) }
+    private func drop(_ d: Desk, _ id: String) { d.found[id] = nil; d.items.removeAll { $0.id == id }; d.revision += 1 }
     func accept(_ o: RuleOffer) { if let r = try? parseRule(o.text) { settings.rules.append(r) }; decline(o) }
     func decline(_ o: RuleOffer) { settings.memory.offered.append(o.id); offers = settings.memory.offers() }
 
     // MARK: Sort and undo
 
     func sort(_ root: String) async {
-        let d = desk(root); guard d.phase == .ready, !d.ready.isEmpty else { return }
+        let d = desk(root); checkDay()
+        // However the sort was started, it never works from a list that is older than your last rule.
+        while d.phase == .ready, d.madeFrom != number { plan(d, rush: true); await d.run?.value }
+        guard d.phase == .ready, !d.ready.isEmpty else { return }
         let go = d.ready, list = steps(go, root: root), mover = mover
-        d.landing = go; d.started = Date(); d.phase = .sorting; Sound.play("set", settings)
+        d.turnOver(); d.landing = go; d.started = Date(); d.phase = .sorting; Sound.play("set", settings)
         let rest = settings.motion && (!NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Shots.on) ? 2.6 : 0.2
         async let pause: Void? = try? await Task.sleep(for: .seconds(rest))
         let out: (id: String, results: [StepResult])
-        do { out = try await Task.detached(priority: .userInitiated) { try mover.run(root: root, steps: list, kind: "sort") }.value } catch { d.phase = .ready; d.landing = []; toast = Toast(text: String(localized: "Nothing was moved"), detail: plainError(error), bad: true); return }
+        do { out = try await Task.detached(priority: .userInitiated) { try mover.run(root: root, steps: list, kind: "sort") }.value } catch { d.phase = .ready; d.landing = []; d.closer = Task { await lookCloser(d) }; if d.madeFrom != number { plan(d, rush: true) }; toast = Toast(text: String(localized: "Nothing was moved"), detail: plainError(error), bad: true); return }
         _ = await pause
-        finish(d, go, list, out); Sound.play("done", settings)
+        await finish(d, go, list, out); Sound.play("done", settings)
         let n = out.results.filter { $0.state == "done" }.count, places = Set(go.map(\.folder)).count
         toast = Toast(text: String(localized: "Sorted \(files(n)) into \(folders(places))"), detail: d.failures.isEmpty ? nil : String(localized: "\(d.failures.count) stayed where they were"), run: out.id, root: root)
     }
-    private func finish(_ d: Desk, _ go: [TrayItem], _ list: [Step], _ out: (id: String, results: [StepResult])) {
+    private func finish(_ d: Desk, _ go: [TrayItem], _ list: [Step], _ out: (id: String, results: [StepResult])) async {
         let ok = Set(out.results.filter { $0.state == "done" }.map(\.i)); var taught: [Taught] = []
         for (i, it) in go.enumerated() {
-            if ok.contains(i) { follow(it.card, to: list[i].to, root: d.root); if !it.byHand, it.copyOf == nil, it.plan.sure { taught.append(Taught(sender: nil, kind: it.card.kind, folder: it.folder, was: it.folder, text: it.card.text, approved: true)) } }
+            if ok.contains(i) { follow(it.card.path, to: list[i].to, root: d.root); if !it.byHand, it.copyOf == nil, it.plan.sure { taught.append(Taught(sender: nil, kind: it.card.kind, folder: it.folder, was: it.folder, text: it.card.text, approved: true)) } }
             else if let r = out.results.first(where: { $0.i == i }) { d.failures.append((it.card.name, r.why ?? "")) }
         }
-        settings.memory.learn(taught); bayes = Bayes(extra: settings.memory.papers)
-        let gone = Set(go.enumerated().filter { ok.contains($0.offset) }.map(\.element.id)); d.items.removeAll { gone.contains($0.id) }; d.landing.removeAll { !gone.contains($0.id) }
-        d.runID = out.id; d.phase = .sorted; runs = mover.list(); touch(); d.epoch = stamp; saveCards()
+        // The words of the papers you approved are collected away from the window, then added to what is remembered now.
+        let l = taught, era = memories; async let now: Void = history(); let papers = await Task.detached { var m = Memory(); m.learn(l); return m.papers }.value; await now
+        if !papers.isEmpty, era == memories { settings.memory.add(papers) }
+        let gone = Set(go.enumerated().filter { ok.contains($0.offset) }.map(\.element.id)); d.items.removeAll { gone.contains($0.id) }; for p in gone { d.found[p] = nil }; d.landing.removeAll { !gone.contains($0.id) }
+        d.runID = out.id; d.phase = .sorted; touch(); d.epoch = stamp; saveCards()
     }
-    /// The card goes with its file.
-    private func follow(_ c: Card, to path: String, root: String) { var c = c; shelf.drop(c.path); c.path = path; c.name = baseOf(path); c.root = root; c.folder = dirOf(String(path.dropFirst(root.count + 1))); if let s = try? disk.stat(path) { c.mtime = s.mtime; c.inode = s.inode; c.size = s.size }; shelf.put(c) }
+    /// What was done, read again away from the window. An older answer never replaces a newer one.
+    private func history() async { historyTurn += 1; let t = historyTurn, m = mover, l = await Task.detached(priority: .userInitiated) { m.list() }.value; if t == historyTurn { runs = l } }
+    /// The card of now goes with its file. If it was forgotten in the meantime, it stays forgotten.
+    private func follow(_ from: String, to path: String, root: String) { guard var c = shelf.cards[from] else { return }; shelf.drop(from); c.path = path; c.name = baseOf(path); c.root = root; c.folder = dirOf(String(path.dropFirst(root.count + 1))); if let s = try? disk.stat(path) { c.mtime = s.mtime; c.inode = s.inode; c.size = s.size }; shelf.put(c) }
 
     func undo(_ id: String, only: Set<Int>? = nil) async {
         guard let r = mover.load(id) else { return }; let mover = mover
         let git = r.kind == "code" ? projects.git : nil
         let out = await Task.detached(priority: .userInitiated) { mover.undo(r, only: only, after: { o in if o.note?.kind == "worktree", let repo = o.note?.label { _ = git?.unlock(repo, o.from) } }) }.value
-        for x in out where x.state == "undone" { if let o = r.ops.first(where: { $0.i == x.i }), let c = shelf.cards[o.to] { follow(c, to: x.renamed.map { join(dirOf(o.from), $0) } ?? o.from, root: r.root) }; if let o = r.ops.first(where: { $0.i == x.i }) { baseline[r.root, default: []].insert(o.inode) } }
-        saveBaseline(); runs = mover.list(); touch(); saveCards(); arrived.removeAll { $0.run == id }
+        for x in out where x.state == "undone" { if let o = r.ops.first(where: { $0.i == x.i }), shelf.cards[o.to] != nil { follow(o.to, to: x.renamed.map { join(dirOf(o.from), $0) } ?? o.from, root: r.root) }; if let o = r.ops.first(where: { $0.i == x.i }) { baseline[r.root, default: []].insert(o.inode) } }
+        saveBaseline(); await history(); touch(); saveCards(); arrived.removeAll { $0.run == id }
         let bad = out.filter { $0.state == "failed" }, n = out.count - bad.count; Sound.play("undo", settings)
         toast = Toast(text: String(localized: "Put \(r.kind == "code" ? folders(n) : files(n)) back"), detail: bad.first.map { b in "\(told(b.why) ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
-        for d in desks.values where d.root == r.root || r.root.hasPrefix(d.root) { d.phase = .idle }
+        for d in desks.values where d.root == r.root || r.root.hasPrefix(d.root) { d.turnOver(); d.phase = .idle }
         if page == .folder(r.root) { await read(r.root) } else if page == .clean { await findClean() } else if r.kind == "code", !projects.roots.isEmpty { projects.read(); if projects.caches != nil { await projects.look() } }
     }
     func forgetHistory(before: Date) { for r in runs where r.date < before { mover.forget(r.id) }; runs = mover.list() }
@@ -228,10 +300,10 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         do {
             let out = try await Task.detached(priority: .userInitiated) { try mover.run(root: root, also: also, steps: list, kind: kind, pause: pause, check: check, after: after) }.value
             let done = Set(out.results.filter { $0.state == "done" }.map(\.i)), roots = settings.sources.map(\.path)
-            for (i, s) in list.enumerated() where done.contains(i) { if s.folder { for p in shelf.cards.keys where p.hasPrefix(s.from + "/") { shelf.drop(p) } } else if s.act == .trash { shelf.drop(s.from) } else if let c = shelf.cards[s.from], let r = roots.first(where: { s.to.hasPrefix($0 + "/") }) { follow(c, to: s.to, root: r) } }
-            runs = mover.list(); touch(); saveCards(); let bad = out.results.first { $0.state != "done" }
+            for (i, s) in list.enumerated() where done.contains(i) { if s.folder { for p in shelf.cards.keys where p.hasPrefix(s.from + "/") { shelf.drop(p) } } else if s.act == .trash { shelf.drop(s.from) } else if let r = roots.first(where: { s.to.hasPrefix($0 + "/") }) { follow(s.from, to: s.to, root: r) } }
+            await history(); touch(); saveCards(); let bad = out.results.first { $0.state != "done" }
             toast = Toast(text: say(done), detail: told(bad?.why), run: done.isEmpty ? nil : out.id, root: root, bad: done.isEmpty)
-            for d in desks.values where d.phase == .sorted || d.phase == .ready { d.phase = .idle }; return !done.isEmpty
+            for d in desks.values where d.phase == .sorted || d.phase == .ready { d.turnOver(); d.phase = .idle }; return !done.isEmpty
         } catch { toast = Toast(text: String(localized: "Nothing was moved"), detail: plainError(error), bad: true); return false }
     }
     func rootOf(_ p: String) -> String? { settings.sources.map(\.path).first { p.hasPrefix($0 + "/") } }
@@ -248,16 +320,18 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         guard indexing == nil else { return }; let disk = disk
         for s in settings.sources where s.on {
             let root = s.path, files = await Task.detached(priority: .utility) { walk(root, disk: disk) }.value; shelf.keep(Set(files.map(\.path)), under: root)
-            var todo: [FileInfo] = []; for f in files { if let c = shelf.known(f, root: root), c.readAt > 0 { continue }; if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = 1; c.label(c.suggest(ctx)); shelf.put(c) } else { todo.append(f) } }
+            let era = readings; var todo: [FileInfo] = [], quick: [Card] = []; for f in files { if let c = shelf.known(f, root: root), c.readAt > 0 { continue }; if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = 1; shelf.put(c); quick.append(c) } else { todo.append(f) } }; await label(quick)
             touch(); var n = 0; let total = todo.count; if total > 0 { indexing = (0, total) }
             for part in stride(from: 0, to: total, by: 24) {
-                while ProcessInfo.processInfo.isLowPowerModeEnabled || ProcessInfo.processInfo.thermalState == .serious { try? await Task.sleep(for: .seconds(20)) }
-                await pool.read(Array(todo[part..<min(total, part + 24)])) { f, r in await MainActor.run { self.shelf.put(self.card(f, r, root: root)) } }; n = min(total, part + 24); indexing = (n, total); touch()
+                while Self.saving { try? await Task.sleep(for: .seconds(20)) }
+                await pool.read(Array(todo[part..<min(total, part + 24)])) { f, r in await self.keepRead(f, r, root: root, era: era) }; await label(todo[part..<min(total, part + 24)].compactMap { shelf.cards[$0.path] }); n = min(total, part + 24); indexing = (n, total); touch()
             }
             indexing = nil
         }
         await pool.rest(); saveCards(); if settings.meaning { await measure() }; publishWidget()
     }
+    private func keepRead(_ f: FileInfo, _ r: Reading, root: String, era: Int) { if era == readings, (shelf.known(f, root: root)?.readAt ?? 0) == 0 { shelf.put(blank(f, r, root: root)) } } // the open page may have read it first, and the model may have answered
+    private func label(_ l: [Card]) async { guard !l.isEmpty, let made = try? await maker.decide(l, ctx, number, keep: false) else { return }; for c in l { if let s = made[c.path] { shelf.update(c.path, ifSame: DecisionInput(c)) { $0.label(s) } } } }
     private func measure() async {
         let todo = shelf.all.filter { $0.vecs.isEmpty && !Self.needsNoReading($0.info) }, m = meaning; guard !todo.isEmpty else { return }
         for part in stride(from: 0, to: todo.count, by: 40) { let l = Array(todo[part..<min(todo.count, part + 40)]); let v = await Task.detached(priority: .background) { l.map { ($0.path, m.vectors($0)) } }.value; for (p, x) in v { if var c = shelf.cards[p] { c.vecs = x; shelf.put(c) } } }
@@ -324,11 +398,13 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         let files = paths.compactMap { p -> FileInfo? in guard let s = try? disk.stat(p), s.isFile, !s.cloudOnly else { return nil }; return withStat(FileInfo(path: p), s) }.prefix(300)
         for f in files { if let c = shelf.known(f, root: dirOf(f.path)), c.readAt > 1 { addRename(c) } else if Self.needsNoReading(f) { addRename(card(f, Reading(), root: dirOf(f.path))) } }
         let have = Set(rename.map(\.id)); await pool.read(files.filter { !have.contains($0.path) }) { f, r in
-            var c = await self.card(f, r, root: dirOf(f.path)); if c.group == "audio", await self.voiceReady { c = await self.hear(c) }
+            var c = await self.card(f, r, root: dirOf(f.path)); if c.group == "audio", await self.voiceReady { c = await self.heard(c); await self.keep(c) }
             if await self.settings.appleModel, await self.modelState == .ready, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name) }; await self.addRename(c)
         }
         await pool.rest()
     }
+    private func keep(_ c: Card) { shelf.put(c) }
+    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); let m = maker; Task { await m.forget() }; saveCards() }
     private func addRename(_ c: Card) { rename = resettle(rename + renameTray([c], ctx: ctx)) }
     func resettle(_ l: [TrayItem]) -> [TrayItem] { Dictionary(grouping: l, by: { dirOf($0.id) }).flatMap { settle($1, root: $0, existing: [], disk: disk) }.sorted { $0.card.name.localizedStandardCompare($1.card.name) == .orderedAscending } }
     func renameNow() async {
@@ -351,7 +427,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     static var mailFolder: String { join(NSHomeDirectory(), "Library/Containers/com.apple.mail/Data/Library/Mail Downloads") }
     private func changed(_ roots: Set<String>) async {
         if settings.mail, roots.contains(where: { $0.hasPrefix(Self.mailFolder) }) { bringMail() }
-        for r in roots { if settings.auto, settings.sources.contains(where: { $0.path == r && $0.auto }) { await arrive(r) } else if case .folder(r) = page, NSApp.isActive == false, desk(r).phase == .ready { desk(r).phase = .idle; await read(r) } }
+        for r in roots { if settings.auto, settings.sources.contains(where: { $0.path == r && $0.auto }) { await arrive(r) } else if case .folder(r) = page, NSApp.isActive == false, desk(r).phase == .ready { desk(r).turnOver(); desk(r).phase = .idle; await read(r) } }
     }
     /// Attachments that you open in Mail land in Mail's own folder. A copy comes to the first folder; Mail keeps its own.
     private func bringMail() {
@@ -368,17 +444,17 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         guard !fresh.isEmpty, desk(root).phase != .sorting else { return }
         for f in fresh {
             var r = Reading(); if !Self.needsNoReading(f) { let b = Bag([]); await pool.read([f]) { _, x in _ = await b.add({ var c = Card(f, root: root); c.keep(x); return c }()) }; r = await b.all.first?.reading ?? r }
-            var c = card(f, r, root: root); if c.group == "audio", voiceReady { c = await hear(c) }
-            if settings.appleModel, modelState == .ready, !c.suggest(ctx).sure, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name) }
+            var c = card(f, r, root: root); if c.group == "audio", voiceReady { c = await heard(c) }
+            if settings.appleModel, modelState == .ready, !c.suggest(ctx).sure, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name); c.label(c.suggest(ctx)) }
             baseline[root, default: []].insert(f.inode); shelf.put(c)
             let twins = shelf.all.filter { $0.root == root && $0.path != f.path && $0.size == f.size }.map(\.info) + [f], sets = await Task.detached { copies(twins, disk: disk) }.value.filter { $0.extra.contains { $0.path == f.path } }
             var t = settle(makeTray([c], ctx: ctx, copies: sets), root: root, existing: s.folders, disk: disk); guard !t.isEmpty else { continue }
-            if t[0].waits || !t[0].on { show(Arrived(path: f.path, name: f.name, was: f.name, folder: "", run: nil, root: root, waits: true)); if desk(root).phase == .ready { desk(root).phase = .idle }; continue }
+            if t[0].waits || !t[0].on { show(Arrived(path: f.path, name: f.name, was: f.name, folder: "", run: nil, root: root, waits: true)); if desk(root).phase == .ready { desk(root).turnOver(); desk(root).phase = .idle }; continue }
             t[0].on = true; let step = steps(t, root: root); guard let one = step.first, let out = try? mover.run(root: root, steps: step, kind: "auto"), out.results.first?.state == "done" else { continue }
-            follow(c, to: one.to, root: root); show(Arrived(path: one.to, name: baseOf(one.to), was: f.name, folder: t[0].folder, run: out.id, root: root))
-            if case .folder(root) = page, desk(root).phase == .ready { desk(root).items.removeAll { $0.id == f.path } }
+            follow(f.path, to: one.to, root: root); show(Arrived(path: one.to, name: baseOf(one.to), was: f.name, folder: t[0].folder, run: out.id, root: root))
+            if case .folder(root) = page, desk(root).phase == .ready { drop(desk(root), f.path) }
         }
-        await pool.rest(); saveBaseline(); runs = mover.list(); touch(); saveCards(); publishWidget()
+        await pool.rest(); saveBaseline(); await history(); touch(); saveCards(); publishWidget()
     }
     private func show(_ a: Arrived) { arrived.insert(a, at: 0); if arrived.count > 30 { arrived.removeLast() }; arrivals.show(a, self); Sound.play("set", settings) }
     func learnFromFinder() async { let m = mover, r = Array(runs.prefix(20)); let l = await Task.detached(priority: .background) { m.manualMoves(r) }.value; guard !l.isEmpty else { return }; settings.memory.learn(l.map(\.taught)); for x in l { mover.markSeen(x.run, x.i) }; offers = settings.memory.offers() }
@@ -410,7 +486,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         store.save(w, "widget.json"); store.save(runs.prefix(60).flatMap(\.done).filter { $0.act == .move }.map(\.to), "marks.json"); WidgetPing.reload()
     }
 }
-extension Card { var sayable: Bool { text.count > 20 && says == nil } }
+extension Card { var sayable: Bool { text.count > 20 && says == nil }
+    func sameLabel(_ c: Card) -> Bool { kind == c.kind && label == c.label && date == c.date && amount == c.amount && sender == c.sender && title == c.title } }
 extension Desk { var copySets: [CopySet] { get { _sets } set { _sets = newValue } } }
 
 /// Small stone sounds. Off unless you switch them on.
@@ -418,4 +495,4 @@ extension Desk { var copySets: [CopySet] { get { _sets } set { _sets = newValue 
     private static var made: [String: NSSound] = [:]
     static func play(_ n: String, _ s: Prefs) { guard s.sounds else { return }; if made[n] == nil, let u = Bundle.main.url(forResource: n, withExtension: "wav") { made[n] = NSSound(contentsOf: u, byReference: true) }; made[n]?.stop(); made[n]?.play() }
 }
-extension AppModel { func forgetReadings() { shelf = Shelf(); store.save([Card](), "cards.json"); found = []; answer = nil; for d in desks.values where d.phase != .sorting { d.phase = .idle; d.items = [] }; if case .folder(let r) = page { Task { await read(r) } } } }
+extension AppModel { func forgetReadings() { readingsForgotten(); found = []; answer = nil; for d in desks.values where d.phase != .sorting { d.turnOver(); d.phase = .idle; d.items = []; d.found = [:] }; if case .folder(let r) = page { Task { await read(r) } } } }

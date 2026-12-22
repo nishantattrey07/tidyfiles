@@ -9,9 +9,15 @@ import Translation
 struct FolderSheet: View {
     @Environment(AppModel.self) var m; var desk: Desk; var folder: String; var close: () -> Void
     @State private var at: String?; @State private var editing: String?; @FocusState private var focus: Bool
+    @State private var fixed: [String]? // the files this list opened with: an answer of the model never takes a row away from under your pointer
     private var waitingOnes: Bool { folder == "?" }
-    private var items: [TrayItem] { waitingOnes ? desk.waiting : (desk.phase == .sorted ? desk.landing : desk.items).filter { $0.folder == folder && ($0.on || desk.phase != .sorted) && !$0.waits } }
+    private var items: [TrayItem] {
+        if waitingOnes { guard let fixed else { return desk.waiting }; let l = Dictionary(desk.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); return fixed.compactMap { l[$0] }.filter { !$0.byHand } }
+        return (desk.phase == .sorted ? desk.landing : desk.items).filter { $0.folder == folder && ($0.on || desk.phase != .sorted) && !$0.waits }
+    }
+    private var folders: [String] { Array(Set(desk.items.map(\.top) + desk.existing + m.settings.rules.compactMap(\.then.folder))).filter { !$0.isEmpty && $0 != HOLDING }.sorted() }
     var body: some View {
+        let items = items, folders = folders // worked out once, not once for each row
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 13) {
                 ZStack { StoneShape().fill(waitingOnes ? Tint.gold : Tint.stone(folder)).frame(width: 42, height: 42); Image(systemName: waitingOnes ? "questionmark" : Tint.symbol(folder)).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white) }
@@ -19,15 +25,15 @@ struct FolderSheet: View {
                     Text(waitingOnes ? "To check" : desk.phase == .sorted ? "Moved into" : "Moving into").type(11.5, .medium).foregroundStyle(Tint.faint)
                     if waitingOnes { Text("Where do these go?").type(23, .medium, .serif).foregroundStyle(Tint.ink) } else { Text(verbatim: folder.replacingOccurrences(of: "/", with: " › ")).type(23, .medium, .serif).foregroundStyle(Tint.ink) }
                 }; Spacer()
-                Text("\(files(items.count))").type(12.5).foregroundStyle(Tint.soft); Button("Close", action: close).buttonStyle(QuietButton()).keyboardShortcut(.cancelAction)
+                Text("\(files(waitingOnes ? items.filter(\.waits).count : items.count))").type(12.5).foregroundStyle(Tint.soft); Button("Close", action: close).buttonStyle(QuietButton()).keyboardShortcut(.cancelAction)
             }.padding(20)
             Rectangle().fill(Tint.cardEdge).frame(height: 1)
             if items.isEmpty { Text("Nothing here any more.").type(13).foregroundStyle(Tint.soft).padding(50) }
-            ScrollViewReader { sc in ScrollView { LazyVStack(spacing: 0) { ForEach(items) { it in ItemRow(desk: desk, item: it, on: at == it.id, editing: $editing, done: desk.phase == .sorted).id(it.id).onTapGesture { at = it.id; focus = true } } }.padding(8) }.frame(maxHeight: 460).onChange(of: at) { if let at { withAnimation { sc.scrollTo(at) } } } }
+            ScrollViewReader { sc in ScrollView { LazyVStack(spacing: 0) { ForEach(items) { it in ItemRow(desk: desk, item: it, folders: folders, cleared: waitingOnes && !it.waits, on: at == it.id, editing: $editing, done: desk.phase == .sorted).id(it.id).onTapGesture { at = it.id; focus = true } } }.padding(8) }.frame(maxHeight: 460).onChange(of: at) { if let at { withAnimation { sc.scrollTo(at) } } } }
             Rectangle().fill(Tint.cardEdge).frame(height: 1)
             HStack(spacing: 14) { hint("↑↓", "choose"); hint("space", "look"); if desk.phase != .sorted { hint("R", "new name"); hint("⌫", "leave out") }; hint("Y", "why"); Spacer() }.padding(.horizontal, 20).padding(.vertical, 11)
         }
-        .focusable().focusEffectDisabled().focused($focus).onAppear { focus = true; at = items.first?.id }
+        .focusable().focusEffectDisabled().focused($focus).onAppear { if waitingOnes { fixed = desk.waiting.map(\.id) }; focus = true; at = items.first?.id }
         .onKeyPress(.upArrow) { step(-1) }.onKeyPress(.downArrow) { step(1) }
         .onKeyPress(keys: [.space, "r", "y", .delete, .deleteForward], phases: .down) { k in guard editing == nil, let id = at, let it = items.first(where: { $0.id == id }) else { return .ignored }
             switch k.key { case .space: m.viewer = ViewerState(cards: items.map(\.card), at: items.firstIndex(of: it) ?? 0); case "r": if desk.phase != .sorted { editing = id }; case "y": m.why = WhyState(item: it); default: if desk.phase != .sorted { _ = step(1); m.leaveOut(desk, id) } }; return .handled }
@@ -37,7 +43,7 @@ struct FolderSheet: View {
     private func hint(_ k: String, _ t: LocalizedStringKey) -> some View { HStack(spacing: 5) { Text(verbatim: k).type(10.5, .semibold).foregroundStyle(Tint.soft).padding(.horizontal, 5).frame(minHeight: 17).background(RoundedRectangle(cornerRadius: 4).fill(Tint.well)); Text(t).type(11).foregroundStyle(Tint.faint) } }
 }
 struct ItemRow: View {
-    @Environment(AppModel.self) var m; var desk: Desk; var item: TrayItem; var on: Bool; @Binding var editing: String?; var done: Bool
+    @Environment(AppModel.self) var m; var desk: Desk; var item: TrayItem; var folders: [String]; var cleared = false; var on: Bool; @Binding var editing: String?; var done: Bool
     @State private var over = false; @State private var text = ""; @FocusState private var typing: Bool
     var body: some View {
         HStack(spacing: 12) {
@@ -48,12 +54,13 @@ struct ItemRow: View {
                 } else { Text(verbatim: item.final.isEmpty ? item.card.name : item.final).type(13.5, .semibold).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle) }
                 HStack(spacing: 6) { Text(item.copyOf != nil ? String(localized: "the same file as \(item.copyOf!)") : item.renamed ? String(localized: "was \(item.card.name)") : String(localized: "name kept")).lineLimit(1).truncationMode(.middle); if let e = extra { Text(verbatim: "·"); Text(verbatim: e).lineLimit(1) } }.type(11.5).foregroundStyle(Tint.soft)
             }.frame(maxWidth: .infinity, alignment: .leading)
-            if item.waits { FolderMenu(desk: desk, item: item) { Text("Choose a folder").type(12, .medium) }.menuStyle(.button).buttonStyle(QuietButton(tint: Tint.green)).fixedSize() }
+            if cleared { Text("Goes to \(item.folder)").type(12, .medium).foregroundStyle(Tint.green).lineLimit(1) }
+            if item.waits { FolderMenu(desk: desk, item: item, used: folders) { Text("Choose a folder").type(12, .medium) }.menuStyle(.button).buttonStyle(QuietButton(tint: Tint.green)).fixedSize() }
             if over || on, editing == nil {
                 HStack(spacing: 5) {
                     if !done {
                         Button { editing = item.id } label: { Image(systemName: "pencil") }.buttonStyle(RoundButton()).say(String(localized: "Change the new name (R)"))
-                        if !item.waits { FolderMenu(desk: desk, item: item) { Image(systemName: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(RoundButton()).fixedSize().say(String(localized: "It goes somewhere else. I’ll remember.")) }
+                        if !item.waits { FolderMenu(desk: desk, item: item, used: folders) { Image(systemName: "arrow.triangle.branch") }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(RoundButton()).fixedSize().say(String(localized: "It goes somewhere else. I’ll remember.")) }
                     }
                     Button { m.why = WhyState(item: item) } label: { Image(systemName: "questionmark") }.buttonStyle(RoundButton()).say(String(localized: "Why this name? (Y)"))
                     Button { reveal(item) } label: { Image(systemName: "magnifyingglass") }.buttonStyle(RoundButton()).say(String(localized: "Show in Finder"))
@@ -66,13 +73,13 @@ struct ItemRow: View {
     private var extra: String? { [item.plan.sender, item.plan.amount?.text, item.card.about, item.plan.date.map(niceDate)].compactMap { $0 }.first { s in !item.final.contains(s) } ?? (item.card.sayText) }
     private func reveal(_ i: TrayItem) { let p = desk.phase == .sorted ? join(join(desk.root, i.folder), i.final) : i.card.path; NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
 }
-extension Card { var sayText: String? { headline(text).map { String($0.prefix(60)) } } }
+extension Card { var sayText: String? { headline(String(text.prefix(3000))).map { String($0.prefix(60)) } } }
 /// Every folder this file could go to, and a new one.
 struct FolderMenu<L: View>: View {
-    @Environment(AppModel.self) var m; var desk: Desk; var item: TrayItem; @ViewBuilder var label: L
+    @Environment(AppModel.self) var m; var desk: Desk; var item: TrayItem; var used: [String]; @ViewBuilder var label: L
     var body: some View {
         Menu {
-            let used = Array(Set(desk.items.map(\.top) + desk.existing + (m.settings.rules.compactMap(\.then.folder)))).filter { !$0.isEmpty && $0 != HOLDING }.sorted(); ForEach(used, id: \.self) { f in Button { m.setFolder(desk, item.id, f) } label: { Text(verbatim: f) } }; Divider()
+            ForEach(used, id: \.self) { f in Button { m.setFolder(desk, item.id, f) } label: { Text(verbatim: f) } }; Divider()
             Menu("More Folders") { ForEach(FOLDERS.filter { !used.contains($0) && $0 != "Duplicates" }, id: \.self) { f in Button { m.setFolder(desk, item.id, f) } label: { Text(LocalizedStringKey(f)) } } }
             Button("New Folder…") { if let n = askText(String(localized: "Name of the new folder"), String(localized: "It is made inside “\(desk.name)” when you sort.")) { m.setFolder(desk, item.id, n) } }
         } label: { label }

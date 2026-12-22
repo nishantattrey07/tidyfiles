@@ -13690,35 +13690,6 @@
     }
    }
   },
-  "taking a second look": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "दोबारा देख रहा हूँ"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "mirando otra vez"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "zweiter Blick läuft"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "見直しています"
-     }
-    }
-   }
-  },
   "the same file as %@": {
    "extractionState": "manual",
    "localizations": {
@@ -22299,6 +22270,93 @@
      "stringUnit": {
       "state": "translated",
       "value": "作り直すもののないプロジェクト %lld個"
+     }
+    }
+   }
+  },
+  "Updating the list…": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सूची अपडेट हो रही है…"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Actualizando la lista…"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Liste wird aktualisiert …"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "リストを更新しています…"
+     }
+    }
+   }
+  },
+  "second look %lld of %lld": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दोबारा देखना: %2$lld में से %1$lld"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "segunda mirada: %1$lld de %2$lld"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "zweiter Blick: %1$lld von %2$lld"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "見直し %1$lld / %2$lld"
+     }
+    }
+   }
+  },
+  "Goes to %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ में जाएगी"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Va a %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kommt in %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ へ移動"
      }
     }
    }
