@@ -104,13 +104,13 @@ private struct CacheLine: View {
     var body: some View {
         let p = m.projects
         HStack(alignment: .top, spacing: 6) {
-            Tick(on: p.picked.contains(c.id), can: c.state != .keep && !p.looking, name: String(localized: "Tick \(c.rule.tool)")) { p.tick(c.id, $0) }.padding(.top, -5)
+            Tick(on: p.picked.contains(c.id), can: c.state != .keep && !p.looking, name: String(localized: "Tick \(told(c.rule.tool) ?? "")")) { p.tick(c.id, $0) }.padding(.top, -5)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 9) { StoneShape().fill(Tint.language(c.rule.language)).frame(width: 10, height: 10); Text(verbatim: c.rule.tool).type(13.5, .medium).foregroundStyle(Tint.ink); StatePill(state: c.state); Spacer(); Text(verbatim: sizeText(c.own)).type(13, .medium).monospacedDigit().foregroundStyle(Tint.ink) }
+                HStack(spacing: 9) { StoneShape().fill(Tint.language(c.rule.language)).frame(width: 10, height: 10); Text(verbatim: told(c.rule.tool) ?? "").type(13.5, .medium).foregroundStyle(Tint.ink); StatePill(state: c.state); Spacer(); Text(verbatim: sizeText(c.own)).type(13, .medium).monospacedDigit().foregroundStyle(Tint.ink) }
                 Text(verbatim: (c.parts.isEmpty ? c.rule.paths.map { "~/" + $0 } : c.parts.map { "~" + $0.path.dropFirst(AppModel.home.count) }).joined(separator: ", ")).type(11.5, .regular, .monospaced).foregroundStyle(Tint.faint).lineLimit(1).truncationMode(.middle)
                 ForEach(c.reasons, id: \.self) { r in HStack(alignment: .firstTextBaseline, spacing: 7) { Circle().fill(c.state == .keep ? Tint.soft : Tint.gold).frame(width: 4, height: 4).offset(y: -2); Text(verbatim: words(r)).type(12).foregroundStyle(Tint.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) } }
                 if let k = c.rule.command { Button("Copy the Command") { copyText(k) }.buttonStyle(LinkButton()) }
-                else { Text("Fills again with \(Bundle.main.localizedString(forKey: c.rule.back, value: c.rule.back, table: nil)). You lose: \(Bundle.main.localizedString(forKey: c.rule.lose, value: c.rule.lose, table: nil))").type(11.5).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) }
+                else { Text("To fill it again: \(Bundle.main.localizedString(forKey: c.rule.back, value: c.rule.back, table: nil)). You lose: \(Bundle.main.localizedString(forKey: c.rule.lose, value: c.rule.lose, table: nil))").type(11.5).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) }
             }
         }.padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 12)
             .contextMenu { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(c.parts.map { URL(fileURLWithPath: $0.path) }) }; if let u = URL(string: c.rule.source) { Button("Read the Official Page") { NSWorkspace.shared.open(u) } } }

@@ -94,7 +94,7 @@ struct ProjectsPage: View {
 
     // MARK: Keys
 
-    private var ids: [String] { let p = m.projects; return p.tab != .projects && p.tab != .trees ? [] : p.tab == .trees ? p.trees.map(\.id) : p.shown.flatMap { x in [x.id] + (p.open.contains(x.id) ? x.folders.map(\.id) : []) } }
+    private var ids: [String] { let p = m.projects; return p.tab != .projects && p.tab != .trees ? [] : p.tab == .trees ? p.trees.map(\.id) : p.listed.flatMap { x in [x.id] + (p.open.contains(x.id) ? x.folders.map(\.id) : []) } }
     private func step(_ n: Int) -> KeyPress.Result { let l = ids; guard !l.isEmpty else { return .ignored }; let i = at.flatMap { l.firstIndex(of: $0) }; at = l[min(l.count - 1, max(0, i.map { $0 + n } ?? 0))]; return .handled }
     private func toggle() -> KeyPress.Result {
         let p = m.projects; guard let at else { return .ignored }
@@ -193,7 +193,7 @@ struct Tick: View {
 private struct ProjectList: View {
     @Environment(AppModel.self) var m; var at: String?
     var body: some View {
-        @Bindable var p = m.projects; let l = p.shown, ready = p.ready
+        @Bindable var p = m.projects; let l = p.listed, quiet = p.quiet, ready = p.ready
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 Picker("Not touched for", selection: $p.age) { Text("Any time").tag(0); Text("Not touched for 30 days").tag(30); Text("Not touched for 90 days").tag(90); Text("Not touched for 180 days").tag(180) }.labelsHidden().fixedSize()
@@ -204,6 +204,11 @@ private struct ProjectList: View {
             }
             if l.isEmpty { Text("No project fits this.").type(13).foregroundStyle(Tint.soft).padding(.vertical, 24).frame(maxWidth: .infinity) }
             LazyVStack(spacing: 10) { ForEach(l) { ProjectCard(p: $0, at: at).id($0.id) } }
+            if !quiet.isEmpty {
+                Button { withAnimation(.snappy(duration: 0.25)) { p.quietOpen.toggle() } } label: {
+                    HStack(spacing: 7) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(p.quietOpen ? 90 : 0)); Text(quiet.count == 1 ? "1 project has nothing to make again" : "\(quiet.count) projects have nothing to make again").type(12.5) }.foregroundStyle(Tint.soft).padding(.horizontal, 6).padding(.vertical, 5).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
         }
     }
 }
@@ -330,7 +335,7 @@ struct MoveSheet: View {
             ScrollView { LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(t) { x in line(x.name, String(localized: "worktree of \(baseOf(x.repo))"), x.own, x.state) }
                 ForEach(f, id: \.0.id) { x, p in line(p.name + " / " + x.name, x.rebuild, x.own, x.state) }
-                ForEach(c) { x in line(x.rule.tool, x.parts.map { "~" + $0.path.dropFirst(AppModel.home.count) }.joined(separator: ", "), x.own, x.state) }
+                ForEach(c) { x in line(told(x.rule.tool) ?? "", x.parts.map { "~" + $0.path.dropFirst(AppModel.home.count) }.joined(separator: ", "), x.own, x.state) }
             } }.frame(maxHeight: 300).fixedSize(horizontal: false, vertical: true).background(RoundedRectangle(cornerRadius: 12).fill(Tint.well))
             VStack(alignment: .leading, spacing: 7) {
                 if checks > 0 { note("eye", checks == 1 ? "1 of them says “Check first”. You ticked it yourself." : "\(checks) of them say “Check first”. You ticked them yourself.") }

@@ -10,7 +10,7 @@ import UserNotifications
     enum Order: String, CaseIterable, Identifiable { case size, age, name; var id: String { rawValue } }
 
     @ObservationIgnored private unowned let m: AppModel; @ObservationIgnored private var job: Task<Void, Never>?; @ObservationIgnored private var readAt: Date?
-    var list: [DevProject] = []; var trees: [DevTree] = []; var records: [DevRecord] = []; var works: [DevWork] = []; var branches: [DevBranch] = []; var away: [DevBranch] = []; var openBranches = 0; var unclearBranches = 0; var pickedBranches = Set<String>()
+    var list: [DevProject] = []; var trees: [DevTree] = []; var records: [DevRecord] = []; var works: [DevWork] = []; var branches: [DevBranch] = []; var away: [DevBranch] = []; var openBranches = 0; var unclearBranches = 0; var pickedBranches = Set<String>(); var quietOpen = false
     var caches: [DevCache]?; var looking = false
     var reading = false; var moving = false; var tab = Tab.projects; var order = Order.size; var age = 0; var language: String?; var open = Set<String>(); var picked = Set<String>(); var preview = false; var tidy: DevRecord?
     let git = GitReader()
@@ -112,6 +112,9 @@ import UserNotifications
         let l = list.filter { p in !p.loose && (language == nil || p.own[language!] != nil || p.folders.contains { $0.rule.language == language }) && (old == nil || (p.lastWork ?? .distantPast) < old!) }
         switch order { case .size: return l.sorted { ($0.rebuildable, $1.name) > ($1.rebuildable, $0.name) }; case .age: return l.sorted { ($0.lastWork ?? .distantPast) < ($1.lastWork ?? .distantPast) }; case .name: return l.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
     }
+    /// Projects with nothing to make again wait behind one line, so the list stays short.
+    var quiet: [DevProject] { let l = shown.filter(\.folders.isEmpty); return l.count == shown.count ? [] : l }
+    var listed: [DevProject] { let q = quiet; return quietOpen || q.isEmpty ? shown.filter { !$0.folders.isEmpty } + (q.isEmpty ? shown.filter(\.folders.isEmpty) : q) : shown.filter { !$0.folders.isEmpty } }
     var ready: [DevFolder] { shown.flatMap(\.folders).filter { $0.state == .ready } }
 
     // MARK: Ticks

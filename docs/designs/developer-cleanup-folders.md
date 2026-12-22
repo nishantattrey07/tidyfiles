@@ -182,7 +182,7 @@ These are outside the folders you choose. TidyFiles looks at exactly these place
 
 | Tool | Folder in your home folder | Fill it again with | What you could lose | What the official page says |
 | --- | --- | --- | --- | --- |
-| Xcode build data | `~/Library/Developer/Xcode/DerivedData` | Build the project in Xcode | Nothing of yours. Each project builds from the start once<br>**Always Check first** | “You'll just cause the project to be re-indexed the next time you open it, and fully rebuilt the next time you build it.” This is an answer on Apple's forum, not an Apple manual ([page](https://developer.apple.com/forums/thread/81265)) |
+| Xcode build data | `~/Library/Developer/Xcode/DerivedData` | Build the project in Xcode | Nothing of yours<br>**Always Check first** | “You'll just cause the project to be re-indexed the next time you open it, and fully rebuilt the next time you build it.” This is an answer on Apple's forum, not an Apple manual ([page](https://developer.apple.com/forums/thread/81265)) |
 | npm | `~/.npm/_cacache` | `npm install` | Nothing of yours | “The npm cache is strictly a cache: it should not be relied upon as a persistent and reliable data store for package data.” ([page](https://docs.npmjs.com/cli/v11/commands/npm-cache)) |
 | Yarn | `~/Library/Caches/Yarn` | `yarn install` | Nothing of yours | `yarn cache clean` clears it, and the next `yarn` fills it again ([page](https://classic.yarnpkg.com/en/docs/cli/cache)) |
 | Bun | `~/.bun/install/cache` | `bun install` | Nothing of yours. A project that links to it needs bun install again<br>**Always Check first** | `bun pm cache rm` “deletes everything in the cache directory, including the global store” ([page](https://bun.com/docs/pm/cli/pm)) |

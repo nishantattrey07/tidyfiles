@@ -16184,35 +16184,6 @@
     }
    }
   },
-  "Fills again with %@. You lose: %@": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%1$@ से फिर भरता है। आप खोते हैं: %2$@"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Se rellena con %1$@. Pierdes: %2$@"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Füllt sich wieder mit %1$@. Du verlierst: %2$@"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%1$@でまた用意されます。なくなるもの：%2$@"
-     }
-    }
-   }
-  },
   "Folders that tools can make again": {
    "extractionState": "manual",
    "localizations": {
@@ -21027,35 +20998,6 @@
     }
    }
   },
-  "Nothing of yours. Each project builds from the start once": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "आपका कुछ नहीं। हर प्रोजेक्ट एक बार शुरू से बनता है"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Nada tuyo. Cada proyecto se compila una vez desde cero"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Nichts von dir. Jedes Projekt baut einmal von vorn"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "自分のものは何もなし。各プロジェクトが一度だけ最初からビルドします"
-     }
-    }
-   }
-  },
   "Nothing of yours. A project that links to it needs bun install again": {
    "extractionState": "manual",
    "localizations": {
@@ -22270,6 +22212,93 @@
      "stringUnit": {
       "state": "translated",
       "value": "もうゴミ箱にありません。"
+     }
+    }
+   }
+  },
+  "To fill it again: %@. You lose: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर भरने के लिए: %1$@। आप खोते हैं: %2$@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Para rellenarla: %1$@. Pierdes: %2$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wieder füllen: %1$@. Du verlierst: %2$@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "また用意するには：%1$@。なくなるもの：%2$@"
+     }
+    }
+   }
+  },
+  "1 project has nothing to make again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 प्रोजेक्ट में फिर बनाने को कुछ नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 proyecto no tiene nada que volver a crear"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Projekt hat nichts neu zu erzeugen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "作り直すもののないプロジェクト 1個"
+     }
+    }
+   }
+  },
+  "%lld projects have nothing to make again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld प्रोजेक्ट में फिर बनाने को कुछ नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld proyectos no tienen nada que volver a crear"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Projekte haben nichts neu zu erzeugen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "作り直すもののないプロジェクト %lld個"
      }
     }
    }
