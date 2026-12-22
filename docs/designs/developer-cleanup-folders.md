@@ -176,6 +176,36 @@ How to read it:
 | `out` | Foundry | Beside it: `foundry.toml`<br>Kind: build output | `forge build` | Nothing of yours | `forge clean`: “Remove the build artifacts and cache directories” ([page](https://getfoundry.sh/forge/reference/clean)) |
 | `cache` | Foundry | Beside it: `foundry.toml`<br>Inside it: `solidity-files-cache.json`, `fuzz`, `invariant`<br>**Always Check first**<br>Kind: cache | `forge build` | Failing examples that fuzz tests found | As above ([page](https://getfoundry.sh/forge/reference/clean)) |
 
+## Shared caches
+
+These are outside the folders you choose. TidyFiles looks at exactly these places, only after a press on **Look** in the Shared Caches part, and never at anything beside them. A tool that was told to use another place is not found.
+
+| Tool | Folder in your home folder | Fill it again with | What you could lose | What the official page says |
+| --- | --- | --- | --- | --- |
+| Xcode build data | `~/Library/Developer/Xcode/DerivedData` | Build the project in Xcode | Nothing of yours. Each project builds from the start once<br>**Always Check first** | “You'll just cause the project to be re-indexed the next time you open it, and fully rebuilt the next time you build it.” This is an answer on Apple's forum, not an Apple manual ([page](https://developer.apple.com/forums/thread/81265)) |
+| npm | `~/.npm/_cacache` | `npm install` | Nothing of yours | “The npm cache is strictly a cache: it should not be relied upon as a persistent and reliable data store for package data.” ([page](https://docs.npmjs.com/cli/v11/commands/npm-cache)) |
+| Yarn | `~/Library/Caches/Yarn` | `yarn install` | Nothing of yours | `yarn cache clean` clears it, and the next `yarn` fills it again ([page](https://classic.yarnpkg.com/en/docs/cli/cache)) |
+| Bun | `~/.bun/install/cache` | `bun install` | Nothing of yours. A project that links to it needs bun install again<br>**Always Check first** | `bun pm cache rm` “deletes everything in the cache directory, including the global store” ([page](https://bun.com/docs/pm/cli/pm)) |
+| pnpm | `~/Library/pnpm/store` | `pnpm install` | **Not moved.** The tool has to do it: `pnpm store prune` | “Running pnpm store prune is not harmful and has no side effects on your projects.” ([page](https://pnpm.io/cli/store)) |
+| Cypress | `~/Library/Caches/Cypress` | `npx cypress install` | Nothing of yours | `cypress cache clear` “Deletes all cached Cypress binaries.” ([page](https://docs.cypress.io/app/references/advanced-installation)) |
+| Playwright browsers | `~/Library/Caches/ms-playwright` | `npx playwright install` | Nothing of yours | `npx playwright uninstall --all` removes them ([page](https://playwright.dev/docs/browsers)) |
+| Cargo downloads | `~/.cargo/registry/cache`<br>`~/.cargo/registry/src`<br>`~/.cargo/git/checkouts`<br>`~/.cargo/git/db` | `cargo build` | Nothing of yours. Your sign-in in credentials.toml stays | “you can always remove any part of the cache and Cargo will do its best to restore sources if a crate needs them” ([page](https://doc.rust-lang.org/cargo/guide/cargo-home.html)) |
+| Go modules | `~/go/pkg/mod` | `go mod download` | Nothing of yours | `go clean -modcache` removes “the entire module download cache” ([page](https://pkg.go.dev/cmd/go)) |
+| Go build cache | `~/Library/Caches/go-build` | `go build ./...` | Nothing of yours; the next build is slower | `go clean -cache` removes “the entire go build cache” ([page](https://pkg.go.dev/cmd/go)) |
+| pip | `~/Library/Caches/pip` | `pip install` | Nothing of yours | `pip cache purge` “will clear all files from pip's wheel and HTTP caches” ([page](https://pip.pypa.io/en/stable/topics/caching/)) |
+| Poetry downloads | `~/Library/Caches/pypoetry/cache`<br>`~/Library/Caches/pypoetry/artifacts` | `poetry install` | Nothing of yours. The environments beside them stay | The environments are in `{cache-dir}/virtualenvs`, so only the two download folders are offered ([page](https://python-poetry.org/docs/configuration/)) |
+| uv | `~/.cache/uv` | `uv sync` | **Not moved.** The tool has to do it: `uv cache clean` | “it's never safe to modify the cache directly (e.g., by removing a file or directory)”; `uv cache clean` “removes all cache entries” ([page](https://docs.astral.sh/uv/concepts/cache/)) |
+| Hugging Face models | `~/.cache/huggingface/hub` | `hf download` | Models can be many gigabytes, and some need your access again. Your sign-in stays<br>**Always Check first** | “a deleted file is downloaded again the next time it is needed” ([page](https://huggingface.co/docs/huggingface_hub/guides/manage-cache)) |
+| Gradle | `~/.gradle/caches`<br>`~/.gradle/wrapper/dists` | `./gradlew build` | Nothing of yours. gradle.properties stays | Shared caches and downloaded Gradle versions; “Gradle automatically cleans its caches” ([page](https://docs.gradle.org/current/userguide/directory_layout.html)) |
+| Maven | `~/.m2/repository` | `mvn package` | Packages that you built and installed only here<br>**Always Check first** | “erase it completely if you are willing to download everything again”; it “contains temporary build artifacts that you have not yet released” ([page](https://maven.apache.org/guides/introduction/introduction-to-repositories.html)) |
+| Composer | `~/Library/Caches/composer`<br>`~/.composer/cache` | `composer install` | Nothing of yours | `clear-cache`: “Deletes all content from Composer's cache directories.” ([page](https://getcomposer.org/doc/03-cli.md)) |
+| CocoaPods | `~/Library/Caches/CocoaPods` | `pod install` | Nothing of yours | `pod cache clean --all`: “Remove all the cached pods without asking.” ([page](https://guides.cocoapods.org/terminal/commands.html)) |
+| NuGet | `~/.nuget/packages` | `dotnet restore` | Nothing of yours | “you will need to restore your projects again to redownload all required packages” ([page](https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders)) |
+| Dart and Flutter packages | `~/.pub-cache/hosted` | `dart pub get` | Nothing of yours. Tools that you activated may need activating again<br>**Always Check first** | “You can empty the entire system cache to reclaim extra disk space” ([page](https://dart.dev/tools/pub/cmd/pub-cache)) |
+| Homebrew downloads | `~/Library/Caches/Homebrew` | `brew install` | Nothing of yours. Installed programs stay | Downloads are “usually” in `~/Library/Caches/Homebrew`; `brew cleanup --prune=all` removes them ([page](https://docs.brew.sh/FAQ)) |
+
+**Not offered:** Xcode archives and device support, simulators, Docker, Conda packages, the SwiftPM cache, Android SDK and emulators, Ollama models. They hold things that you made or chose, their own app manages them, or no page confirmed that the folder can go.
+
 ## Not offered, and why
 
 These stay on the disk. They count as own or other files.
@@ -200,7 +230,6 @@ These stay on the disk. They count as own or other files.
 | `elm-stuff`, `.nx`, Hardhat `artifacts` | Elm, Nx, Hardhat | Not confirmed yet |
 | Conda environments | Python | Usually outside projects; a list of packages is often missing |
 | Data: `data`, `models`, `*.gguf`, `.dvc/cache` | Machine learning | Can be downloads or your own work. Counted as “Other files”, never offered |
-| DerivedData, `~/.npm`, `~/.cargo`, `~/.gradle`, Homebrew, Docker | Shared caches | Outside the folders you choose. First idea in Future Improvements |
 
 ## Languages that are only counted
 
