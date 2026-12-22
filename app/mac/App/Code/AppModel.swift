@@ -70,6 +70,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if settings.sources.isEmpty { welcome = true } else { page = .folder(settings.sources[0].path); watch(); Task { await indexAll(); await learnFromFinder() } }
         applyLook()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { n in let p = (n.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL)?.path; MainActor.assumeIsolated { if let p { self.mounted(p) } } }
+        Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(90)); await projects.remindIfDue(); try? await Task.sleep(for: .seconds(3600)) } }
         for v in (try? disk.list("/Volumes")) ?? [] { mounted("/Volumes/\(v)") }
     }
     private func save() { store.save(settings, "settings.json") }
@@ -217,19 +218,19 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         let bad = out.filter { $0.state == "failed" }, n = out.count - bad.count; Sound.play("undo", settings)
         toast = Toast(text: String(localized: "Put \(r.kind == "code" ? folders(n) : files(n)) back"), detail: bad.first.map { b in "\(b.why ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
         for d in desks.values where d.root == r.root || r.root.hasPrefix(d.root) { d.phase = .idle }
-        if page == .folder(r.root) { await read(r.root) } else if page == .clean { await findClean() } else if r.kind == "code", !projects.roots.isEmpty { projects.read() }
+        if page == .folder(r.root) { await read(r.root) } else if page == .clean { await findClean() } else if r.kind == "code", !projects.roots.isEmpty { projects.read(); if projects.caches != nil { await projects.look() } }
     }
     func forgetHistory(before: Date) { for r in runs where r.date < before { mover.forget(r.id) }; runs = mover.list() }
 
     /// Runs steps made anywhere else (clean up, commands, renames) and remembers them in History.
-    @discardableResult func perform(_ list: [Step], root: String, also: [String] = [], kind: String, pause: Double = 0, check: @escaping (Step) throws -> Void = { _ in }, after: @escaping (Step, Bool) -> Void = { _, _ in }, say: (Int) -> String) async -> Bool {
+    @discardableResult func perform(_ list: [Step], root: String, also: [String] = [], kind: String, pause: Double = 0, check: @escaping (Step) throws -> Void = { _ in }, after: @escaping (Step, Bool) -> Void = { _, _ in }, say: (Set<Int>) -> String) async -> Bool {
         guard !list.isEmpty else { return false }; let mover = mover
         do {
             let out = try await Task.detached(priority: .userInitiated) { try mover.run(root: root, also: also, steps: list, kind: kind, pause: pause, check: check, after: after) }.value
             let done = Set(out.results.filter { $0.state == "done" }.map(\.i)), roots = settings.sources.map(\.path)
             for (i, s) in list.enumerated() where done.contains(i) { if s.folder { for p in shelf.cards.keys where p.hasPrefix(s.from + "/") { shelf.drop(p) } } else if s.act == .trash { shelf.drop(s.from) } else if let c = shelf.cards[s.from], let r = roots.first(where: { s.to.hasPrefix($0 + "/") }) { follow(c, to: s.to, root: r) } }
             runs = mover.list(); touch(); saveCards(); let bad = out.results.first { $0.state != "done" }
-            toast = Toast(text: say(done.count), detail: bad?.why, run: done.isEmpty ? nil : out.id, root: root, bad: done.isEmpty)
+            toast = Toast(text: say(done), detail: bad?.why, run: done.isEmpty ? nil : out.id, root: root, bad: done.isEmpty)
             for d in desks.values where d.phase == .sorted || d.phase == .ready { d.phase = .idle }; return !done.isEmpty
         } catch { toast = Toast(text: String(localized: "Nothing was moved"), detail: plainError(error), bad: true); return false }
     }
@@ -300,7 +301,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
                 return Step(from: f.path, to: join(join(root, HOLDING), n), size: f.size, mtime: f.mtime, inode: f.inode, note: Note(kind: "clean", folder: HOLDING, why: [i.reason]))
             }
             let size = sizeText(items.reduce(0) { $0 + $1.file.size })
-            await perform(s, root: root, kind: "clean") { trash ? String(localized: "Moved \(files($0)) to the Trash (\(size))") : String(localized: "Set \(files($0)) aside (\(size))") }
+            await perform(s, root: root, kind: "clean") { trash ? String(localized: "Moved \(files($0.count)) to the Trash (\(size))") : String(localized: "Set \(files($0.count)) aside (\(size))") }
         }
         await findClean()
     }
@@ -311,7 +312,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             var t: [TrayItem] = c.map { TrayItem(card: $0, plan: $0.suggest(ctx), folder: "", stem: stemOf($0.name)) }
             if case .move(let f) = o.command { for i in t.indices { t[i].folder = f }; t = settle(t, root: root, existing: (try? disk.list(root)) ?? [], disk: disk) }
             let s = t.map { i in let c = i.card; return o.command == .trash ? Step(.trash, from: c.path, to: "", size: c.size, mtime: c.mtime, inode: c.inode, note: Note(kind: c.kind, folder: String(localized: "Trash"), why: [o.what])) : Step(from: c.path, to: join(join(root, i.folder), i.final), size: c.size, mtime: c.mtime, inode: c.inode, note: Note(kind: c.kind, sender: c.sender, folder: i.folder, why: [String(localized: "You asked: \(o.what)")])) }
-            await perform(s, root: root, kind: "command") { String(localized: "Moved \(files($0))") }
+            await perform(s, root: root, kind: "command") { String(localized: "Moved \(files($0.count))") }
         }
         query = ""; palette = false
     }
@@ -333,7 +334,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func renameNow() async {
         for (dir, l) in Dictionary(grouping: rename.filter { $0.on && !$0.still }, by: { dirOf($0.id) }) {
             let s = l.map { Step(from: $0.id, to: join(dir, $0.final), size: $0.card.size, mtime: $0.card.mtime, inode: $0.card.inode, note: Note(kind: $0.card.kind, sender: $0.plan.sender, folder: baseOf(dir), label: $0.plan.label, why: $0.plan.why)) }
-            await perform(s, root: dir, kind: "rename") { String(localized: "New names for \(files($0))") }
+            await perform(s, root: dir, kind: "rename") { String(localized: "New names for \(files($0.count))") }
         }
         rename = []
     }
@@ -387,7 +388,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func mounted(_ v: String) { guard settings.camera, v != "/", let to = settings.sources.first?.path else { return }
         var fs = statfs(); guard statfs(v, &fs) == 0 else { return }; let kind = withUnsafeBytes(of: fs.f_fstypename) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }; guard ["msdos", "exfat"].contains(kind) else { return } // camera cards use these two. A disk image or a backup disk is not looked at, so macOS asks you nothing about it
         let d = disk; Task { let p = await Task.detached { cameraPlan(volume: v, to: to, disk: d) }.value; if let p, !p.steps.isEmpty { camera = p } } }
-    func bringPhotos() async { guard let p = camera, let to = settings.sources.first?.path else { return }; cameraBusy = (0, p.steps.count); await perform(p.steps, root: to, kind: "camera") { String(localized: "Copied \(photos($0)) from the card. The card is unchanged.") }; cameraBusy = nil; camera = nil }
+    func bringPhotos() async { guard let p = camera, let to = settings.sources.first?.path else { return }; cameraBusy = (0, p.steps.count); await perform(p.steps, root: to, kind: "camera") { String(localized: "Copied \(photos($0.count)) from the card. The card is unchanged.") }; cameraBusy = nil; camera = nil }
 
     var practiceRoot: String { join(support, "Practice/Messy folder") }
     /// Copies the made-up practice files into the app's own folder and opens them. Your own files are not touched.

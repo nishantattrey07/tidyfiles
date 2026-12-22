@@ -108,6 +108,14 @@ final class ProjectsTests: XCTestCase {
         b.sh("app/deps/dep", "add", "-A"); b.sh("app/deps/dep", "commit", "-qm", "fix"); XCTAssertEqual(codes(b.folder("app", "deps")?.reasons), ["repo"])
         b.sh("app/deps/dep", "reset", "-q", "--hard", "origin/main"); XCTAssertEqual(b.folder("app", "deps")?.state, .ready); b.put("app/deps/dep/readme.md", "edit"); b.sh("app/deps/dep", "stash", "-q"); XCTAssertEqual(codes(b.folder("app", "deps")?.reasons), ["repo"])
     }
+    func testAChosenFolderInsideARepository() {
+        let b = Bench(); b.repo("mono", ignore: ["node_modules"], ["apps/web/package.json": "{}", "apps/web/package-lock.json": "{}", "apps/web/vite.config.js": "", "apps/web/dist/index.html": "mine"]); b.put("mono/apps/web/node_modules/a/i.js"); var p: [DevProject] = []
+        b.scan.projects(in: b.at("mono/apps")) { p.append($0) }; let w = p.first { $0.name == "web" }!; XCTAssertEqual(codes(w.folders.first { $0.name == "dist" }?.reasons), ["tracked"]); XCTAssertEqual(w.folders.first { $0.name == "node_modules" }?.state, .ready); XCTAssertNil(b.scan.check(w.folders.first { $0.name == "node_modules" }!, in: w))
+    }
+    /// The Mac's disk does not tell Dist from dist, and Git's list does.
+    func testCapitalsAndAccentsInGitsList() {
+        let b = Bench(); b.repo("app", ["package.json": "{}", "Dist/index.html": "mine", "caf\u{e9}/a": "x"]); XCTAssertEqual(b.git.tracked(b.at("app"), ["dist", "cafe\u{301}", "other"]).map(\.count), 1 + (b.git.tracked(b.at("app"), ["cafe\u{301}"])?.count ?? 0)); XCTAssertTrue(b.git.tracked(b.at("app"), ["dist"])!.contains("dist"))
+    }
     func testWithoutGitNothingIsReady() {
         let b = Bench(); b.repo("app", ignore: ["node_modules"], ["package.json": "{}", "package-lock.json": "{}"]); b.put("app/node_modules/a/i.js"); var p: DevProject?
         DevScan(git: nil).projects(in: b.root) { if $0.name == "app" { p = $0 } }; XCTAssertEqual(p?.folders.first?.state, .keep); XCTAssertEqual(codes(p?.folders.first?.reasons), ["git"])
@@ -152,7 +160,7 @@ final class ProjectsTests: XCTestCase {
         func wt(_ n: String, _ go: () -> Void = {}) { b.sh("app", "worktree", "add", "-q", b.at(n), "-b", n); b.sh(n, "push", "-q", "origin", n); go() }
         wt("clean") { b.put("clean/node_modules/x/i.js"); b.put("clean/.env", "same"); b.put("clean/debug.log") }
         wt("changed") { b.put("changed/a.txt", "b") }; wt("untracked") { b.put("untracked/new.txt") }
-        wt("env") { b.put("env/.env.local", "own") }; wt("deepenv") { b.put("deepenv/config/.env", "own") }; wt("key") { b.put("key/target/CACHEDIR.TAG"); b.put("key/target/deploy/p-keypair.json") }
+        wt("env") { b.put("env/.env.local", "own") }; wt("logs") { b.put("logs/config/logs/train.sqlite", "rows"); b.put("logs/config/coverage/prod.pem", "k") }; wt("deepenv") { b.put("deepenv/config/.env", "own") }; wt("key") { b.put("key/target/CACHEDIR.TAG"); b.put("key/target/deploy/p-keypair.json") }
         wt("skip") { b.sh("skip", "update-index", "--skip-worktree", "a.txt"); b.put("skip/a.txt", "local") }; wt("assume") { b.sh("assume", "update-index", "--assume-unchanged", "a.txt"); b.put("assume/a.txt", "local") }
         wt("ahead") { b.put("ahead/new.txt"); b.sh("ahead", "add", "-A"); b.sh("ahead", "commit", "-qm", "more") }; wt("results") { b.put("results/results/a.csv") }
         wt("locked") { b.sh("app", "worktree", "lock", "--reason", "on a disk", b.at("locked")) }; wt("busy"); wt("shell")
@@ -163,13 +171,13 @@ final class ProjectsTests: XCTestCase {
         b.sh("app", "worktree", "add", "-q", b.top + "/outside", "-b", "outside")
         b.running = [("claude", b.at("busy/src")), ("zsh", b.at("shell"))]
         let t = b.worktrees("app")
-        for (n, s, c) in [("clean", DevState.ready, nil), ("changed", .keep, "changed"), ("untracked", .keep, "changed"), ("env", .keep, "secret"), ("deepenv", .keep, "secret"), ("key", .keep, "inside"), ("skip", .keep, "hidden"), ("assume", .keep, "hidden"), ("ahead", .check, "unpushed"), ("results", .check, "unknown"), ("locked", .keep, "locked"), ("busy", .keep, "program"), ("shell", .check, "shell"), ("outer", .keep, "repo"), ("alone", .keep, "alone"), ("outside", .keep, "outside")] as [(String, DevState, String?)] {
+        for (n, s, c) in [("clean", DevState.ready, nil), ("changed", .keep, "changed"), ("untracked", .keep, "changed"), ("env", .keep, "secret"), ("deepenv", .keep, "secret"), ("logs", .keep, "secret"), ("key", .keep, "inside"), ("skip", .keep, "hidden"), ("assume", .keep, "hidden"), ("ahead", .check, "unpushed"), ("results", .check, "unknown"), ("locked", .keep, "locked"), ("busy", .keep, "program"), ("shell", .check, "shell"), ("outer", .keep, "repo"), ("alone", .keep, "alone"), ("outside", .keep, "outside")] as [(String, DevState, String?)] {
             XCTAssertEqual(t[n]?.state, s, "\(n) \(t[n]?.reasons ?? [])"); XCTAssertEqual(t[n]?.reasons.first?.code, c, n)
         }
         XCTAssertTrue(codes(t["merge"]?.reasons).contains("unfinished")); XCTAssertNil(t["replaced"], "it is a repository of its own now"); XCTAssertEqual(t["clean"]?.merged, true); XCTAssertEqual(t["ahead"]?.merged, false); XCTAssertEqual(t["outside"]?.own, 0)
         XCTAssertNil(t["app"], "the main copy is never on the list")
         for d in t.values where d.state != .keep { XCTAssertNil(b.trees.check(d), d.name) }
-        b.put("clean/results/new.csv"); XCTAssertNotNil(b.trees.check(t["clean"]!)); b.put("results/later.txt"); XCTAssertNotNil(b.trees.check(t["results"]!))
+        b.put("clean/results/new.csv"); XCTAssertNotNil(b.trees.check(t["clean"]!)); b.put("results/results/final.csv"); XCTAssertNotNil(b.trees.check(t["results"]!), "one more file in a folder that was named")
     }
     func testSquashedWorkCountsAsMerged() {
         let b = Bench(); b.repo("app"); b.sh("app", "worktree", "add", "-q", b.at("feat"), "-b", "feat"); for n in ["one", "two"] { b.put("feat/\(n).txt"); b.sh("feat", "add", "-A"); b.sh("feat", "commit", "-qm", n) }
@@ -187,6 +195,7 @@ final class ProjectsTests: XCTestCase {
     }
     func testAFolderThatChangedStays() throws {
         let b = Bench(); b.repo("app", ignore: ["node_modules", "target"], ["package.json": "{}", "package-lock.json": "{}", "Cargo.toml": ""]); b.put("app/node_modules/a/i.js"); b.put("app/target/CACHEDIR.TAG"); let p = b.read()["app"]!, n = p.folders.first { $0.name == "node_modules" }!, t = p.folders.first { $0.name == "target" }!
+        b.repo("net", ignore: ["bin"], ["a.csproj": ""]); b.put("net/bin/Debug/a.db"); let net = b.read()["net"]!; XCTAssertNil(b.scan.check(net.folders[0], in: net)); b.put("net/bin/Debug/.env"); XCTAssertNotNil(b.scan.check(net.folders[0], in: net))
         XCTAssertNil(b.scan.check(n, in: p)); b.running = [("node", b.at("app"))]; XCTAssertNotNil(b.scan.check(n, in: p)); b.running = []; b.put("app/target/a-keypair.json"); XCTAssertNotNil(b.scan.check(t, in: p))
         try FileManager.default.moveItem(atPath: n.path, toPath: b.at("app/old")); b.put("app/node_modules/mine.txt"); XCTAssertNotNil(b.scan.check(n, in: p)); XCTAssertEqual(try b.mover.run(root: b.root, steps: [b.step(n)]).results.first?.state, "failed"); XCTAssertNotNil(try b.disk.stat(n.path))
         b.put("app/file.txt"); let s = try b.disk.stat(b.at("app/file.txt"))!, d = try b.disk.stat(n.path)!; let wrong = [Step(.trash, from: b.at("app/file.txt"), to: "", size: 0, mtime: 0, inode: s.inode, folder: true), Step(.trash, from: n.path, to: "", size: d.size, mtime: d.mtime, inode: d.inode), Step(from: n.path, to: b.at("moved"), size: d.size, mtime: d.mtime, inode: d.inode, folder: true)]
@@ -209,6 +218,15 @@ final class ProjectsTests: XCTestCase {
             if gone { try FileManager.default.removeItem(atPath: f.path); XCTAssertEqual(b.mover.undo(b.mover.load(id)!).first?.state, "undone", "stop \(n)") }
             XCTAssertEqual(b.tree(f.path)["/a/i.js"], "one", "stop \(n), undoing \(undoing)"); if calls <= n { break }; n += 1
         }; XCTAssertGreaterThan(n, 2) }
+    }
+    /// The disk is full right after the first folder moved: it counts as moved, its lock stays, and Undo finds it.
+    func testAJournalThatFailsDoesNotHideAMove() throws {
+        for fails in 0..<4 {
+            let b = Bench(); b.repo("app", ignore: ["node_modules", ".next"], ["package.json": "{}"]); b.put("app/node_modules/a/i.js", "one"); b.put("app/.next/cache/x", "two"); let p = b.read()["app"]!, before = b.tree(b.root); var trashed = false, n = 0, ended: [Bool] = []
+            b.disk.before = { what, _, _ in if what == "trash" { trashed = true } else if what == "append", trashed { n += 1; if n == fails + 1 { throw DiskError(ENOSPC) } } }
+            let (id, r) = try b.mover.run(root: b.root, steps: p.folders.map(b.step), after: { _, ok in ended.append(ok) }); b.disk.before = nil; let moved = r.filter { $0.state == "done" }.count
+            XCTAssertEqual(ended, Array(repeating: true, count: moved)); XCTAssertEqual(b.mover.load(id)!.done.count, moved, "fails \(fails)"); XCTAssertEqual(try p.folders.filter { try b.disk.stat($0.path) == nil }.count, moved); XCTAssertEqual(Set(b.mover.undo(b.mover.load(id)!).map(\.state)), ["undone"]); XCTAssertEqual(before, b.tree(b.root))
+        }
     }
     /// Git clears the record of a missing worktree by itself when it is old. The lock keeps it, so Undo gives back a worktree that works.
     func testAnOldWorktreeSurvivesTheTrashAndGitsCleaning() throws {
@@ -242,6 +260,11 @@ final class ProjectsTests: XCTestCase {
         o = b.git.oldBranches(app)!; XCTAssertNil(b.git.putAway(o.old.first { $0.name == "squash/ed" }!)); XCTAssertEqual(b.git.putAwayBranches(app)!.count, 2, "both are kept"); XCTAssertNil(b.git.putBack(b.git.putAwayBranches(app)!.first { $0.head == sq.head }!)); XCTAssertEqual(b.sh("app", "rev-parse", "squash/ed"), sq.head + "\n")
         let m = o.old.first { $0.name == "merged" }!; b.sh("app", "checkout", "-q", "merged"); XCTAssertNotNil(b.git.putAway(m), "it is the current branch now"); b.put("app/more.txt"); b.sh("app", "add", "-A"); b.sh("app", "commit", "-qm", "more"); b.sh("app", "checkout", "-q", "main"); XCTAssertNotNil(b.git.putAway(m), "it has a new commit"); XCTAssertTrue(b.sh("app", "branch").contains("merged"))
     }
+    func testBranchesThatOnlyLookOld() {
+        let b = Bench(); b.repo("app", ["a.txt": "1"]); let app = b.at("app"); b.sh("app", "symbolic-ref", "refs/heads/alias", "refs/heads/main"); b.sh("app", "checkout", "-qb", "undone"); b.put("app/a.txt", "2"); b.sh("app", "commit", "-qam", "2"); b.sh("app", "revert", "--no-edit", "HEAD"); b.sh("app", "checkout", "-q", "main")
+        XCTAssertEqual(b.git.oldBranches(app)!.old, []); XCTAssertEqual(b.git.oldBranches(app)!.others, 1)
+        b.repo("lib"); b.sh("lib", "branch", "-m", "main", "next"); b.push("lib"); b.sh("lib", "remote", "set-head", "origin", "next"); b.sh("lib", "checkout", "-qb", "feature"); XCTAssertEqual(b.git.oldBranches(b.at("lib"))!.old, [], "next is the main branch there")
+    }
     func testABranchInTheMiddleOfARebaseStays() {
         let b = Bench(); b.repo("app", ["a.txt": "1"]); b.sh("app", "checkout", "-qb", "work"); b.put("app/a.txt", "2"); b.sh("app", "commit", "-qam", "2"); b.sh("app", "checkout", "-q", "main"); b.sh("app", "merge", "-q", "--no-ff", "-m", "m", "work"); b.sh("app", "checkout", "-qb", "side", "HEAD~1"); b.put("app/a.txt", "3"); b.sh("app", "commit", "-qam", "3")
         XCTAssertEqual(b.git.oldBranches(b.at("app"))!.old.map(\.name), ["work"]); b.sh("app", "checkout", "-q", "work"); b.sh("app", "rebase", "-q", "side"); XCTAssertEqual(b.git.oldBranches(b.at("app"))!.old.map(\.name), [])
@@ -253,6 +276,7 @@ final class ProjectsTests: XCTestCase {
         let b = Bench(); b.repo("done"); b.push("done"); b.repo("dirty"); b.push("dirty"); b.put("dirty/new.txt"); b.put("dirty/readme.md", "edit"); b.repo("ahead"); b.push("ahead"); b.sh("ahead", "checkout", "-qb", "idea"); for i in 0..<3 { b.put("ahead/\(i)"); b.sh("ahead", "add", "-A"); b.sh("ahead", "commit", "-qm", "\(i)") }; b.sh("ahead", "checkout", "-q", "main")
         b.repo("alone"); b.repo("stash"); b.push("stash"); b.put("stash/readme.md", "edit"); b.sh("stash", "stash", "-q"); b.sh("done", "worktree", "add", "-q", b.at("wt"), "-b", "wt"); b.put("wt/x"); let w = b.read().filter { $0.value.hasGit }.mapValues { b.git.work($0) }
         XCTAssertFalse(w["done"]!.any); XCTAssertEqual(w["dirty"]!.changed, 2); XCTAssertEqual(w["ahead"]!.commits, 3); XCTAssertEqual(w["ahead"]!.branches, ["idea"]); XCTAssertFalse(w["alone"]!.remote); XCTAssertEqual(w["stash"]!.stashes, 1); XCTAssertEqual(w["wt"]!.changed, 1); XCTAssertEqual(w["wt"]!.worktreeOf, b.at("done"))
+        b.sh("ahead", "checkout", "-q", "--orphan", "fresh"); b.sh("done", "worktree", "add", "-q", "--detach", b.at("loose")); b.put("loose/x"); b.sh("loose", "add", "-A"); b.sh("loose", "commit", "-qm", "only here"); let v = b.read().filter { $0.value.hasGit }.mapValues { b.git.work($0) }; XCTAssertEqual(v["ahead"]!.commits, 3); XCTAssertFalse(v["ahead"]!.unknown); XCTAssertEqual(v["loose"]!.commits, 1)
     }
     func testSharedCaches() throws {
         let b = Bench(); for p in [".npm/_cacache/a", ".npm/_logs/x", ".cargo/registry/cache/a.crate", ".cargo/registry/src/a/lib.rs", ".cargo/credentials.toml", "Library/pnpm/store/v3/a", ".cache/uv/a", ".m2/repository/a.jar", ".m2/settings.xml", "Library/Caches/Other/a", "Library/Caches/pypoetry/virtualenvs/mine/x", "Library/Caches/pypoetry/artifacts/a"] { b.put(p, String(repeating: "x", count: 9000)) }

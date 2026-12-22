@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 import TidyEngine
 
 @main enum Start {
@@ -40,18 +41,21 @@ enum MenuIcon {
     }
 }
 
-@MainActor final class Delegate: NSObject, NSApplicationDelegate {
+@MainActor final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
-        let m = AppModel.shared; m.begin(); NSApp.servicesProvider = self; NSUpdateDynamicServices(); Shots.startIfAsked(m)
+        let m = AppModel.shared; m.begin(); NSApp.servicesProvider = self; NSUpdateDynamicServices(); UNUserNotificationCenter.current().delegate = self; Shots.startIfAsked(m)
         let e = NSAppleEventManager.shared().currentAppleEvent, atLogin = e?.eventID == AEEventID(kAEOpenApplication) && e?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
         Task { try? await Task.sleep(for: .milliseconds(500)); let w = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
             if atLogin, m.settings.menuBar, !m.welcome { w?.close() } else if w?.isVisible != true { Windows.open("main") } }
     }
+    nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async { let page = r.notification.request.content.userInfo["page"] as? String; await MainActor.run { if page == "projects" { AppModel.shared.projects.openQuiet() } else { Windows.open("main") } } }
+    nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { let s = AppModel.shared.settings; return !s.menuBar && !s.auto }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { Windows.open("main") }; return true }
     func applicationDidBecomeActive(_ n: Notification) { let m = AppModel.shared; m.modelState = AppleModel.state; m.voiceReady = Voice.ready(m.settings.speech); m.applyLook() }
     func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply { // never stop in the middle of a sort
         if AppModel.shared.desks.values.contains(where: { $0.phase == .sorting }) { Task { @MainActor in while AppModel.shared.desks.values.contains(where: { $0.phase == .sorting }) { try? await Task.sleep(for: .milliseconds(100)) }; a.reply(toApplicationShouldTerminate: true) }; return .terminateLater }
+        if AppModel.shared.projects.moving { Task { @MainActor in while AppModel.shared.projects.moving { try? await Task.sleep(for: .milliseconds(100)) }; a.reply(toApplicationShouldTerminate: true) }; return .terminateLater }
         return .terminateNow
     }
     /// tidyfiles://open, tidyfiles://search?q=…, or a folder dropped on the Dock icon. A link can open pages; it can never move a file.

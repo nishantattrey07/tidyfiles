@@ -52,7 +52,7 @@ public enum DevCaches {
         var c = DevCache(rule: r), keep: [DevReason] = [], check: [DevReason] = []
         for p in r.paths.map({ join(home, $0) }) {
             guard let s = (try? scan.disk.stat(p)) ?? nil else { continue }; if s.isLink { keep.append(DevReason("link")); continue }; guard s.isDir else { continue }
-            var seen = Set<UInt64>(); let w = scan.weigh(p, look: false, seen: &seen); c.parts.append(DevCache.Part(path: p, own: w.own + w.shared, inode: s.inode))
+            var seen = Set<UInt64>(); let w = scan.weigh(p, look: false, seen: &seen); c.parts.append(DevCache.Part(path: p, own: w.own, inode: s.inode)); if w.unreadable > 0 { keep.append(DevReason("unread")) }; if w.cloudOnly { keep.append(DevReason("cloud")) }
         }
         guard !c.parts.isEmpty || !keep.isEmpty else { return nil }
         if let m = r.command { keep.append(DevReason("command", m)) }
@@ -64,6 +64,7 @@ public enum DevCaches {
     public static func check(_ c: DevCache, _ part: DevCache.Part, scan: DevScan) -> String? {
         guard let s = (try? scan.disk.stat(part.path)) ?? nil else { return "The folder is no longer there" }
         if let a = c.rule.apps.first(where: Set(scan.programs().map(\.name)).contains), !c.reasons.contains(DevReason("open", a)) { return "\(a) is running now, so I left it" }
-        return s.isDir && s.inode == part.inode && c.state != .keep ? nil : "It changed after the preview, so I left it"
+        var seen = Set<UInt64>(); let w = scan.weigh(part.path, look: false, seen: &seen)
+        return s.isDir && s.inode == part.inode && c.state != .keep && w.unreadable == 0 && !w.cloudOnly ? nil : "It changed after the preview, so I left it"
     }
 }

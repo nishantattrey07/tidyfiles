@@ -9,7 +9,7 @@ public struct DevTree: Identifiable, Hashable, Sendable {
     public var own: Int64 = 0, shared: Int64 = 0, files = 0, inode: UInt64 = 0, lastWork: Date? = nil, state = DevState.keep, reasons: [DevReason] = []
     /// Everything in it is in the main branch. Nil when nobody can tell.
     public var merged: Bool? = nil
-    public var inRoots = true
+    public var inRoots = true, evidence = 0
     public var id: String { path }; public var name: String { baseOf(path) }
 }
 /// A worktree that Git still knows and whose folder is gone.
@@ -23,6 +23,8 @@ public struct TreeFacts: Sendable {
     public var changed: Int? = 0, hidden: Int? = 0, unfinished: String? = nil, lock: String? = nil, alone: Bool? = false, submodules = false
     public var secrets: [String] = [], keepInside: [String] = [], repoInside: [String] = [], programs: [String] = [], shell = false, unread = false
     public var onlyHere: Int? = 0, unknown: [String] = [], checkInside: [String] = []
+    /// Changes when any ignored file that is yours appears, goes or changes.
+    public var evidence = 0
     public init() {}
 }
 
@@ -31,7 +33,7 @@ public final class Worktrees: @unchecked Sendable {
     public init(git: GitReader, scan: DevScan) { self.git = git; self.scan = scan }
 
     /// Files that tools leave everywhere. Nobody misses them.
-    private static let trivial = [".DS_Store", "__pycache__", "*.pyc", "*.log", "*.tsbuildinfo", "next-env.d.ts", ".eslintcache", ".stylelintcache", "logs", "coverage", ".coverage", ".nyc_output", "*.egg-info"]
+    private static let trivial = [".DS_Store", "*.pyc", "*.log", "*.tsbuildinfo", "next-env.d.ts", ".eslintcache", ".stylelintcache", ".coverage"]
 
     /// All worktrees of one repository. `known` are projects that were read already. A worktree outside your folders is only named, not read.
     public func trees(of repo: String, roots: [String], known: [String: DevProject] = [:]) -> (trees: [DevTree], records: [DevRecord]) {
@@ -46,7 +48,7 @@ public final class Worktrees: @unchecked Sendable {
             guard roots.contains(where: { t.path.hasPrefix($0 + "/") }) else { d.inRoots = false; d.reasons = [DevReason("outside", dirOf(t.path))]; trees.append(d); continue }
             guard (try? disk.stat(join(t.path, ".git")))??.isFile == true, git.common(t.path) == common else { continue } // something else is there now
             let p = known[t.path] ?? scan.project(at: t.path); d.lastWork = p?.lastWork
-            let (f, w) = facts(t, main.path, all, p, running); d.own = w.own; d.shared = w.shared; d.files = w.files
+            let (f, w) = facts(t, main.path, all, p, running); d.own = w.own; d.shared = w.shared; d.files = w.files; d.evidence = f.evidence
             (d.state, d.reasons) = Self.label(f)
             if let b = mainBranch, t.branch.map({ "refs/heads/" + $0 }) != b { d.merged = git.merged(main.path, t.head, into: b) }
             trees.append(d)
@@ -81,9 +83,9 @@ public final class Worktrees: @unchecked Sendable {
             let holds = Set(inFolders.filter { $0.hasPrefix(path + "/") }); var mine = false
             scan.walk(path) { q, s, isDir in
                 if holds.contains(q) { return false }; guard let s else { f.unread = true; return false }; if isDir || !s.isFile && !s.isLink { return true }
-                let n = baseOf(q), r = String(q.dropFirst(t.path.count + 1)); if any(Self.trivial, n) || r.split(separator: "/").contains(where: { any(Self.trivial, String($0)) }) { return true }
+                let n = baseOf(q), r = String(q.dropFirst(t.path.count + 1)), dear = Precious.key(n) || Precious.data(n) || Precious.settings(n); if !dear, any(Self.trivial, n) { return true }
                 if s.isFile, same(r) { return true }
-                if Precious.key(n) || Precious.data(n) || Precious.settings(n) { f.secrets.append(r) } else { mine = true }; return true
+                f.evidence ^= "\(r)|\(s.size)|\(s.mtime)".hashValue; if dear { f.secrets.append(r) } else { mine = true }; return true
             }
             if mine { f.unknown.append(rel) }
         }
@@ -105,7 +107,7 @@ public final class Worktrees: @unchecked Sendable {
         if f.unread { keep.append(DevReason("unread")) }
         if f.changed == nil || f.hidden == nil || f.alone == nil || f.onlyHere == nil { keep.append(DevReason("git")) }
         if let n = f.onlyHere, n > 0 { check.append(DevReason("unpushed", String(n))) }
-        if !f.unknown.isEmpty { check.append(DevReason("unknown", f.unknown.sorted().prefix(3).joined(separator: ", "))) }
+        if !f.unknown.isEmpty { check.append(DevReason("unknown", f.unknown.sorted().prefix(3).joined(separator: ", ") + (f.unknown.count > 3 ? " +\(f.unknown.count - 3)" : ""))) }
         if let c = f.checkInside.first { check.append(DevReason("checkInside", c)) }
         if f.shell { check.append(DevReason("shell")) }
         return (keep.isEmpty ? check.isEmpty ? .ready : .check : .keep, keep + check)
@@ -117,6 +119,6 @@ public final class Worktrees: @unchecked Sendable {
         guard let s = try? disk.stat(d.path) else { return "The folder is no longer there" }
         guard s.inode == d.inode, let all = git.worktrees(d.repo), let t = all.first(where: { $0.path == d.path }), t.head == d.head, t.branch == d.branch, git.common(d.path) == git.common(d.repo) else { return gone }
         let (f, _) = facts(t, d.repo, all, scan.project(at: d.path), scan.programs()), (state, reasons) = Self.label(f)
-        return state == .keep || !Set(reasons).isSubset(of: Set(d.reasons)) ? gone : nil
+        return state == .keep || f.evidence != d.evidence || !Set(reasons).isSubset(of: Set(d.reasons)) ? gone : nil
     }
 }

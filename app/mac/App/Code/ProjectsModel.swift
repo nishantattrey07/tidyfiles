@@ -2,14 +2,16 @@ import AppKit
 import Observation
 import SwiftUI
 import TidyEngine
+import UserNotifications
 
 /// The state of the Code Projects page. It reads only the folders in `settings.devRoots`, and moves only what you ticked and confirmed.
 @MainActor @Observable final class ProjectsModel {
-    enum Tab: String, CaseIterable, Identifiable { case projects, trees; var id: String { rawValue } }
+    enum Tab: String, CaseIterable, Identifiable { case projects, trees, work, branches, caches; var id: String { rawValue } }
     enum Order: String, CaseIterable, Identifiable { case size, age, name; var id: String { rawValue } }
 
     @ObservationIgnored private unowned let m: AppModel; @ObservationIgnored private var job: Task<Void, Never>?; @ObservationIgnored private var readAt: Date?
-    var list: [DevProject] = []; var trees: [DevTree] = []; var records: [DevRecord] = []
+    var list: [DevProject] = []; var trees: [DevTree] = []; var records: [DevRecord] = []; var works: [DevWork] = []; var branches: [DevBranch] = []; var away: [DevBranch] = []; var openBranches = 0; var unclearBranches = 0; var pickedBranches = Set<String>()
+    var caches: [DevCache]?; var looking = false
     var reading = false; var moving = false; var tab = Tab.projects; var order = Order.size; var age = 0; var language: String?; var open = Set<String>(); var picked = Set<String>(); var preview = false; var tidy: DevRecord?
     let git = GitReader()
     init(_ m: AppModel) { self.m = m }
@@ -34,14 +36,14 @@ import TidyEngine
 
     func readIfOld() { if !reading, readAt.map({ Date().timeIntervalSince($0) > 600 }) ?? true { read() } }
     func read() {
-        job?.cancel(); picked = []; guard !roots.isEmpty else { list = []; trees = []; records = []; reading = false; readAt = nil; return }
-        reading = true; list = []; trees = []; records = []; let roots = roots, git = git, disk = m.disk
+        job?.cancel(); picked = []; pickedBranches = []; if caches != nil, tab != .caches { caches = nil }; guard !roots.isEmpty else { list = []; trees = []; records = []; works = []; branches = []; away = []; reading = false; readAt = nil; return }
+        reading = true; list = []; trees = []; records = []; works = []; branches = []; away = []; openBranches = 0; unclearBranches = 0; let roots = roots, git = git, disk = m.disk
         job = Task {
             let (stream, feed) = AsyncStream.makeStream(of: DevProject.self)
             let work = Task.detached(priority: .utility) { let s = DevScan(git: git, disk: disk, programs: Self.programs); for r in roots { s.projects(in: r, stopped: { Task.isCancelled }) { feed.yield($0) } }; feed.finish() }
             await withTaskCancellationHandler { for await p in stream { if Task.isCancelled { return }; list.append(p) } } onCancel: { work.cancel() }
             guard !Task.isCancelled else { return }
-            await readTrees(); guard !Task.isCancelled else { return }; reading = false; readAt = Date()
+            await readTrees(); guard !Task.isCancelled else { return }; await readMore(); guard !Task.isCancelled else { return }; reading = false; readAt = Date()
         }
     }
     func stop() { job?.cancel(); reading = false }
@@ -59,14 +61,38 @@ import TidyEngine
         let (t, r) = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
         if !Task.isCancelled { trees = t.sorted { ($0.repo, $1.own) < ($1.repo, $0.own) }; records = r }
     }
+    /// Unfinished work and old branches: more questions for Git, after the page has its folders.
+    private func readMore() async {
+        guard let git else { return }; let l = list.filter(\.hasGit)
+        let work = Task.detached(priority: .utility) { () -> ([DevWork], [DevBranch], [DevBranch], Int, Int) in
+            var w: [DevWork] = [], b: [DevBranch] = [], a: [DevBranch] = [], others = 0, unknown = 0
+            for p in l { if Task.isCancelled { break }; let x = git.work(p); if x.any { w.append(x) }; guard p.worktreeOf == nil else { continue }; if let o = git.oldBranches(p.path) { b += o.old; others += o.others; unknown += o.unknown }; a += git.putAwayBranches(p.path) ?? [] }
+            return (w.sorted { ($0.last ?? .distantPast) > ($1.last ?? .distantPast) }, b, a, others, unknown)
+        }
+        let r = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }; if !Task.isCancelled { (works, branches, away, openBranches, unclearBranches) = r }
+    }
+    /// Looks at the known places for shared caches. Only a press starts it.
+    func look() async {
+        guard !looking else { return }; looking = true; defer { looking = false }; let git = git, disk = m.disk, home = AppModel.home
+        caches = await Task.detached(priority: .userInitiated) { DevCaches.look(home: home, scan: DevScan(git: git, disk: disk, programs: Self.programs)) }.value
+    }
     /// The programs that run now and the folder each one works in.
     nonisolated static func programs() -> [(name: String, folder: String)] {
         var pids = [pid_t](repeating: 0, count: 4096); let n = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))); guard n > 0 else { return [] }; let me = getpid()
-        return pids.prefix(min(n, pids.count)).compactMap { p in
+        return pids.prefix(min(n, pids.count)).compactMap { p -> (name: String, folder: String, pid: pid_t)? in
             var i = proc_vnodepathinfo(); guard p > 0, p != me, proc_pidinfo(p, PROC_PIDVNODEPATHINFO, 0, &i, Int32(MemoryLayout<proc_vnodepathinfo>.size)) > 0 else { return nil }
-            let c = withUnsafePointer(to: &i.pvi_cdir.vip_path) { $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) } }; guard c.count > 1 else { return nil }
-            var b = [CChar](repeating: 0, count: 256); proc_name(p, &b, 256); return (String(cString: b), c)
-        }
+            let c = withUnsafePointer(to: &i.pvi_cdir.vip_path) { $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) } }
+            var b = [CChar](repeating: 0, count: 256); proc_name(p, &b, 256); return (String(cString: b), c, p)
+        }.flatMap { x in [x] + (script(x.name, x.pid).map { [($0, x.folder, x.pid)] } ?? []) }.map { ($0.0, $0.1) }
+    }
+
+    /// npm runs as "node" and pip as "python": the script's own name is in the arguments.
+    nonisolated private static func script(_ name: String, _ pid: pid_t) -> String? {
+        let n = name.lowercased(); guard ["node", "python", "ruby", "php", "bash", "sh"].contains(where: n.hasPrefix) else { return nil }
+        var mib = [CTL_KERN, KERN_PROCARGS2, pid], size = 0; guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return nil }; var b = [UInt8](repeating: 0, count: size); guard sysctl(&mib, 3, &b, &size, nil, 0) == 0 else { return nil }
+        let words = b.prefix(size).dropFirst(4).split(separator: 0).prefix(6).dropFirst(2).map { String(decoding: $0, as: UTF8.self) } // the program's path, its own name, then the arguments
+        if let i = words.firstIndex(of: "-m"), i + 1 < words.count { return words[i + 1] }
+        return words.first { !$0.hasPrefix("-") }.map { baseOf($0).replacingOccurrences(of: "-cli.js", with: "").replacingOccurrences(of: ".js", with: "").replacingOccurrences(of: ".cjs", with: "") }
     }
 
     // MARK: What the page shows
@@ -96,29 +122,63 @@ import TidyEngine
     /// A folder inside a ticked worktree goes with it, so it is not counted twice.
     var pickedTrees: [DevTree] { trees.filter { picked.contains($0.id) } }
     var pickedFolders: [(DevFolder, DevProject)] { let t = pickedTrees.map(\.path); return list.flatMap { p in p.folders.filter { f in picked.contains(f.id) && !t.contains { f.path.hasPrefix($0 + "/") } }.map { ($0, p) } } }
-    var pickedCount: Int { pickedTrees.count + pickedFolders.count }
-    var pickedSize: Int64 { pickedTrees.reduce(0) { $0 + $1.own } + pickedFolders.reduce(0) { $0 + $1.0.own } }
+    var pickedCaches: [DevCache] { (caches ?? []).filter { picked.contains($0.id) } }
+    var pickedCount: Int { pickedTrees.count + pickedFolders.count + pickedCaches.reduce(0) { $0 + $1.parts.count } }
+    var pickedSize: Int64 { pickedTrees.reduce(0) { $0 + $1.own } + pickedFolders.reduce(0) { $0 + $1.0.own } + pickedCaches.reduce(0) { $0 + $1.own } }
 
     // MARK: Moving
 
     func move() async {
-        let f = Dictionary(pickedFolders.map { ($0.0.path, $0) }, uniquingKeysWith: { a, _ in a }), t = Dictionary(pickedTrees.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a }); guard let first = roots.first, !f.isEmpty || !t.isEmpty else { return }
-        moving = true; defer { moving = false }; preview = false; let disk = m.disk, git = git, size = sizeText(pickedSize)
+        let f = Dictionary(pickedFolders.map { ($0.0.path, $0) }, uniquingKeysWith: { a, _ in a }), t = Dictionary(pickedTrees.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a }), c = Dictionary(pickedCaches.flatMap { c in c.parts.map { ($0.path, (c, $0)) } }, uniquingKeysWith: { a, _ in a })
+        let allowed = roots + c.keys.map(dirOf).sorted(); guard let first = allowed.first, !f.isEmpty || !t.isEmpty || !c.isEmpty else { return }
+        moving = true; defer { moving = false }; preview = false; let disk = m.disk, git = git
         let steps = f.values.sorted { $0.0.path < $1.0.path }.map { Step(.trash, from: $0.0.path, to: "", size: $0.0.own, mtime: 0, inode: $0.0.inode, note: Note(kind: "code:" + $0.0.rule.id, folder: $0.1.name, why: [$0.0.rebuild]), folder: true) }
             + t.values.sorted { $0.path < $1.path }.map { Step(.trash, from: $0.path, to: "", size: $0.own, mtime: 0, inode: $0.inode, note: Note(kind: "worktree", folder: baseOf($0.repo), label: $0.repo), folder: true) }
+            + c.sorted { $0.key < $1.key }.map { Step(.trash, from: $0.key, to: "", size: $0.value.1.own, mtime: 0, inode: $0.value.1.inode, note: Note(kind: "cache:" + $0.value.0.id, folder: $0.value.0.rule.tool, why: [$0.value.0.rule.back]), folder: true) }
         let scan = DevScan(git: git, disk: disk, programs: Self.programs)
-        await m.perform(steps, root: first, also: Array(roots.dropFirst()), kind: "code", pause: disk.trashReadable ? 0 : 2, check: { s in
+        await m.perform(steps, root: first, also: Array(allowed.dropFirst()), kind: "code", pause: disk.trashReadable ? 0 : 2, check: { s in
             if let (d, p) = f[s.from] { if let w = scan.check(d, in: p) { throw DiskError(EBUSY, w) } }
             else if let d = t[s.from], let git { if let w = Worktrees(git: git, scan: scan).check(d) { throw DiskError(EBUSY, w) }; if !git.lock(d.repo, d.path) { throw DiskError(EIO, "Git could not lock its record, so I left the worktree") } }
+            else if let (d, part) = c[s.from] { if let w = DevCaches.check(d, part, scan: scan) { throw DiskError(EBUSY, w) } }
             else { throw DiskError(EPERM) }
-        }, after: { s, ok in if !ok, let d = t[s.from] { _ = git?.unlock(d.repo, d.path) } }) { n in String(localized: "Moved \(folders(n)) to the Trash. Up to \(size) comes back when you empty it.") }
-        read()
+        }, after: { s, ok in if !ok, let d = t[s.from] { _ = git?.unlock(d.repo, d.path) } }) { i in String(localized: "Moved \(folders(i.count)) to the Trash. Up to \(sizeText(i.reduce(0) { $0 + steps[$1].size })) comes back when you empty it.") }
+        if !c.isEmpty { picked = []; await look() } else { read() }
     }
     /// Whether TidyFiles can still put this worktree back. Nil when macOS does not let it look.
-    func inTrash(_ r: DevRecord) -> Bool? { guard let o = m.runs.lazy.flatMap(\.done).first(where: { $0.folder && $0.from == r.path }) else { return m.disk.trashReadable ? false : nil }; return m.mover.stillInTrash(o) }
+    func inTrash(_ r: DevRecord) -> Bool? { run(of: r).flatMap { m.mover.stillInTrash($0.1) } }
     func run(of r: DevRecord) -> (Run, Op)? { for x in m.runs { if let o = x.done.first(where: { $0.folder && $0.from == r.path }) { return (x, o) } }; return nil }
     func dropRecord(_ r: DevRecord) async {
         guard let git else { return }; let why = await Task.detached { git.dropRecord(r.repo, r.path) }.value
         m.toast = Toast(text: why == nil ? String(localized: "Tidied Git’s record of \(baseOf(r.path))") : String(localized: "The record stays"), detail: why, bad: why != nil); read()
     }
+
+    // MARK: Branches
+
+    func putAway() async {
+        guard let git else { return }; let l = branches.filter { pickedBranches.contains($0.id) }; guard !l.isEmpty else { return }
+        let bad = await Task.detached(priority: .userInitiated) { l.compactMap { b in git.putAway(b).map { "\(b.name): \($0)" } } }.value
+        m.toast = Toast(text: l.count - bad.count == 1 ? String(localized: "Put 1 branch away. Its commits stay in the repository.") : String(localized: "Put \(l.count - bad.count) branches away. Their commits stay in the repository."), detail: bad.first, bad: bad.count == l.count); pickedBranches = []; await readMore()
+    }
+    func putBack(_ b: DevBranch) async {
+        guard let git else { return }; let why = await Task.detached { git.putBack(b) }.value
+        m.toast = Toast(text: why == nil ? String(localized: "“\(b.name)” is a branch again") : String(localized: "The branch stays put away"), detail: why, bad: why != nil); await readMore()
+    }
+
+    // MARK: The monthly reminder
+
+    /// macOS asks for permission when you turn it on.
+    func setReminder(_ on: Bool) {
+        guard on else { m.settings.devRemind = false; return }
+        Task { let ok = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false; m.settings.devRemind = ok; if ok { m.settings.devReminded = Date().timeIntervalSince1970 } else { m.toast = Toast(text: String(localized: "macOS does not allow notifications from TidyFiles"), detail: String(localized: "You can allow them in System Settings, under Notifications."), bad: true) } }
+    }
+    /// Once an hour while the app runs. It reads at most once a month, and only tells.
+    func remindIfDue() async {
+        guard m.settings.devRemind, !roots.isEmpty, !reading, DevReminder.due(last: m.settings.devReminded) else { return }; m.settings.devReminded = Date().timeIntervalSince1970
+        let roots = roots, git = git, disk = m.disk
+        guard let q = await Task.detached(priority: .background, operation: { () -> (projects: Int, bytes: Int64)? in let s = DevScan(git: git, disk: disk, programs: Self.programs); var l: [DevProject] = []; for r in roots { s.projects(in: r) { l.append($0) } }; return DevReminder.quiet(l) }).value else { return }
+        let c = UNMutableNotificationContent(); c.title = Self.sentence(q.projects, q.bytes); c.body = String(localized: "Open TidyFiles to look at them. Nothing is cleared by itself."); c.userInfo = ["page": "projects"]
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "code-quiet", content: c, trigger: nil))
+    }
+    static func sentence(_ n: Int, _ bytes: Int64) -> String { n == 1 ? String(localized: "1 project you have not touched for 90 days holds \(sizeText(bytes))") : String(localized: "\(n) projects you have not touched for 90 days hold \(sizeText(bytes))") }
+    func openQuiet() { tab = .projects; age = 90; m.page = .projects; Windows.open("main") }
 }

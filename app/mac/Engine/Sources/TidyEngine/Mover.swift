@@ -113,11 +113,13 @@ public final class Mover: @unchecked Sendable {
         guard let back = FileManager.default.contents(atPath: file(id)), back == body else { throw DiskError(EIO, "The undo record could not be saved, so nothing was moved.") }
         let roots = [root] + also
         func rootOf(_ p: String) -> String? { p.split(separator: "/").contains("..") ? nil : roots.first { p.hasPrefix($0 + "/") } }
-        var results: [StepResult] = [], dirs = Set<String>()
+        var results: [StepResult] = [], dirs = Set<String>(), broken = false
         for (i, s) in steps.enumerated() {
             if stopped() { results.append(StepResult(i: i, state: "stopped")); continue }
             if i > 0, pause > 0, s.folder { Thread.sleep(forTimeInterval: pause) }
-            try log(id, "start", i); var began = false
+            // Once something moved, a journal that can't be written (a full disk) must not hide what was done.
+            do { try log(id, "start", i) } catch { if i == 0 { throw error }; broken = true; for j in i..<steps.count { results.append(StepResult(i: j, state: "stopped", why: plainError(error))) }; break }
+            var began = false, moved = false
             do {
                 guard s.act == .copy || rootOf(s.from) != nil, s.act == .trash || rootOf(s.to) != nil else { throw DiskError(EPERM, "It is outside the folder you chose") }
                 guard let st = try disk.stat(s.from) else { throw DiskError(ENOENT) }
@@ -129,9 +131,11 @@ public final class Mover: @unchecked Sendable {
                     for d in try ensureDir(rootOf(s.to)!, dirOf(s.to)) where dirs.insert(d).inserted { try log(id, "dir") { $0.path = d } }
                     if s.act == .copy { try copyChecked(s.from, s.to) } else { kept = try safeMove(s.from, s.to) }
                 }
+                moved = true; after(s, true)
                 try log(id, "done", i) { $0.kept = kept; $0.to = to }
-                results.append(StepResult(i: i, state: "done")); after(s, true)
+                results.append(StepResult(i: i, state: "done"))
             } catch {
+                if moved { broken = true; results.append(StepResult(i: i, state: "done")); for j in (i + 1)..<max(i + 1, steps.count) { results.append(StepResult(i: j, state: "stopped", why: plainError(error))) }; break } // it stays "started", and recover settles it
                 if began { after(s, false) }
                 let why = plainError(error)
                 try? log(id, "fail", i) { $0.why = why }
@@ -140,7 +144,8 @@ public final class Mover: @unchecked Sendable {
             }
             onStep(i + 1, steps.count)
         }
-        try log(id, "end") { $0.at = Date().timeIntervalSince1970 * 1000 }
+        if !broken { do { try log(id, "end") { $0.at = Date().timeIntervalSince1970 * 1000 } } catch { broken = true } }
+        if broken, let r = load(id) { _ = try? recover(r) }
         return (id, results)
     }
 
@@ -214,7 +219,7 @@ public final class Mover: @unchecked Sendable {
         let dir = o.to.isEmpty ? disk.trashFolder : dirOf(o.to); return ((try? disk.list(dir)) ?? []).map { join(dir, $0) }.first { ((try? disk.stat($0)) ?? nil)?.inode == o.inode }
     }
     /// Nil when macOS does not let the app look in the Trash.
-    public func stillInTrash(_ o: Op) -> Bool? { inTrash(o) != nil ? true : disk.trashReadable ? false : nil }
+    public func stillInTrash(_ o: Op) -> Bool? { inTrash(o) != nil ? true : (try? disk.list(o.to.isEmpty ? disk.trashFolder : dirOf(o.to))) != nil ? false : nil }
     /// Put one folder back. It never makes a folder on the way, and never takes a second name.
     private func undoFolder(_ run: Run, _ o: Op) throws {
         if let s = try disk.stat(o.from) {
@@ -223,7 +228,7 @@ public final class Mover: @unchecked Sendable {
         }
         guard try disk.stat(dirOf(o.from))?.isDir == true else { throw DiskError(ENOENT, "Its project folder is not there any more. Put that back first.") }
         let byHand = DiskError(EPERM, "macOS did not let TidyFiles take it back. Open the Trash, right-click it and choose Put Back.")
-        guard let t = inTrash(o) else { throw disk.trashReadable ? DiskError(ENOENT, "It is not in the Trash any more.") : byHand }
+        guard let t = inTrash(o) else { throw stillInTrash(o) == false ? DiskError(ENOENT, "It is not in the Trash any more.") : byHand }
         try log(run.id, "undoing", o.i) { $0.to = o.from }
         do { try disk.renameExclusive(t, o.from) } catch let e as DiskError where [EPERM, EACCES].contains(e.code) { throw byHand }
         try log(run.id, "undone", o.i) { $0.to = o.from }

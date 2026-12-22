@@ -17,13 +17,15 @@ public struct DevFolder: Identifiable, Hashable, Sendable {
     public var own: Int64 = 0, shared: Int64 = 0
     /// What it adds to the page's total, where each file counts once.
     public var counted: Int64 = 0
-    public var files = 0, inode: UInt64 = 0, state = DevState.keep, reasons: [DevReason] = [], rebuild = ""
+    public var files = 0, inode: UInt64 = 0, evidence = 0, state = DevState.keep, reasons: [DevReason] = [], rebuild = ""
     public var id: String { path }
 }
 public struct DevProject: Identifiable, Hashable, Sendable {
     public var path: String, name: String, hasGit: Bool
     /// The main copy, when this is one of its worktrees.
     public var worktreeOf: String? = nil
+    /// The top of the repository it is in. Not its own path when you chose a folder inside a repository.
+    public var gitTop: String? = nil
     /// Loose files in a chosen folder that belong to no project.
     public var loose = false
     public var folders: [DevFolder] = [], own: [String: Int64] = [:], other: Int64 = 0, history: Int64 = 0, lastWork: Date? = nil, unreadable = 0
@@ -145,12 +147,15 @@ public final class DevScan: @unchecked Sendable {
 
     // MARK: Projects
 
-    private final class Build { var p: DevProject, found: [(path: String, rule: DevRule, up: [[String]])] = [], newest = 0.0, trees = Set<String>(); init(_ p: DevProject) { self.p = p } }
+    private final class Build { var p: DevProject, found: [(path: String, rule: DevRule, up: [[String]])] = [], newest = 0.0, trees = Set<String>(), outer: String?; init(_ p: DevProject) { self.p = p } }
+    /// The repository around a chosen folder.
+    private func outer(_ dir: String) -> String? { var d = dirOf(dir); while d.count > 1 { if (try? disk.stat(join(d, ".git"))) ?? nil != nil { return d }; d = dirOf(d) }; return nil }
 
     /// Reads every project in a chosen folder and gives each one as soon as it is done. Files that belong to no project come last, as one entry.
     public func projects(in root: String, stopped: () -> Bool = { false }, found: (DevProject) -> Void) {
         var seen = Set<UInt64>(), done = Set<String>(); let running = programs()
         let loose = Build(DevProject(path: root, name: baseOf(root), hasGit: false, loose: true))
+        loose.outer = outer(root)
         guard let names = try? disk.list(root) else { loose.p.unreadable = 1; found(loose.p); return }
         visit(root, names, nil, loose, [], &seen, &done, running, stopped, found)
         if !done.contains(root), loose.p.total > 0 || loose.p.unreadable > 0 { found(loose.p) }
@@ -158,7 +163,7 @@ public final class DevScan: @unchecked Sendable {
     /// One project alone, for example a worktree that was not reached.
     public func project(at path: String, stopped: () -> Bool = { false }) -> DevProject? {
         var seen = Set<UInt64>(), done = Set<String>(), out: DevProject?; let loose = Build(DevProject(path: path, name: baseOf(path), hasGit: false, loose: true))
-        guard let names = try? disk.list(path) else { return nil }
+        loose.outer = outer(path); guard let names = try? disk.list(path) else { return nil }
         visit(path, names, nil, loose, [], &seen, &done, programs(), stopped) { if $0.path == path { out = $0 } }; return out
     }
 
@@ -167,7 +172,7 @@ public final class DevScan: @unchecked Sendable {
         var b = mine, up = up; let hasGit = names.contains(".git"), new = hasGit || mine == nil && Self.isProject(names) && !(dir == loose.p.path && holdsProjects(dir, names))
         if new {
             guard done.insert(dir).inserted else { return }
-            let p = Build(DevProject(path: dir, name: baseOf(dir), hasGit: hasGit)); b = p; up = []
+            let p = Build(DevProject(path: dir, name: baseOf(dir), hasGit: hasGit, gitTop: hasGit ? dir : loose.outer)); b = p; up = []
             if hasGit, let l = git?.worktrees(dir) { // worktrees often sit in a hidden folder of the project
                 if let main = l.first, main.path != dir, l.contains(where: { $0.path == dir }) { p.p.worktreeOf = main.path } else { p.trees = Set(l.dropFirst().filter { !$0.missing && $0.path.hasPrefix(dir + "/") }.map(\.path)) }
             }
@@ -213,22 +218,22 @@ public final class DevScan: @unchecked Sendable {
     }
 
     private func finish(_ b: Build, _ seen: inout Set<UInt64>, _ running: [(name: String, folder: String)], _ stopped: () -> Bool) {
-        b.p.folders = facts(b.p.path, b.p.hasGit, b.found, &seen, running, stopped).map(\.0).sorted { ($0.own, $1.path) > ($1.own, $0.path) }
-        let commit = b.p.hasGit ? git?.lastCommit(b.p.path) : nil, edit = b.newest > 0 ? Date(timeIntervalSince1970: b.newest / 1000) : nil
+        b.p.folders = facts(b.p, b.found, &seen, running, stopped).map(\.0).sorted { ($0.own, $1.path) > ($1.own, $0.path) }
+        let commit = b.p.gitTop != nil ? git?.lastCommit(b.p.path) : nil, edit = b.newest > 0 ? Date(timeIntervalSince1970: b.newest / 1000) : nil
         b.p.lastWork = [commit, edit].compactMap { $0 }.max()
     }
-    private func facts(_ project: String, _ hasGit: Bool, _ found: [(path: String, rule: DevRule, up: [[String]])], _ seen: inout Set<UInt64>, _ running: [(name: String, folder: String)], _ stopped: () -> Bool) -> [(DevFolder, FolderFacts)] {
-        let rel = found.map { String($0.path.dropFirst(project.count + 1)) }, tracked = hasGit ? git?.tracked(project, rel) : nil, ignored = hasGit ? git?.ignored(project, rel) : nil
+    private func facts(_ p: DevProject, _ found: [(path: String, rule: DevRule, up: [[String]])], _ seen: inout Set<UInt64>, _ running: [(name: String, folder: String)], _ stopped: () -> Bool) -> [(DevFolder, FolderFacts)] {
+        let project = p.path, hasGit = p.gitTop != nil, top = p.gitTop ?? project, names = found.map { String($0.path.dropFirst(project.count + 1)) }, rel = found.map { String($0.path.dropFirst(top.count + 1)) }, tracked = hasGit ? git?.tracked(top, rel) : nil, ignored = hasGit ? git?.ignored(top, rel) : nil
         let busy = running.filter { ($0.folder == project || $0.folder.hasPrefix(project + "/")) && !Self.shells.contains($0.name) }.map(\.name).unique()
         var out: [(DevFolder, FolderFacts)] = []
         for (i, f) in found.enumerated() {
             if stopped() { return out }
-            var x = FolderFacts(rule: f.rule), d = DevFolder(path: f.path, rule: f.rule, name: rel[i])
+            var x = FolderFacts(rule: f.rule), d = DevFolder(path: f.path, rule: f.rule, name: names[i])
             guard let s = try? disk.stat(f.path) else { continue }
             d.inode = s.inode; x.isLink = s.isLink; x.hasGit = hasGit; x.programs = busy
             if !s.isLink {
-                let w = weigh(f.path, rule: f.rule, seen: &seen, stopped: stopped); func names(_ l: [String]) -> [String] { l.map { String($0.dropFirst(f.path.count + 1)) } }
-                d.own = w.own; d.shared = w.shared; d.counted = w.counted; d.files = w.files; x.keys = names(w.keys); x.yours = names(w.yours); x.data = names(w.data); x.cloudOnly = w.cloudOnly; x.unreadable = w.unreadable > 0
+                let w = weigh(f.path, rule: f.rule, seen: &seen, stopped: stopped); func short(_ l: [String]) -> [String] { l.map { String($0.dropFirst(f.path.count + 1)) } }; for q in w.keys + w.yours + w.data { let s = (try? disk.stat(q)) ?? nil; d.evidence ^= "\(q)|\(s?.size ?? 0)|\(s?.mtime ?? 0)".hashValue }
+                d.own = w.own; d.shared = w.shared; d.counted = w.counted; d.files = w.files; x.keys = short(w.keys); x.yours = short(w.yours); x.data = short(w.data); x.cloudOnly = w.cloudOnly; x.unreadable = w.unreadable > 0
                 if f.rule.clonesInside { for r in w.repos { switch git?.unsaved(r) { case .some(false): break; case .some(true): x.unsavedClones.append(baseOf(r)); case .none: x.unreadable = true } } } else { x.clones = w.repos.map(baseOf) }
                 if !f.rule.cautionIf.isEmpty { x.cautious = ((try? disk.list(f.path)) ?? []).contains { any(f.rule.cautionIf, $0) } }
             }
@@ -269,9 +274,9 @@ public final class DevScan: @unchecked Sendable {
         var up: [[String]] = [], at = p.path; let parts = f.name.split(separator: "/").map(String.init), depth = f.rule.folder.contains("/") ? 2 : 1
         for part in parts.dropLast(depth) + [""] { guard let l = try? disk.list(at) else { return gone }; up.append(l); if !part.isEmpty { at = join(at, part) } }
         let r = f.rule.folder.isEmpty ? { let l = (try? disk.list(f.path)) ?? []; return l.contains("CMakeCache.txt") && !l.contains("CMakeLists.txt") ? Self.cmake : nil }() : Self.rule(f.rule.folder, beside: up.last!, inside: { (try? self.disk.list(f.path)) ?? [] })
-        guard r?.id == f.rule.id, up.first!.contains(".git") == p.hasGit else { return gone }
-        var seen = Set<UInt64>(); guard let (now, _) = facts(p.path, p.hasGit, [(f.path, f.rule, up)], &seen, programs(), { false }).first else { return gone }
-        guard now.state != .keep, now.state == .ready || Set(now.reasons.map(\.code)).isSubset(of: Set(f.reasons.map(\.code))) else { return gone }
+        guard r?.id == f.rule.id, up.first!.contains(".git") == p.hasGit, p.gitTop.map({ ((try? disk.stat(join($0, ".git"))) ?? nil) != nil }) ?? true else { return gone }
+        var seen = Set<UInt64>(); guard let (now, _) = facts(p, [(f.path, f.rule, up)], &seen, programs(), { false }).first else { return gone }
+        guard now.state != .keep, now.evidence == f.evidence, now.state == .ready || Set(now.reasons.map(\.code)).isSubset(of: Set(f.reasons.map(\.code))) else { return gone }
         return nil
     }
 }

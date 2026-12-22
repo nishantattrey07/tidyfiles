@@ -33,6 +33,9 @@ func words(_ r: DevReason) -> String {
     case "unpushed": return d == "1" ? String(localized: "1 commit is only on this Mac. It stays in the repository.") : String(localized: "\(d) commits are only on this Mac. They stay in the repository.")
     case "unknown": return String(localized: "Git ignores files here that I don’t know: \(d)")
     case "checkInside": return String(localized: "Look at this folder in it first: \(d)")
+    case "command": return String(localized: "Only the tool itself may clear this. Run: \(d)")
+    case "open": return String(localized: "\(d) is running now and uses it.")
+    case "squashed": return String(localized: "It came into the main branch as one commit. Its single commits are only on this branch.")
     case "shell": return String(localized: "A Terminal window is open in it.")
     default: return d
     }
@@ -66,7 +69,8 @@ struct ProjectsPage: View {
             if p.roots.isEmpty { ProjectsIntro() } else {
                 RootPills()
                 if p.git == nil { Label("There is no Git on this Mac that I can ask, so every project that uses Git stays as it is. Xcode’s command line tools bring it.", systemImage: "info.circle").type(12.5).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) }
-                if !p.list.isEmpty { LanguageCard(); tabs(p); if p.tab == .projects { ProjectList(at: at) } else { TreeList(at: at) } } else if !p.reading { Empty(title: "No code here", text: "I found no project in these folders. Add the folder that holds yours.") }
+                if !p.list.isEmpty { LanguageCard(); tabs(p); content(p) } else if !p.reading { Empty(title: "No code here", text: "I found no project in these folders. Add the folder that holds yours.") }
+                ReminderLine()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if p.pickedCount > 0 { PickBar().transition(.move(edge: .bottom).combined(with: .opacity)) } }
@@ -74,17 +78,18 @@ struct ProjectsPage: View {
         .focusable().focused($on).focusEffectDisabled().onAppear { p.readIfOld(); Task { try? await Task.sleep(for: .milliseconds(400)); on = true } }
         .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }.onKeyPress(.space) { toggle() }.onKeyPress(.return) { openIt() }
     }
+    @ViewBuilder private func content(_ p: ProjectsModel) -> some View { switch p.tab { case .projects: ProjectList(at: at); case .trees: TreeList(at: at); case .work: WorkList(); case .branches: BranchList(); case .caches: CacheList() } }
     private func tabs(_ p: ProjectsModel) -> some View {
         HStack(spacing: 6) {
             ForEach(ProjectsModel.Tab.allCases) { t in Button { p.tab = t; at = nil } label: { HStack(spacing: 7) { Text(name(t)).type(13, p.tab == t ? .semibold : .regular); if count(p, t) > 0 { Text(verbatim: count(p, t).formatted()).type(11, .semibold).monospacedDigit().foregroundStyle(p.tab == t ? Tint.green : Tint.faint) } }.foregroundStyle(p.tab == t ? Tint.ink : Tint.soft).padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(p.tab == t ? Tint.card : .clear).shadow(color: .black.opacity(p.tab == t ? 0.07 : 0), radius: 3, y: 1)).contentShape(Capsule()) }.buttonStyle(.plain).accessibilityAddTraits(p.tab == t ? .isSelected : []) }
         }.padding(4).background(Capsule().fill(Tint.well)).padding(.top, 6)
     }
-    private func name(_ t: ProjectsModel.Tab) -> LocalizedStringKey { switch t { case .projects: "Projects"; case .trees: "Worktrees" } }
-    private func count(_ p: ProjectsModel, _ t: ProjectsModel.Tab) -> Int { switch t { case .projects: p.list.filter { !$0.loose }.count; case .trees: p.trees.count + p.records.count } }
+    private func name(_ t: ProjectsModel.Tab) -> LocalizedStringKey { switch t { case .projects: "Projects"; case .trees: "Worktrees"; case .work: "Unfinished"; case .branches: "Old Branches"; case .caches: "Shared Caches" } }
+    private func count(_ p: ProjectsModel, _ t: ProjectsModel.Tab) -> Int { switch t { case .projects: p.list.filter { !$0.loose }.count; case .trees: p.trees.count + p.records.count; case .work: p.works.count; case .branches: p.branches.count; case .caches: p.caches?.count ?? 0 } }
 
     // MARK: Keys
 
-    private var ids: [String] { let p = m.projects; return p.tab == .trees ? p.trees.map(\.id) : p.shown.flatMap { x in [x.id] + (p.open.contains(x.id) ? x.folders.map(\.id) : []) } }
+    private var ids: [String] { let p = m.projects; return p.tab != .projects && p.tab != .trees ? [] : p.tab == .trees ? p.trees.map(\.id) : p.shown.flatMap { x in [x.id] + (p.open.contains(x.id) ? x.folders.map(\.id) : []) } }
     private func step(_ n: Int) -> KeyPress.Result { let l = ids; guard !l.isEmpty else { return .ignored }; let i = at.flatMap { l.firstIndex(of: $0) }; at = l[min(l.count - 1, max(0, i.map { $0 + n } ?? 0))]; return .handled }
     private func toggle() -> KeyPress.Result {
         let p = m.projects; guard let at else { return .ignored }
@@ -186,7 +191,7 @@ private struct ProjectList: View {
         @Bindable var p = m.projects; let l = p.shown, ready = p.ready
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                Picker("Not touched for", selection: $p.age) { Text("Any time").tag(0); Text("Not touched for 30 days").tag(30); Text("Not touched for 60 days").tag(60); Text("Not touched for 180 days").tag(180) }.labelsHidden().fixedSize()
+                Picker("Not touched for", selection: $p.age) { Text("Any time").tag(0); Text("Not touched for 30 days").tag(30); Text("Not touched for 90 days").tag(90); Text("Not touched for 180 days").tag(180) }.labelsHidden().fixedSize()
                 Picker("Order", selection: $p.order) { Text("Largest first").tag(ProjectsModel.Order.size); Text("Oldest first").tag(ProjectsModel.Order.age); Text("By name").tag(ProjectsModel.Order.name) }.labelsHidden().fixedSize()
                 if let l = p.language { Button { p.language = nil } label: { HStack(spacing: 5) { Text(verbatim: Bundle.main.localizedString(forKey: l, value: l, table: nil)); Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) } }.buttonStyle(QuietButton(tint: Tint.green)) }
                 Spacer()
@@ -299,7 +304,7 @@ private struct Records: View {
 
 // MARK: What is ticked, and the last look before it moves
 
-private struct PickBar: View {
+struct PickBar: View {
     @Environment(AppModel.self) var m
     var body: some View {
         let q = m.projects
@@ -314,12 +319,13 @@ private struct PickBar: View {
 struct MoveSheet: View {
     @Environment(AppModel.self) var m
     var body: some View {
-        let q = m.projects, f = q.pickedFolders, t = q.pickedTrees, packs = f.contains { $0.0.rule.kind == .packages }, checks = f.filter { $0.0.state == .check }.count + t.filter { $0.state == .check }.count
+        let q = m.projects, f = q.pickedFolders, t = q.pickedTrees, c = q.pickedCaches, packs = f.contains { $0.0.rule.kind == .packages }, checks = f.filter { $0.0.state == .check }.count + t.filter { $0.state == .check }.count + c.filter { $0.state == .check }.count
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) { Heading(parts: [("\(folders(q.pickedCount)) ", false), ("to the Trash", true)], size: 26); Text("Up to \(sizeText(q.pickedSize)) comes back when you empty the Trash. Until then, Undo puts everything back.").type(13).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) }
             ScrollView { LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(t) { x in line(x.name, String(localized: "worktree of \(baseOf(x.repo))"), x.own, x.state) }
                 ForEach(f, id: \.0.id) { x, p in line(p.name + " / " + x.name, x.rebuild, x.own, x.state) }
+                ForEach(c) { x in line(x.rule.tool, x.parts.map { "~" + $0.path.dropFirst(AppModel.home.count) }.joined(separator: ", "), x.own, x.state) }
             } }.frame(maxHeight: 300).fixedSize(horizontal: false, vertical: true).background(RoundedRectangle(cornerRadius: 12).fill(Tint.well))
             VStack(alignment: .leading, spacing: 7) {
                 if checks > 0 { note("eye", checks == 1 ? "1 of them says “Check first”. You ticked it yourself." : "\(checks) of them say “Check first”. You ticked them yourself.") }

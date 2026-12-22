@@ -50,15 +50,15 @@ public final class GitReader: @unchecked Sendable {
     public func tracked(_ repo: String, _ paths: [String]) -> Set<String>? {
         guard !paths.isEmpty else { return [] }; var out = Set<String>()
         for some in paths.chunks(200) {
-            guard let r = run(repo, ["ls-files", "-z", "--"] + some.map { ":(top,literal)\($0)" }) else { return nil }
-            for f in Set(split(r.out)) { for p in some where f == p || f.hasPrefix(p + "/") { out.insert(p) } }
+            guard let r = run(repo, ["ls-files", "-z", "--"] + some.map { ":(top,literal,icase)\($0)" }) else { return nil }
+            let keys = some.map { ($0, nameKey($0)) }; for f in split(r.out).map(nameKey) { for (p, k) in keys where !out.contains(p) && (f == k || f.hasPrefix(k + "/")) { out.insert(p) } } // the disk does not tell capitals apart, and can spell é in two ways
         }
         return out
     }
     /// Which of these folders Git ignores. A folder that ignores itself counts too. A path that Git can't judge is in neither set.
     public func ignored(_ repo: String, _ paths: [String]) -> (yes: Set<String>, no: Set<String>) {
         var yes = Set<String>(), no = Set<String>()
-        func ask(_ l: [String]) -> Bool { guard let r = run(repo, ["check-ignore", "-z", "--stdin"], input: Data(l.map { $0 + "\0" }.joined().utf8), ok: [0, 1]) else { return false }; let y = Set(split(r.out)); for p in l { if y.contains(p) { yes.insert(p) } else { no.insert(p) } }; return true }
+        func ask(_ l: [String]) -> Bool { guard let r = run(repo, ["check-ignore", "-z", "--stdin"], input: Data(l.map { $0 + "\0" }.joined().utf8), ok: [0, 1]) else { return false }; let y = Set(split(r.out).map(nameKey)); for p in l { if y.contains(nameKey(p)) { yes.insert(p) } else { no.insert(p) } }; return true }
         for some in paths.chunks(500) where !ask(some) { for p in some { _ = ask([p]) } }
         for p in no where GitReader.hidesItself(join(repo, p)) { no.remove(p); yes.insert(p) }
         return (yes, no)
