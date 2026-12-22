@@ -14,13 +14,14 @@ struct RootView: View {
             if covered { Color.black.opacity(0.14).ignoresSafeArea().onTapGesture { close() } }
             if let w = m.why { Sheet { WhySheet(state: w) } }
             if m.projects.preview { Sheet(width: 600) { MoveSheet() } }
+            if m.privatesOpen { Sheet { PrivateFoldersSheet() } }
             if m.viewer != nil { ViewerSheet() }
             if m.palette { Palette() }
             if m.welcome { Welcome() }
             VStack { Spacer(); ToastView() }.frame(maxWidth: .infinity)
         }
         .ignoresSafeArea().frame(maxWidth: .infinity, maxHeight: .infinity).background(Tint.marble).tint(Tint.green)
-        .animation(.snappy(duration: 0.28), value: m.sidebar).animation(.snappy(duration: 0.25), value: m.why).animation(.snappy(duration: 0.25), value: m.viewer).animation(.snappy(duration: 0.2), value: m.palette)
+        .animation(.snappy(duration: 0.28), value: m.sidebar).animation(.snappy(duration: 0.25), value: m.why).animation(.snappy(duration: 0.25), value: m.viewer).animation(.snappy(duration: 0.25), value: m.privatesOpen).animation(.snappy(duration: 0.2), value: m.palette)
         .onAppear { calm() }
         .onChange(of: m.welcome) { calm() }
         .onExitCommand { close() }
@@ -28,8 +29,8 @@ struct RootView: View {
     }
     /// No text field takes the keys by itself, so the arrow keys and space work on the page.
     func calm() { Task { try? await Task.sleep(for: .milliseconds(250)); if !m.palette, m.query.isEmpty { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }?.makeFirstResponder(nil) } } }
-    var covered: Bool { m.projects.preview || m.why != nil || m.viewer != nil || m.palette || m.welcome }
-    func close() { if m.projects.preview { m.projects.preview = false } else if m.why != nil { m.why = nil } else if m.viewer != nil { m.viewer = nil } else if m.palette { m.palette = false } }
+    var covered: Bool { m.privatesOpen || m.projects.preview || m.why != nil || m.viewer != nil || m.palette || m.welcome }
+    func close() { if m.projects.preview { m.projects.preview = false } else if m.why != nil { m.why = nil } else if m.viewer != nil { m.viewer = nil } else if m.palette { m.palette = false } else if m.privatesOpen { m.privatesOpen = false } }
 }
 
 /// A card over the page.
@@ -79,6 +80,7 @@ struct Sidebar: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
                     title("Folders"); ForEach(m.sources) { s in SourceRow(source: s) }
+                    SideRow(on: false, icon: m.privatesLost ? "exclamationmark.triangle" : "lock", title: Text("Private Folders"), count: m.privates.count) { m.privatesOpen = true }.help("Folders that TidyFiles never opens")
                     title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
                     title("Activity"); row(.today, "sun.horizon", "Today", today); row(.history, "clock.arrow.circlepath", "History"); row(.clean, "sparkles", "Clean Up", m.clean.reduce(0) { $0 + $1.items.count }); row(.rules, "text.badge.checkmark", "Rules", m.offers.count)
                 }.padding(.top, 6)

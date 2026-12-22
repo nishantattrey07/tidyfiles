@@ -51,7 +51,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     @ObservationIgnored var shelf = Shelf()
     var runs: [Run] = []; var desks: [String: Desk] = [:]; var sidebar = true
     var page: Page? { didSet { if page != oldValue { onPage() } } }
-    var toast: Toast?; var palette = false; var welcome = false; var viewer: ViewerState? { didSet { if let v = viewer, v != oldValue, !v.cards.isEmpty, refusePrivate([v.card.path]) { viewer = nil } } }; var privates: [PrivateFolder] = []; var privatesLost = false; var why: WhyState?; var rename: [TrayItem] = []; var renameBusy = false
+    var toast: Toast?; var palette = false; var welcome = false; var viewer: ViewerState? { didSet { if let v = viewer, v != oldValue, !v.cards.isEmpty, refusePrivate([v.card.path]) { viewer = nil } } }; var privates: [PrivateFolder] = []; var privatesLost = false; var privatesOpen = false; var why: WhyState?; var rename: [TrayItem] = []; var renameBusy = false
     var query = "" { didSet { if query != oldValue { searchSoon() } } }; var found: [Found] = []; var answer: Answer?; var answering = false; var order: Order?
     var clean: [CleanGroup] = []; var cleaning = false; var cleanedAt: Date?; var arrived: [Arrived] = []; var indexing: (Int, Int)?; var camera: CameraPlan?; var cameraBusy: (Int, Int)?
     var modelState = AppleModel.state; var voiceReady = false; var practice = false; var offers: [RuleOffer] = []

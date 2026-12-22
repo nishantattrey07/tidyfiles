@@ -64,7 +64,7 @@ extension AppModel {
 }
 
 struct PrivateFoldersSection: View {
-    @Environment(AppModel.self) var m; @State private var path = ""; @State private var problem: String?
+    var titled = true; @Environment(AppModel.self) var m; @State private var path = ""; @State private var problem: String?
     var body: some View {
         Section {
             if m.privatesLost {
@@ -76,9 +76,19 @@ struct PrivateFoldersSection: View {
                 HStack { TextField("Path of a folder", text: $path, prompt: Text("Paste the path of a folder")).labelsHidden().textFieldStyle(.roundedBorder).onSubmit(add).onChange(of: path) { problem = nil }; Button("Add", action: add).disabled(path.trimmingCharacters(in: .whitespaces).isEmpty); Button("Choose…") { problem = m.pickPrivate() } }
                 if let problem { Text(verbatim: problem).font(.callout).foregroundStyle(Tint.red).fixedSize(horizontal: false, vertical: true) }
             }
-        } header: { Text("Private folders") } footer: { Text("TidyFiles never opens these folders or anything in them: not to sort, read, search or clean up. The folder around one is still kept tidy.").frame(maxWidth: .infinity, alignment: .leading) }
+        } header: { if titled { Text("Private folders") } } footer: { Text("TidyFiles never opens these folders or anything in them: not to sort, read, search or clean up. The folder around one is still kept tidy.").frame(maxWidth: .infinity, alignment: .leading) }
     }
     private func add() { problem = m.addPrivate(path); if problem == nil { path = "" } }
+}
+/// The same list as in Settings, one click away from the sidebar.
+struct PrivateFoldersSheet: View {
+    @Environment(AppModel.self) var m
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack { Text("Private folders").type(20, .medium, .serif).foregroundStyle(Tint.ink); Spacer(); Button("Done") { m.privatesOpen = false }.buttonStyle(MainButton()) }.padding(.horizontal, 22).padding(.top, 20)
+            Form { PrivateFoldersSection(titled: false) }.formStyle(.grouped).scrollContentBackground(.hidden).frame(height: min(430, 152 + CGFloat(m.privates.count) * 54))
+        }
+    }
 }
 /// For the right-click menu of a folder on a page.
 struct MakePrivateButtons: View { @Environment(AppModel.self) var m; var folder: String
