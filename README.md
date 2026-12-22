@@ -37,3 +37,9 @@ Hindi OCR uses Tesseract and tessdata (Apache 2.0) and Leptonica (BSD 2-Clause).
 ## License
 
 TidyFiles is available under the [MIT License](LICENSE). Third-party components retain their own licenses.
+
+## GitHub Actions
+
+The **Mac app** workflow runs on pushes to `main` that change `app/mac/` or the workflow itself. It builds the app, runs engine tests and UI walkthroughs, and packages a disk image.
+
+To install a build, open **Actions → Mac app**, select a successful run and download **TidyFiles-app** under **Artifacts**. Unzip it, open `TidyFiles.dmg` and drag TidyFiles to Applications.

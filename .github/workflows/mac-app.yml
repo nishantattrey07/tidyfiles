@@ -1,0 +1,66 @@
+name: Mac app
+# Standard GitHub Mac machine only. Runs only for this branch, and only when the app or this file changes.
+on:
+  push:
+    branches: [main]
+    paths: ['app/mac/**', '.github/workflows/mac-app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mac-app
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 14
+    defaults: { run: { working-directory: app/mac } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: hindi
+        with: { path: app/mac/Vendor/tesseract, key: "tesseract-${{ hashFiles('app/mac/Vendor/build-tesseract.sh') }}" }
+      - name: Build the Hindi reader
+        if: steps.hindi.outputs.cache-hit != 'true'
+        run: ./Vendor/build-tesseract.sh
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project TidyFiles.xcodeproj -scheme TidyFiles -configuration Release -arch arm64 -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=YES build > /tmp/build.log 2>&1 || { grep -E "error:|BUILD FAILED" /tmp/build.log | sort -u | head -120; exit 1; }
+          grep -E "warning:.*App/Code" /tmp/build.log | sort -u | head -20 || true
+      - name: Words on the screen
+        run: find /tmp/dd -name "*.stringsdata" -path "*TidyFiles.build*" -print0 | xargs -0 jq -c '.tables|to_entries[]|.key as $t|.value[]|[$t,.key]' | sort -u | sed 's/^/STR /'
+      - name: Engine tests on this Mac
+        run: swift test --package-path Engine 2>&1 | tee /tmp/test.log | grep -E "error:|^#|Executed" | sort -u
+      - name: Open the app and walk through it
+        if: success() || failure()
+        run: |
+          APP=/tmp/dd/Build/Products/Release/TidyFiles.app; codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Identifier|Signature|flags"; codesign --verify --deep --strict "$APP" && echo "signature ok"; lipo -archs "$APP/Contents/MacOS/TidyFiles"; du -sh "$APP"; ls "$APP/Contents/PlugIns" "$APP/Contents/Resources" | head -60
+          walk() { mkdir -p "/tmp/shots/$1"; TIDYFILES_SUPPORT="/tmp/support-$1" "$APP/Contents/MacOS/TidyFiles" --shots "/tmp/shots/$1" $2 > "/tmp/shots-$1.log" 2>&1 & P=$!; for i in $(seq 1 ${3:-150}); do kill -0 $P 2>/dev/null || break; sleep 1; [ $(( $(date +%s) - $(stat -f %m /tmp/shots/$1/log.txt 2>/dev/null || date +%s) )) -gt 120 ] && break; done; if kill -0 $P 2>/dev/null; then echo "$1: still running, stopped"; sample $P 2 -file /tmp/shots/$1-sample.txt >/dev/null 2>&1; kill -9 $P; grep -m1 -A70 "main-thread" /tmp/shots/$1-sample.txt | cut -c1-260; fi; echo "== $1"; cat "/tmp/shots/$1/log.txt" || true; tail -15 "/tmp/shots-$1.log" || true; }
+          "$APP/Contents/MacOS/TidyFiles" --read "$APP/Contents/Resources/Practice/"{WhatsApp*,Document_99.pdf,IMG_2088.jpg,IMG_4114.jpg} 2>&1 | cut -c1-900 || true
+          nm -u "$APP/Contents/MacOS/TidyFiles" | grep -ciE "urlsession|nw_connection|nw_endpoint|cfhttp|getaddrinfo|cfsocket" | sed "s/^/network calls in the app: /" || true
+          export TIDYFILES_MANY=60; walk light "" 220; unset TIDYFILES_MANY
+          # The menu item asked the browser for the download page. Which page does the browser show?
+          for b in Safari "Google Chrome"; do pgrep -xq "$b" || continue; if [ "$b" = Safari ]; then Q='tell application "Safari" to get {URL, name} of front document'; else Q='tell application "Google Chrome" to get {URL, title} of active tab of front window'; fi; osascript -e "$Q" > /tmp/browser.txt 2>&1 & O=$!; for i in $(seq 1 12); do kill -0 $O 2>/dev/null || break; sleep 1; done; kill $O 2>/dev/null || true; echo "browser: $b: $(cat /tmp/browser.txt)"; killall "$b" 2>/dev/null || true; done; sleep 1
+          walk dark --dark; killall Safari "Google Chrome" 2>/dev/null || true; ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i tidy || true; for f in ~/Library/Logs/DiagnosticReports/TidyFiles*; do [ -f "$f" ] && head -c 6000 "$f"; done; true
+      - name: Pictures of every screen
+        if: success() || failure()
+        run: |
+          cd /tmp/shots; ls */*.png >/dev/null 2>&1 || exit 0; for f in */*.png; do sips -s format jpeg -s formatOptions 62 -Z 1500 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 && echo "PIC-START ${f%.png}" && base64 -b 900 -i "${f%.png}.jpg" && echo "PIC-END"; done
+      - name: Pack the app
+        run: |
+          mkdir -p /tmp/out /tmp/dmg; cp -R /tmp/dd/Build/Products/Release/TidyFiles.app /tmp/dmg/; ln -s /Applications /tmp/dmg/Applications
+          cp Config/first-start.txt "/tmp/dmg/First start.txt"
+          hdiutil create -volname TidyFiles -srcfolder /tmp/dmg -ov -format UDZO /tmp/out/TidyFiles.dmg | tail -1; shasum -a 256 /tmp/out/TidyFiles.dmg
+      - name: The app as text, for a release commit only
+        if: contains(github.event.head_commit.message, 'Release:')
+        run: |
+          echo "DMG-START"; base64 -b 4000 -i /tmp/out/TidyFiles.dmg; echo "DMG-END"
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with: { name: screens, path: /tmp/shots, retention-days: 14, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: TidyFiles-app, path: /tmp/out/TidyFiles.dmg, retention-days: 90, compression-level: 0 }
+      - name: Keep the build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: build-log, path: /tmp/build.log, retention-days: 3 }
