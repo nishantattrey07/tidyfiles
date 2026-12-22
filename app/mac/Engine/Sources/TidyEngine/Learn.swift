@@ -23,6 +23,8 @@ public extension Memory {
             }
         }
     }
+    /// Good examples that were collected somewhere else.
+    mutating func add(_ l: [LearnedPaper]) { papers.append(contentsOf: l); if papers.count > 300 { papers.removeFirst(papers.count - 300) } }
     /// Once the same change was made twice, offer it as a rule.
     func offers() -> [RuleOffer] {
         var out: [RuleOffer] = []

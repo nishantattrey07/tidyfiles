@@ -20,7 +20,7 @@ public struct Prefs: Codable, Hashable, Sendable {
         g(.auto, &auto); g(.toured, &toured); g(.tried, &tried); g(.appleModel, &appleModel); g(.meaning, &meaning); g(.eventsForPhotos, &eventsForPhotos); g(.arrivals, &arrivals); g(.quietFocus, &quietFocus); g(.quietFull, &quietFull); g(.sounds, &sounds); g(.hideFromCapture, &hideFromCapture); g(.menuBar, &menuBar); g(.atLogin, &atLogin); g(.look, &look); g(.icon, &icon); g(.seasons, &seasons); g(.motion, &motion); g(.textScale, &textScale); g(.mail, &mail); g(.camera, &camera); g(.language, &language); g(.speech, &speech)
         g(.clean, &clean); g(.cleanIgnore, &cleanIgnore); g(.leaveOut, &leaveOut); g(.devRoots, &devRoots); g(.devRemind, &devRemind); g(.devReminded, &devReminded)
     }
-    public func context(_ bayes: Bayes?) -> Context { var c = Context(); c.bayes = bayes; c.rules = rules; c.learned = memory; c.folderNames = folderNames; c.rename = rename; c.dateAt = dateAt; c.photoGroups = photoGroups; c.fyStart = fyStart; return c }
+    public func context(_ bayes: Bayes?) -> Context { var c = Context(); c.bayes = bayes; c.rules = rules; c.learned = memory; c.folderNames = folderNames; c.rename = rename; c.dateAt = dateAt; c.photoGroups = photoGroups; c.fyStart = fyStart; c.today = isoLocal(Date()); return c }
 }
 
 /// Keeps one JSON file safe: writes a new file beside it and swaps, so a stop in the middle leaves the old one whole.
@@ -42,6 +42,8 @@ public struct Shelf: Sendable {
     public init(_ l: [Card] = []) { for c in l { put(c) } }
     public var all: [Card] { cards.values.sorted { $0.path < $1.path } }
     public mutating func put(_ c: Card) { cards[c.path] = c; if c.inode != 0 { byInode[c.inode] = c.path } }
+    /// Changes the card at this path if it is there and nothing a decision depends on changed since. Never adds a card.
+    @discardableResult public mutating func update(_ path: String, ifSame i: DecisionInput, _ change: (inout Card) -> Void) -> Bool { guard var c = cards[path], DecisionInput(c) == i else { return false }; change(&c); cards[path] = c; return true }
     public mutating func drop(_ path: String) { if let c = cards.removeValue(forKey: path), byInode[c.inode] == path { byInode[c.inode] = nil } }
     /// The saved card for this file if nothing in it changed, moved to its new place when needed.
     public mutating func known(_ f: FileInfo, root: String) -> Card? {

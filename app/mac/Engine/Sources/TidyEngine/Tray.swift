@@ -20,16 +20,17 @@ public struct TrayItem: Identifiable, Hashable, Sendable {
 }
 
 /// Puts the list together. Files you left out, and files a rule leaves alone, are not on it.
-public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [], leaveOut: Set<String> = [], before: [TrayItem] = []) -> [TrayItem] {
-    let hand = Dictionary(before.filter { $0.byHand || !$0.on }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [], leaveOut: Set<String> = [], before: [TrayItem] = [], decide: ((Card) -> Suggestion)? = nil) -> [TrayItem] {
+    let hand = Dictionary(before.filter(\.byHand) // only what you changed yourself: a file that was off because it was unclear may be clear now
+        .map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     var extra: [String: String] = [:]; for s in sets { for e in s.extra { extra[e.path] = s.keep.name } }
     return cards.compactMap { c in
         if leaveOut.contains(c.path) { return nil }
-        let s = c.suggest(ctx); if s.leave { return nil }
+        let s = decide?(c) ?? c.suggest(ctx); if s.leave { return nil }
         var c = c; c.label(s)
         var it = TrayItem(card: c, plan: s, folder: s.folder, stem: s.stem)
         if let k = extra[c.path] { it.copyOf = k; it.folder = ctx.folderNames["Duplicates"] ?? "Duplicates"; it.stem = stemOf(c.name) } else if !s.sure { it.on = false }
-        if let h = hand[c.path] { if h.byHand { it.folder = h.folder; it.stem = h.stem; it.byHand = true }; it.on = h.on }
+        if let h = hand[c.path] { it.folder = h.folder; it.stem = h.stem; it.byHand = true; it.on = h.on }
         return it
     }
 }
