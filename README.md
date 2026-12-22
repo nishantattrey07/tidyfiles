@@ -1,0 +1,39 @@
+# TidyFiles
+
+TidyFiles helps you sort a crowded folder on your Mac. Choose a folder, review the suggested names and destinations, then approve the moves you want. File processing happens on your Mac, without an account.
+
+## What you can do
+
+- Give scans, photos and documents useful names based on their contents.
+- Find a file by describing it, even if you forget its name.
+- Group related files and review possible duplicates before cleaning up.
+- Set rules for incoming files and undo moves from History.
+
+## Build from source
+
+Use an Apple silicon Mac with Xcode 26, Git and CMake. The app requires macOS 15 or later. Some features require macOS 26.
+
+From the repository root, build the Hindi OCR helper once. This downloads Tesseract and Leptonica.
+
+```sh
+app/mac/Vendor/build-tesseract.sh
+open app/mac/TidyFiles.xcodeproj
+```
+
+In Xcode, select the **TidyFiles** scheme and **My Mac**, then choose **Product → Run**. To try sorting without touching personal files, use copies of the sample files in `app/mac/Practice`.
+
+## Run the engine tests
+
+The engine tests run independently of the app and OCR helper:
+
+```sh
+swift test --package-path app/mac/Engine
+```
+
+## Third-party software
+
+Hindi OCR uses Tesseract and tessdata (Apache 2.0) and Leptonica (BSD 2-Clause). Their [license notices](app/mac/App/Resources/) are also available in **Settings → About**.
+
+## License
+
+TidyFiles is available under the [MIT License](LICENSE). Third-party components retain their own licenses.
