@@ -1,0 +1,58 @@
+import Foundation
+
+// The list you approve: every loose file, where it would go, and what it would be called.
+
+public struct TrayItem: Identifiable, Hashable, Sendable {
+    public var card: Card
+    public var plan: Suggestion
+    public var folder: String        // where it goes, inside the root
+    public var stem: String          // its new name, without the ending
+    public var final = ""            // the name after clashes are settled
+    public var on = true
+    public var copyOf: String? = nil // the file it is an exact copy of
+    public var byHand = false        // you changed the folder or the name yourself
+    public var still = false         // already right where it is
+    public var id: String { card.path }
+    public init(card: Card, plan: Suggestion, folder: String, stem: String) { self.card = card; self.plan = plan; self.folder = folder; self.stem = stem }
+    public var top: String { String(folder.split(separator: "/").first ?? "") }
+    public var renamed: Bool { final != card.name }
+    public var waits: Bool { !plan.sure && !byHand && copyOf == nil }
+}
+
+/// Puts the list together. Files you left out, and files a rule leaves alone, are not on it.
+public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [], leaveOut: Set<String> = [], before: [TrayItem] = []) -> [TrayItem] {
+    let hand = Dictionary(before.filter { $0.byHand || !$0.on }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    var extra: [String: String] = [:]; for s in sets { for e in s.extra { extra[e.path] = s.keep.name } }
+    return cards.compactMap { c in
+        if leaveOut.contains(c.path) { return nil }
+        let s = c.suggest(ctx); if s.leave { return nil }
+        var c = c; c.label(s)
+        var it = TrayItem(card: c, plan: s, folder: s.folder, stem: s.stem)
+        if let k = extra[c.path] { it.copyOf = k; it.folder = ctx.folderNames["Duplicates"] ?? "Duplicates"; it.stem = stemOf(c.name) } else if !s.sure { it.on = false }
+        if let h = hand[c.path] { if h.byHand { it.folder = h.folder; it.stem = h.stem; it.byHand = true }; it.on = h.on }
+        return it
+    }
+}
+/// Final names for everything that is switched on. Call again after any change.
+public func settle(_ items: [TrayItem], root: String, existing: [String], disk: Disk = Disk()) -> [TrayItem] {
+    var out = items, taken: [String: [String]] = [:]
+    for i in out.indices { out[i].folder = matchFolder(cleanFolder(out[i].folder), existing) }
+    for f in Set(out.filter(\.on).map(\.folder)) { taken[f] = (try? disk.list(join(root, f))) ?? [] }
+    let on = out.indices.filter { out[$0].on }
+    // A file that stays in its folder does not clash with its own old name.
+    let names = settleNames(on.map { NameWish(file: out[$0].card.name, folder: out[$0].folder, stem: out[$0].stem) }, taken: taken)
+    for (k, i) in on.enumerated() { out[i].final = names[k].name; out[i].still = names[k].still }
+    for i in out.indices where !out[i].on { let c = out[i].card.name; out[i].final = out[i].stem + String(c.dropFirst(stemOf(c).count)) }
+    return out
+}
+/// The steps for a run. Only what is switched on.
+public func steps(_ items: [TrayItem], root: String) -> [Step] {
+    items.filter { $0.on && !$0.still }.map { it in
+        Step(from: it.card.path, to: join(join(root, it.folder), it.final), size: it.card.size, mtime: it.card.mtime, inode: it.card.inode, note: Note(kind: it.card.kind, sender: it.plan.sender, folder: it.folder, label: it.copyOf != nil ? "Copy" : it.plan.label, why: it.copyOf.map { ["The same file as \($0), byte for byte"] } ?? it.plan.why))
+    }
+}
+/// Names only, each file in the folder where it already is: for "Rename with TidyFiles" in Finder.
+public func renameTray(_ cards: [Card], ctx: Context) -> [TrayItem] {
+    var c2 = ctx; c2.rename = .all; c2.rules = []
+    return cards.map { c in var c = c; let s = c.suggest(c2); c.label(s); var it = TrayItem(card: c, plan: s, folder: "", stem: s.stem); it.on = s.renamed; return it }
+}
