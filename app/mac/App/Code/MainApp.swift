@@ -28,15 +28,12 @@ struct TidyFilesApp: App {
 
 struct MenuMark: View { let model: AppModel; var body: some View { Image(nsImage: MenuIcon.image(on: model.settings.auto)).accessibilityLabel("TidyFiles") } }
 
-/// The menu bar mark: the eight-point star, filled when new files are filed by themselves.
+/// The menu bar mark: four pigeonholes. All of them hold a letter when new files are filed by themselves, and one of them when you sort yourself.
 enum MenuIcon {
     private static let off = draw(false), full = draw(true) // one picture each: a new one on every look would make the menu bar draw for ever
     static func image(on: Bool) -> NSImage { on ? full : off }
     private static func draw(_ on: Bool) -> NSImage {
-        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { r in
-            let p = NSBezierPath(cgPath: StoneShape().path(in: r.insetBy(dx: 1.8, dy: 1.8)).cgPath); NSColor.black.set(); p.lineWidth = 1.4; p.stroke()
-            let q = NSBezierPath(cgPath: StoneShape().path(in: r.insetBy(dx: on ? 4.4 : 6.6, dy: on ? 4.4 : 6.6)).cgPath); q.fill(); return true
-        }
+        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { r in let p = NSBezierPath(cgPath: Mark(full: on).path(in: r.insetBy(dx: 1.5, dy: 1.5)).cgPath); p.windingRule = .evenOdd; NSColor.black.set(); p.fill(); return true }
         i.isTemplate = true; return i
     }
 }

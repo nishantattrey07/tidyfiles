@@ -176,35 +176,6 @@
     }
    }
   },
-  "%@, ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@, "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@, "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@, "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@、"
-     }
-    }
-   }
-  },
   "%@, %@, that you may not need. Set them aside in one folder, or move them to the Trash. You can undo both.": {
    "extractionState": "manual",
    "localizations": {
@@ -317,35 +288,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "%@。矢印で移動、スペースで表示、リターンで開きます。"
-     }
-    }
-   }
-  },
-  "%@. Each stone is one file. Point at one to see it, click to look.": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@. हर पत्थर एक फ़ाइल है। देखने के लिए उस पर जाएँ, खोलने के लिए क्लिक करें।"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@. Cada piedra es un archivo. Señala una para verla, haz clic para abrirla."
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@. Jeder Stein ist eine Datei. Zeig darauf, um sie zu sehen, klick zum Ansehen."
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "%@。石一つがファイル一つです。重ねると名前、クリックで表示します。"
      }
     }
    }
@@ -1162,35 +1104,6 @@
     }
    }
   },
-  "All": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "सभी"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Todo"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Alle"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "すべて"
-     }
-    }
-   }
-  },
   "All Files": {
    "extractionState": "manual",
    "localizations": {
@@ -1593,35 +1506,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "ここは自動整理"
-     }
-    }
-   }
-  },
-  "Auto-sort needs TidyFiles to be running. With the star in the menu bar it keeps running when you close the window.": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "अपने आप सजाने के लिए TidyFiles का चालू रहना ज़रूरी है। मेनू बार में तारा हो तो विंडो बंद करने पर भी यह चलता रहता है।"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "El orden automático necesita que TidyFiles esté abierto. Con la estrella en la barra de menús sigue funcionando al cerrar la ventana."
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Dafür muss TidyFiles laufen. Mit dem Stern in der Menüleiste läuft es weiter, wenn du das Fenster schließt."
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "自動整理にはTidyFilesの起動が必要です。メニューバーに星があれば、ウインドウを閉じても動き続けます。"
      }
     }
    }
@@ -2260,35 +2144,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "閉じる"
-     }
-    }
-   }
-  },
-  "Colours change with the seasons": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "मौसम के साथ रंग बदलें"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Los colores cambian con las estaciones"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Farben wechseln mit den Jahreszeiten"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "季節で色を変える"
      }
     }
    }
@@ -2960,64 +2815,6 @@
     }
    }
   },
-  "Every move, ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "हर बदलाव, "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Cada movimiento, "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Jede Bewegung, "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "すべての移動を"
-     }
-    }
-   }
-  },
-  "Everything else": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "बाकी सब"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Todo lo demás"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Alles andere"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "そのほか"
-     }
-    }
-   }
-  },
   "Everything is going ": {
    "extractionState": "manual",
    "localizations": {
@@ -3037,35 +2834,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "Alles kommt "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "すべてを"
-     }
-    }
-   }
-  },
-  "Everything, ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "सब कुछ, "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Todo, "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Alles "
      }
     },
     "ja": {
@@ -3391,35 +3159,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "フォルダを読むにつれてファイルが出てきます。"
-     }
-    }
-   }
-  },
-  "Files that ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "फ़ाइलें जो "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Archivos que "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Dateien, die "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ファイルの"
      }
     }
    }
@@ -5914,35 +5653,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "メールのファイルは保護された場所にあります。これにはフルディスクアクセスが必要です: システム設定、プライバシーとセキュリティ、フルディスクアクセス。"
-     }
-    }
-   }
-  },
-  "Make some ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "थोड़ी "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Haz algo de "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Schaff etwas "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "少し"
      }
     }
    }
@@ -8673,35 +8383,6 @@
     }
    }
   },
-  "Rules in ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "नियम, "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Reglas en "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Regeln in "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ルールは"
-     }
-    }
-   }
-  },
   "Said at %@: “%@”": {
    "extractionState": "manual",
    "localizations": {
@@ -9253,35 +8934,6 @@
     }
    }
   },
-  "Show": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "दिखाएँ"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Mostrar"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Zeigen"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "表示"
-     }
-    }
-   }
-  },
   "Show All %lld": {
    "extractionState": "manual",
    "localizations": {
@@ -9539,35 +9191,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "サイズ"
-     }
-    }
-   }
-  },
-  "Size of each field": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "हर हिस्से का आकार"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Tamaño de cada campo"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Größe der Felder"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "区画の大きさ"
      }
     }
    }
@@ -10032,35 +9655,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "スペイン語"
-     }
-    }
-   }
-  },
-  "Star in the menu bar": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "मेनू बार में तारा"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Estrella en la barra de menús"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Stern in der Menüleiste"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "メニューバーの星"
      }
     }
    }
@@ -11834,35 +11428,6 @@
     }
    }
   },
-  "Where everything ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "सब कुछ "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Dónde "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Wo alles "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "すべてが"
-     }
-    }
-   }
-  },
   "Which folders ": {
    "extractionState": "manual",
    "localizations": {
@@ -12501,35 +12066,6 @@
     }
    }
   },
-  "belong together": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "साथ की हैं"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "van juntos"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "zusammengehören"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "まとまり"
-     }
-    }
-   }
-  },
   "choose": {
    "extractionState": "manual",
    "localizations": {
@@ -12820,35 +12356,6 @@
     }
    }
   },
-  "in one place": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "एक ही जगह"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "en un solo lugar"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "an einem Ort"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ひとつの場所に"
-     }
-    }
-   }
-  },
   "in order": {
    "extractionState": "manual",
    "localizations": {
@@ -12874,35 +12381,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "整いました"
-     }
-    }
-   }
-  },
-  "is": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "कहाँ है"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "está"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ist"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ここに"
      }
     }
    }
@@ -13396,64 +12874,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "今年の写真"
-     }
-    }
-   }
-  },
-  "plain words": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "सीधे शब्दों में"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "palabras sencillas"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "einfachen Worten"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ふつうの言葉で"
-     }
-    }
-   }
-  },
-  "ready to sort": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "सजाने को तैयार"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "lista para ordenar"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "bereit zum Sortieren"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "整理の準備ができました"
      }
     }
    }
@@ -14063,35 +13483,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "理由"
-     }
-    }
-   }
-  },
-  "written down": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "लिखा हुआ"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "anotado"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "aufgeschrieben"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "記録しています"
      }
     }
    }
@@ -18997,35 +18388,6 @@
     }
    }
   },
-  "Your code, ": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "आपका कोड, "
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Tu código "
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Dein Code "
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "あなたのコードと、"
-     }
-    }
-   }
-  },
   "Your repositories have one working copy each.": {
    "extractionState": "manual",
    "localizations": {
@@ -19080,35 +18442,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "リモートにもあります"
-     }
-    }
-   }
-  },
-  "and what it left behind": {
-   "extractionState": "manual",
-   "localizations": {
-    "hi": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "और जो उसने पीछे छोड़ा"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "y lo que dejó atrás"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "und was er hinterließ"
-     }
-    },
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "残していったもの"
      }
     }
    }
@@ -22357,6 +21690,325 @@
      "stringUnit": {
       "state": "translated",
       "value": "%@ へ移動"
+     }
+    }
+   }
+  },
+  "Everything": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब कुछ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Todo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alles"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "すべて"
+     }
+    }
+   }
+  },
+  "Documents": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दस्तावेज़"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Documentos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dokumente"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "書類"
+     }
+    }
+   }
+  },
+  "Money": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैसे"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dinero"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geld"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "お金"
+     }
+    }
+   }
+  },
+  "Sound and video": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आवाज़ और वीडियो"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sonido y vídeo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ton und Video"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "音声と動画"
+     }
+    }
+   }
+  },
+  "Code and design": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड और डिज़ाइन"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Código y diseño"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Code und Design"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードとデザイン"
+     }
+    }
+   }
+  },
+  "Check Them": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इन्हें देखें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Revisarlos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ansehen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "確認する"
+     }
+    }
+   }
+  },
+  "%@. Each letter is one file. Point at one to see it, click to look.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@. हर चिट्ठी एक फ़ाइल है। देखने के लिए उस पर जाएँ, खोलकर देखने के लिए क्लिक करें।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@. Cada carta es un archivo. Señala una para verla y haz clic para mirarla."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@. Jeder Brief ist eine Datei. Zeig auf einen, um ihn zu sehen, und klick zum Ansehen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@。封筒1つがファイル1つです。ポインタを合わせると表示され、クリックすると中を見られます。"
+     }
+    }
+   }
+  },
+  "Ticked folders go to the Trash, and Undo brings them back.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुने हुए फ़ोल्डर ट्रैश में जाते हैं, और “वापस करें” उन्हें वापस लाता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las carpetas marcadas van a la Papelera, y Deshacer las devuelve."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Markierte Ordner kommen in den Papierkorb, und Widerrufen holt sie zurück."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "チェックしたフォルダはゴミ箱に入り、「元に戻す」で元の場所に戻ります。"
+     }
+    }
+   }
+  },
+  "The letters on labels, buttons and headings": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेबल, बटन और शीर्षकों के अक्षर"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las letras de etiquetas, botones y títulos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Schrift auf Schildern, Tasten und Überschriften"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ラベル、ボタン、見出しの文字"
+     }
+    }
+   }
+  },
+  "Show TidyFiles in the menu bar": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेनू बार में TidyFiles दिखाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mostrar TidyFiles en la barra de menús"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFiles in der Menüleiste zeigen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFilesをメニューバーに表示"
+     }
+    }
+   }
+  },
+  "Auto-sort needs TidyFiles to be running. With its icon in the menu bar it keeps running when you close the window.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अपने आप सजाने के लिए TidyFiles का चालू रहना ज़रूरी है। मेनू बार में इसका चिह्न हो तो विंडो बंद करने पर भी यह चलता रहता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El orden automático necesita que TidyFiles esté abierto. Con su icono en la barra de menús sigue funcionando al cerrar la ventana."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dafür muss TidyFiles laufen. Mit dem Symbol in der Menüleiste läuft es weiter, wenn du das Fenster schließt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自動整理にはTidyFilesの起動が必要です。メニューバーにアイコンがあれば、ウインドウを閉じても動き続けます。"
      }
     }
    }

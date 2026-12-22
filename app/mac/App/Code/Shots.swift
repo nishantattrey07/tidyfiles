@@ -7,7 +7,7 @@ import TidyEngine
 @MainActor enum Shots {
     static let on = CommandLine.arguments.contains("--shots")
     private static var dir = ""; private static var log = ""
-    static func startIfAsked(_ m: AppModel) { let a = CommandLine.arguments; guard let i = a.firstIndex(of: "--shots"), i + 1 < a.count else { return }; dir = a[i + 1]; try? Disk().mkdirAll(dir); if a.contains("--dark") { m.settings.look = "dark" } else { m.settings.look = "light" }; m.settings.icon = "marble"; m.applyLook(); note("started"); Task { await run(m); note("done"); await m.finishSaving(); exit(0) } }
+    static func startIfAsked(_ m: AppModel) { let a = CommandLine.arguments; guard let i = a.firstIndex(of: "--shots"), i + 1 < a.count else { return }; dir = a[i + 1]; try? Disk().mkdirAll(dir); if a.contains("--dark") { m.settings.look = "dark" } else { m.settings.look = "light" }; m.settings.icon = "red"; m.applyLook(); note("started"); Task { await run(m); note("done"); await m.finishSaving(); exit(0) } }
     private static func note(_ s: String) { log += "\(Date().formatted(date: .omitted, time: .standard)) \(s)\n"; try? log.write(toFile: join(dir, "log.txt"), atomically: true, encoding: .utf8) }
     private static func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
     private static func until(_ limit: Double, _ ok: () -> Bool) async -> Bool { let end = Date().addingTimeInterval(limit); while Date() < end { if ok() { return true }; await wait(0.1) }; return ok() }

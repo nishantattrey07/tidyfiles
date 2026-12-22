@@ -99,7 +99,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func finishSaving() async { for d in desks.values { d.closer?.cancel() }; if unsaved { saveCards() }; await saving?.value }
     func applyLook() {
         NSApp.appearance = settings.look == "light" ? NSAppearance(named: .aqua) : settings.look == "dark" ? NSAppearance(named: .darkAqua) : nil
-        if settings.icon != "marble", let p = Bundle.main.path(forResource: "icon-\(settings.icon)", ofType: "png"), let i = NSImage(contentsOfFile: p) { NSApp.applicationIconImage = i } else { NSApp.applicationIconImage = nil }
+        if settings.icon != "red", let p = Bundle.main.path(forResource: "icon-\(settings.icon)", ofType: "png"), let i = NSImage(contentsOfFile: p) { NSApp.applicationIconImage = i } else { NSApp.applicationIconImage = nil }
         for w in NSApp.windows where w.styleMask.contains(.titled) { w.sharingType = settings.hideFromCapture ? .none : .readOnly }
     }
     func setLogin(_ on: Bool) { do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; settings.atLogin = on } catch { toast = Toast(text: String(localized: "macOS did not change the login setting"), detail: error.localizedDescription, bad: true) } }
@@ -506,7 +506,7 @@ extension Card { var sayable: Bool { text.count > 20 && says == nil }
     func sameLabel(_ c: Card) -> Bool { kind == c.kind && label == c.label && date == c.date && amount == c.amount && sender == c.sender && title == c.title } }
 extension Desk { var copySets: [CopySet] { get { _sets } set { _sets = newValue } } }
 
-/// Small stone sounds. Off unless you switch them on.
+/// Small sounds. Off unless you switch them on.
 @MainActor enum Sound {
     private static var made: [String: NSSound] = [:]
     static func play(_ n: String, _ s: Prefs) { guard s.sounds else { return }; if made[n] == nil, let u = Bundle.main.url(forResource: n, withExtension: "wav") { made[n] = NSSound(contentsOf: u, byReference: true) }; made[n]?.stop(); made[n]?.play() }

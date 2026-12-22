@@ -22,6 +22,7 @@ import SwiftUI
         Part(name: "Tesseract 5.5.1", licence: "Apache License 2.0", file: "licence-tesseract", use: "Reads Hindi in photos and scans"),
         Part(name: "Leptonica 1.85.0", licence: "BSD 2-Clause", file: "licence-leptonica", use: "Gets the picture ready for Tesseract"),
         Part(name: "tessdata 4.1.0, hin", licence: "Apache License 2.0", file: "licence-tessdata", use: "Teaches Tesseract Hindi letters and words"),
+        Part(name: "Barlow Condensed", licence: "SIL Open Font License 1.1", file: "licence-barlow", use: "The letters on labels, buttons and headings"),
     ]
 }
 
@@ -32,7 +33,7 @@ struct AboutTab: View {
             Section {
                 HStack(spacing: 16) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) { Text(verbatim: "TidyFiles").font(.system(size: 22, weight: .medium, design: .serif)); Text("Version \(About.version)").foregroundStyle(.secondary).textSelection(.enabled); Text(verbatim: About.copyright).font(.caption).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 3) { Text(verbatim: "TidyFiles").font(Face.label(28)); Text("Version \(About.version)").foregroundStyle(.secondary).textSelection(.enabled); Text(verbatim: About.copyright).font(.caption).foregroundStyle(.secondary) }
                 }.padding(.vertical, 4)
                 Button("Check for Updates…") { About.openDownloads() }
                 Text("This opens the download page in your browser. If the number there is higher than yours, download it and drag it onto Applications again. TidyFiles itself does not go online.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -53,7 +54,7 @@ private struct LicenceSheet: View {
     var part: About.Part; @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 3) { Text(verbatim: part.name).font(.system(size: 18, weight: .medium, design: .serif)); Text(verbatim: part.licence).font(.callout).foregroundStyle(.secondary) }.padding(20)
+            VStack(alignment: .leading, spacing: 3) { Text(verbatim: part.name).font(Face.label(23)); Text(verbatim: part.licence).font(.callout).foregroundStyle(.secondary) }.padding(20)
             Divider()
             ScrollView { Text(verbatim: part.text).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(20) }
             Divider()

@@ -515,7 +515,7 @@ Phases A to C leave the app as it is today, so each one builds and passes its te
 #### 11. `App/Code/ProjectsPage.swift` (Create)
 
 *   **Type / Scope**: SwiftUI
-*   **Proposed Changes**: the page of "The page", with the existing `Scroll`, `Heading`, `panel()`, `QuietButton`, `MainButton`, `StoneShape` and `Tint`. `words(_ r: DevReason) -> String` has one localised sentence for each code.
+*   **Proposed Changes**: the page of "The page", with the existing `Scroll`, `Heading`, `panel()`, `QuietButton`, `MainButton`, `Dab` and `Tint`. `words(_ r: DevReason) -> String` has one localised sentence for each code.
 
 #### 12. `App/Code/AppModel.swift`, `App/Code/MainWindow.swift`, `App/Code/Pages.swift` (Modify)
 

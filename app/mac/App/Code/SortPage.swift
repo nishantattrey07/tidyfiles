@@ -1,55 +1,54 @@
 import SwiftUI
 import TidyEngine
 
-/// The main page: loose files in the middle, folders around them, one button. Press it and each file flies to its place.
+/// The main page: loose files in a pile, a wall with one pigeonhole for each folder, and one button. Press it and each file flies into its hole.
 struct SortPage: View {
-    @Environment(AppModel.self) var m; @Bindable var desk: Desk
-    @State private var open: String?; @State private var frames: [String: CGRect] = [:]; @State private var width: CGFloat = 1000
-    private var moving: Bool { desk.phase == .sorting }
+    @Environment(AppModel.self) var m; @Environment(\.textScale) var k; @Bindable var desk: Desk
+    @State private var open: String?; @State private var frames: [String: CGRect] = [:]; @State private var size = CGSize(width: 1000, height: 760)
     private var shown: [TrayItem] { desk.phase == .sorting || desk.phase == .sorted ? desk.landing : desk.items.filter { $0.on } }
 
     var body: some View {
         ZStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 22) {
                     header
-                    if desk.denied { denied } else if let r = desk.refused { Empty(title: "I left this folder alone", text: "\(r)") } else if nothing { Empty(title: "Nothing loose here", text: "Every file in this folder is in a folder already. New files show up here.") } else { board }
+                    if desk.denied { denied } else if let r = desk.refused { Empty(title: "I left this folder alone", text: "\(r)") } else if nothing { Empty(title: "Nothing loose here", text: "Every file in this folder is in a folder already. New files show up here.") } else { board; if desk.phase == .ready, let o = m.offers.first { OfferCard(offer: o) } }
                     if !desk.left.isEmpty, desk.phase != .sorting { LeftAloneView(left: desk.left) }
-                }.padding(.horizontal, width < 760 ? 22 : 34).padding(.top, 64).padding(.bottom, 110).frame(maxWidth: 1280).frame(maxWidth: .infinity)
-                    .coordinateSpace(.named("board")).overlayPreferenceValue(SlotKey.self) { a in GeometryReader { g in let f = a.mapValues { g[$0] }; PiecesLayer(items: shown, frames: f, desk: desk, motion: m.settings.motion).onChange(of: f, initial: true) { frames = f } } }
-            }.scrollContentBackground(.hidden).blur(radius: open == nil ? 0 : 7).allowsHitTesting(open == nil).accessibilityHidden(open != nil)
-            if let f = open { Color.black.opacity(0.1).ignoresSafeArea().onTapGesture { open = nil }; Sheet(width: 640) { FolderSheet(desk: desk, folder: f) { open = nil } }.onExitCommand { open = nil } }
-        }.animation(.snappy(duration: 0.25), value: open).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                }.padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 28).frame(maxWidth: 1500).frame(maxWidth: .infinity)
+                    .overlayPreferenceValue(SlotKey.self) { a in GeometryReader { g in let f = a.mapValues { g[$0] }; PiecesLayer(items: shown, frames: f, desk: desk, motion: m.settings.motion).onChange(of: f, initial: true) { frames = f } } }
+            }.scrollContentBackground(.hidden).blur(radius: open == nil ? 0 : 5).allowsHitTesting(open == nil).accessibilityHidden(open != nil)
+            if let f = open { Color.black.opacity(0.3).ignoresSafeArea().onTapGesture { open = nil }; Sheet(width: 640) { FolderSheet(desk: desk, folder: f) { open = nil } }.onExitCommand { open = nil } }
+        }.animation(.snappy(duration: 0.25), value: open).onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onChange(of: m.page) { open = nil }
         .onReceive(NotificationCenter.default.publisher(for: .init("TidyOpenCard"))) { n in open = n.object as? String }
     }
+    private var margin: CGFloat { size.width < 760 ? 22 : 32 }
     private var nothing: Bool { desk.phase == .ready && desk.items.isEmpty }
 
     // MARK: Top line
 
     private var header: some View {
         HStack(alignment: .top, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                switch desk.phase {
-                case .sorting: Heading(parts: [("Everything is going ", false), ("to its place", true)])
-                case .sorted: Heading(parts: [("\(name) is ", false), ("in order", true)])
-                case .idle, .reading: Heading(parts: [("Reading ", false), ("\(name)", true)])
-                case .ready: Heading(parts: desk.items.isEmpty ? [("\(name) is ", false), ("tidy", true)] : [("\(name), ", false), ("ready to sort", true)])
-                }
-                HStack(spacing: 8) { StoneShape().fill(dot).frame(width: 9, height: 9); Text(verbatim: line).type(13).foregroundStyle(Tint.soft).contentTransition(.numericText()) }.accessibilityElement(children: .combine)
-            }
+            Title(heading) { Text(verbatim: line).contentTransition(.numericText()) }
             Spacer(minLength: 0)
             Group {
                 switch desk.phase {
-                case .sorting: Button("Sorting…") {}.buttonStyle(MainButton()).disabled(true)
-                case .sorted: HStack(spacing: 10) { if let r = desk.runID { Button("Undo") { Task { await m.undo(r) } }.buttonStyle(QuietButton(tint: Tint.green)) }; if !desk.items.isEmpty { Button("See What’s Left") { Task { await m.read(desk.root) } }.buttonStyle(MainButton()) } }
-                default: if !desk.items.isEmpty { let n = desk.ready.count, old = desk.phase == .ready && desk.madeFrom != m.number; Button(old ? "Updating the list…" : n == 1 ? "Sort 1 File" : "Sort \(n) Files") { Task { await m.sort(desk.root) } }.buttonStyle(MainButton()).disabled(desk.phase != .ready || n == 0 || old).help("Nothing moves before you press this") }
+                case .sorting: Button("Sorting…") {}.buttonStyle(MainButton(size: 20)).disabled(true)
+                case .sorted: HStack(spacing: 10) { if let r = desk.runID { Button("Undo") { Task { await m.undo(r) } }.buttonStyle(QuietButton()) }; if !desk.items.isEmpty { Button("See What’s Left") { Task { await m.read(desk.root) } }.buttonStyle(MainButton()) } }
+                default: if !desk.items.isEmpty { let n = desk.ready.count, old = desk.phase == .ready && desk.madeFrom != m.number; Button(old ? "Updating the list…" : n == 1 ? "Sort 1 File" : "Sort \(n) Files") { Task { await m.sort(desk.root) } }.buttonStyle(MainButton(size: 20)).disabled(desk.phase != .ready || n == 0 || old).help("Nothing moves before you press this") }
                 }
-            }.padding(.top, 4)
+            }.fixedSize().padding(.top, 10)
+        }
+    }
+    private var heading: Heading {
+        switch desk.phase {
+        case .sorting: Heading(parts: ["Everything is going ", "to its place"])
+        case .sorted: Heading(parts: ["\(name) is ", "in order"])
+        case .ready where desk.items.isEmpty: Heading(parts: ["\(name) is ", "tidy"])
+        default: Heading(verbatim: name)
         }
     }
     private var name: String { m.title(desk.root, full: true) }
-    private var dot: Color { switch desk.phase { case .sorted: Tint.green; case .ready: desk.waiting.isEmpty ? Tint.green : Tint.gold; default: Tint.gold } }
     private var line: String {
         switch desk.phase {
         case .idle: return String(localized: "Looking…")
@@ -63,7 +62,7 @@ struct SortPage: View {
     }
     private var denied: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("macOS has not let me look in this folder yet").type(19, .medium, .serif).foregroundStyle(Tint.ink)
+            Text("macOS has not let me look in this folder yet").label(24).foregroundStyle(Tint.ink)
             Text("Open System Settings, Privacy & Security, Files and Folders, and switch on this folder for TidyFiles. Then press Try Again.").type(13).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true)
             HStack { Button("Open System Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!) }.buttonStyle(MainButton()); Button("Try Again") { Task { await m.read(desk.root) } }.buttonStyle(QuietButton()) }
         }.padding(24).frame(maxWidth: .infinity, alignment: .leading).panel()
@@ -73,98 +72,94 @@ struct SortPage: View {
 
     private var groups: [(String, [TrayItem])] {
         let d = Dictionary(grouping: shown, by: \.folder), order = FOLDERS + [HOLDING]
-        func rank(_ f: String) -> Int { order.firstIndex(of: String(f.split(separator: "/").first ?? "")) ?? 50 }
+        func rank(_ f: String) -> Int { order.firstIndex(of: String(f.split(separator: "/").first ?? "")) ?? 14 }
         return d.sorted { rank($0.key) != rank($1.key) ? rank($0.key) < rank($1.key) : $0.key < $1.key }
     }
+    /// All holes have the same size. Together they fill the page when they can, and the page scrolls when they can't.
     private var board: some View {
-        let g = groups, photos = g.filter { $0.0.hasPrefix("Photos") || $0.0.hasPrefix("Screenshots") }, rest = g.filter { x in !photos.contains { $0.0 == x.0 } && !x.0.hasPrefix("Duplicates") }, dup = g.first { $0.0.hasPrefix("Duplicates") }
-        let small = width < 940 // one row of cards beside the pool
-        return HStack(alignment: .top, spacing: small ? 16 : 22) {
-            if !photos.isEmpty, !small { column("Pictures", photos, 1).frame(width: 214) }
-            VStack(spacing: 16) {
-                Pool(desk: desk).frame(height: 380)
-                if !desk.waiting.isEmpty, desk.phase != .sorting { WaitCard(desk: desk) { open = "?" } }
-                if let d = dup { FolderCard(folder: d.0, items: d.1, desk: desk) { open = d.0 } }
-                if desk.phase == .ready, let o = m.offers.first { OfferCard(offer: o) }
-            }.frame(minWidth: 280, maxWidth: .infinity)
-            if small, !(photos + rest).isEmpty { column("Folders", photos + rest, 1).frame(width: max(190, min(260, width * 0.34))) } else if !rest.isEmpty { column(photos.isEmpty ? "Folders" : "Everything else", rest, 2).frame(minWidth: 300, maxWidth: 460) }
+        let g = groups, pile: CGFloat = size.width < 760 ? 200 : 262, gap: CGFloat = 7, between: CGFloat = size.width < 760 ? 14 : 22
+        let room = min(size.width, 1500) - margin * 2 - pile - between - gap, columns = max(2, Int(room / (150 * max(1, k) + gap))), rows = max(2, (g.count + columns - 1) / columns)
+        let low = 88 + 24 * k, tall = min(196, max(low, ((size.height - 118 - 48 * k - gap) / CGFloat(rows) - gap).rounded(.down)))
+        return HStack(alignment: .top, spacing: between) {
+            PileCard(desk: desk) { open = "?" }.frame(width: pile, height: max(380, CGFloat(rows) * (tall + gap) + gap))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: gap) {
+                ForEach(g, id: \.0) { f, i in FolderHole(folder: f, items: i, desk: desk) { open = f }.frame(height: tall) }
+                ForEach(0..<max(0, rows * columns - g.count), id: \.self) { _ in Hole().clipShape(RoundedRectangle(cornerRadius: 2)).frame(height: tall) }
+            }.framed(gap)
         }
     }
-    private func column(_ t: LocalizedStringKey, _ l: [(String, [TrayItem])], _ n: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(t).type(12, .semibold).foregroundStyle(Tint.faint).padding(.leading, 4).accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: 12) { ForEach(0..<n, id: \.self) { k in VStack(spacing: 12) { ForEach(balanced(l, n)[k], id: \.0) { f, i in FolderCard(folder: f, items: i, desk: desk) { open = f } } }.frame(maxWidth: .infinity) } }
-        }
-    }
-    /// Fills the shorter column first, in order.
-    private func balanced(_ l: [(String, [TrayItem])], _ n: Int) -> [[(String, [TrayItem])]] { var out = [[(String, [TrayItem])]](repeating: [], count: n); var h = [Int](repeating: 0, count: n); for x in l { let k = h.indices.min { h[$0] < h[$1] }!; out[k].append(x); h[k] += 2 + min(3, (x.1.count + 4) / 5) }; return out }
 }
 
-// MARK: Cards
+// MARK: The wall
 
 struct SlotKey: PreferenceKey { static let defaultValue: [String: Anchor<CGRect>] = [:]; static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) { value.merge(nextValue()) { _, b in b } } }
-enum Slots {
-    static let size: CGFloat = 30, gap: CGFloat = 5, rows = 3
-    static func columns(_ w: CGFloat) -> Int { max(1, Int((w + gap) / (size + gap))) }
-    static func rect(_ i: Int, in r: CGRect) -> CGRect? { let c = columns(r.width), y = i / c; return y < rows ? CGRect(x: r.minX + CGFloat(i % c) * (size + gap), y: r.minY + CGFloat(y) * (size + gap), width: size, height: size) : nil }
-    static func height(_ n: Int, _ w: CGFloat) -> CGFloat { let r = min(rows, max(1, (n + columns(w) - 1) / columns(w))); return CGFloat(r) * (size + gap) - gap }
-}
-struct FolderCard: View {
-    var folder: String; var items: [TrayItem]; var desk: Desk; var go: () -> Void; @State private var over = false; @State private var width: CGFloat = 170
-    var body: some View {
-        let last = folder.split(separator: "/").last.map(String.init) ?? folder, parent = folder.contains("/") ? folder.split(separator: "/").dropLast().joined(separator: " › ") : nil
-        Button(action: go) {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 8) {
-                    ZStack { StoneShape().fill(Tint.stone(folder)).frame(width: 26, height: 26); Image(systemName: Tint.symbol(folder)).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white) }
-                    VStack(alignment: .leading, spacing: 0) { Text(verbatim: last).type(13, .semibold).foregroundStyle(Tint.ink).lineLimit(1).minimumScaleFactor(0.75); if let parent { Text(verbatim: parent).type(10).foregroundStyle(Tint.faint).lineLimit(1) } }
-                    Spacer(minLength: 4); Counter(items: items, desk: desk)
-                }
-                Color.clear.frame(height: Slots.height(items.count, width)).frame(maxWidth: .infinity).anchorPreference(key: SlotKey.self, value: .bounds) { [folder: $0] }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            }.padding(11).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Tint.card.opacity(0.94)).shadow(color: .black.opacity(over ? 0.10 : 0.045), radius: over ? 10 : 4, y: over ? 4 : 2)).overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(over ? Tint.stone(folder).opacity(0.55) : Tint.cardEdge))
-        }.buttonStyle(.plain).onHover { over = $0 }.accessibilityLabel(Text("\(folder), \(files(items.count)). Open to see their new names."))
+/// How files stand in a pigeonhole. The fuller the hole, the more files: 4 leave room, 84 fill it.
+enum Stand {
+    static let most = 16
+    static func fit(_ s: CGSize, _ w: CGFloat, _ h: CGFloat) -> CGSize { let k = min(w / max(1, s.width), h / max(1, s.height)); return CGSize(width: s.width * k, height: s.height * k) }
+    static func rect(_ slot: Int, of n: Int, _ own: CGSize, front: CGSize, in r: CGRect) -> CGRect {
+        let w = min(r.width * 0.56, r.height * 1.05), h = r.height * 0.84, z = fit(own, w, h), f = fit(front, w, h).width, seen = min(n, most), full = CGFloat(min(1, (Double(n) / 84).squareRoot()))
+        let used: CGFloat = max(0, r.width - 14 - f) * full, at: CGFloat = seen > 1 ? 1 - CGFloat(min(slot, seen - 1)) / CGFloat(seen - 1) : 0
+        return CGRect(x: r.minX + 7 + used * at, y: r.maxY - z.height, width: z.width, height: z.height)
     }
 }
-/// The number on a card. While files fly it counts the ones that have landed.
+struct FolderHole: View {
+    var folder: String; var items: [TrayItem]; var desk: Desk; var go: () -> Void; @State private var over = false
+    var body: some View {
+        let (name, parent) = plateNames(folder)
+        Button(action: go) {
+            VStack(spacing: 0) {
+                Tint.hole.anchorPreference(key: SlotKey.self, value: .bounds) { [folder: $0] }
+                Plate(name, parent: parent) { Counter(items: items, desk: desk) }.padding(.horizontal, 4).padding(.vertical, 3).background(Tint.frameLow)
+            }.clipShape(RoundedRectangle(cornerRadius: 2)).overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(.white, lineWidth: over ? 2 : 0)).contentShape(Rectangle())
+        }.buttonStyle(.plain).onHover { over = $0 }.help(Text(verbatim: folder.replacingOccurrences(of: "/", with: " › "))).accessibilityLabel(Text("\(folder), \(files(items.count)). Open to see their new names."))
+    }
+}
+/// The number on a plate. While files fly it counts the ones that have landed.
 struct Counter: View {
     var items: [TrayItem]; var desk: Desk
-    var body: some View { TimelineView(.animation(minimumInterval: 1 / 15, paused: desk.phase != .sorting)) { t in let n = desk.phase == .sorting ? items.filter { Flight.at(desk, $0.id, t.date) >= 1 }.count : items.count; Text(n.formatted()).type(12, .semibold).monospacedDigit().foregroundStyle(desk.phase == .sorted || n == items.count && desk.phase == .sorting ? Tint.green : Tint.soft) } }
+    var body: some View { TimelineView(.animation(minimumInterval: 1 / 15, paused: desk.phase != .sorting)) { t in Text(verbatim: (desk.phase == .sorting ? items.filter { Flight.at(desk, $0.id, t.date) >= 1 }.count : items.count).formatted()) } }
 }
-struct WaitCard: View {
-    var desk: Desk; var go: () -> Void; @State private var over = false
-    var body: some View {
-        Button(action: go) { HStack(spacing: 11) { ZStack { StoneShape().strokeBorderCompat(Tint.gold).frame(width: 28, height: 28); Text(verbatim: "?").type(14, .bold, .serif).foregroundStyle(Tint.gold) }; VStack(alignment: .leading, spacing: 2) { Text("\(desk.waiting.count) to check").type(13, .semibold).foregroundStyle(Tint.ink); Text("I’m not sure about these, so they stay until you say where they go.").type(11.5).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading) }; Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Tint.faint) }.padding(13).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Tint.card)).overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(over ? Tint.gold : Tint.gold.opacity(0.4))) }.buttonStyle(.plain).onHover { over = $0 }
-    }
-}
-extension Shape { func strokeBorderCompat(_ c: Color) -> some View { stroke(c, lineWidth: 1.6) } }
 struct OfferCard: View {
     @Environment(AppModel.self) var m; var offer: RuleOffer
-    var body: some View { VStack(alignment: .leading, spacing: 9) { Text(verbatim: offer.say).type(12.5, .medium).foregroundStyle(Tint.ink); Text("Do this from now on?").type(11.5).foregroundStyle(Tint.soft); HStack { Button("Yes, Make It a Rule") { m.accept(offer) }.buttonStyle(QuietButton(tint: Tint.green)); Button("No") { m.decline(offer) }.buttonStyle(QuietButton()) } }.padding(13).frame(maxWidth: .infinity, alignment: .leading).panel() }
+    var body: some View { HStack(spacing: 14) { VStack(alignment: .leading, spacing: 3) { Text(verbatim: offer.say).type(13, .medium).foregroundStyle(Tint.ink); Text("Do this from now on?").type(12).foregroundStyle(Tint.soft) }; Spacer(); Button("Yes, Make It a Rule") { m.accept(offer) }.buttonStyle(QuietButton(tint: Tint.accent)); Button("No") { m.decline(offer) }.buttonStyle(QuietButton()) }.padding(14).frame(maxWidth: .infinity, alignment: .leading).panel().overlay(alignment: .leading) { Tint.yellow.frame(width: 3) } }
 }
 
-// MARK: The middle
+// MARK: The pile
 
-struct Pool: View {
-    @Environment(AppModel.self) var m; var desk: Desk
+/// Loose files, as they lie. Below them: what waits for you.
+struct PileCard: View {
+    var desk: Desk; var check: () -> Void
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.clear.anchorPreference(key: SlotKey.self, value: .bounds) { ["": $0] }
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: desk.phase != .sorting)) { t in
-                let done = desk.phase == .sorted ? 1 : desk.phase == .sorting ? Flight.total(desk.landing, desk.started, t.date) : 0
-                ZStack { Medallion(counts: Dictionary(grouping: desk.landing, by: \.top).mapValues(\.count), done: done).opacity(desk.phase == .sorting || desk.phase == .sorted ? 1 : 0.55).padding(30) }
-            }
-            Group {
+        VStack(spacing: 0) {
+            ZStack {
+                Color.clear.anchorPreference(key: SlotKey.self, value: .bounds) { ["": $0] }
                 switch desk.phase {
-                case .sorted: Text("All in place").type(17, .medium, .serif).italic().foregroundStyle(Tint.green)
-                case .sorting: TimelineView(.animation(minimumInterval: 1 / 12)) { t in label(desk.landing.filter { Flight.at(desk, $0.id, t.date) < 0.12 }.count) }
-                case .reading(let n, let of) where of > 0: VStack(spacing: 6) { ProgressView(value: Double(n), total: Double(of)).progressViewStyle(.linear).tint(Tint.green).frame(width: 150); Text("Reading \(n) of \(of)").type(12).monospacedDigit().foregroundStyle(Tint.soft) }
-                case .ready: label(desk.ready.count)
+                case .sorted where desk.items.isEmpty: VStack(spacing: 10) { MarkView(size: 38); Text("All in place").label(24).foregroundStyle(Tint.ink) }
+                case .reading(let n, let of) where of > 0: VStack(spacing: 8) { ProgressView(value: Double(n), total: Double(of)).progressViewStyle(.linear).tint(Tint.mark).frame(width: 150); Text("Reading \(n) of \(of)").type(12).monospacedDigit().foregroundStyle(Tint.soft) }.padding(12).background(RoundedRectangle(cornerRadius: 3).fill(Tint.panel))
                 default: EmptyView()
                 }
-            }.padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(Tint.card.opacity(0.92)).shadow(color: .black.opacity(0.07), radius: 6, y: 2)).padding(.bottom, 4)
+            }.frame(maxHeight: .infinity)
+            foot
+        }.panel()
+    }
+    @ViewBuilder private var foot: some View {
+        if !desk.waiting.isEmpty, desk.phase != .sorting {
+            Tint.yellow.frame(height: 3)
+            VStack(alignment: .leading, spacing: 9) {
+                Sticker("\(desk.waiting.count) to check", size: 20)
+                Text("I’m not sure about these, so they stay until you say where they go.").type(13).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true)
+                Button("Check Them", action: check).buttonStyle(QuietButton())
+            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            switch desk.phase {
+            case .ready: note(desk.ready.count)
+            case .sorting: TimelineView(.animation(minimumInterval: 1 / 12)) { t in note(desk.landing.filter { Flight.at(desk, $0.id, t.date) < 0.12 }.count) }
+            default: EmptyView()
+            }
         }
     }
-    func label(_ n: Int) -> some View { Text(n == 1 ? "1 file to place" : "\(files(n)) to place").type(12.5, .medium).monospacedDigit().foregroundStyle(Tint.soft) }
+    private func note(_ n: Int) -> some View { VStack(spacing: 0) { Tint.line.frame(height: 1); Text(n == 1 ? "1 file to place" : "\(files(n)) to place").label(16).monospacedDigit().foregroundStyle(Tint.soft).padding(.vertical, 10) } }
 }
 
 /// When each piece leaves and lands.
@@ -175,54 +170,49 @@ enum Flight {
     static func at(_ i: Int, _ n: Int, _ t: Double) -> Double { let lead = 0.12 + spread(n) * Double(i) / Double(max(1, n - 1)); return min(1, max(0, (t - lead) / one)) }
     static func total(_ l: [TrayItem], _ start: Date?, _ now: Date) -> Double { guard let start, !l.isEmpty else { return 0 }; let t = now.timeIntervalSince(start); return min(1, max(0, (t - 0.5) / (spread(l.count) + one - 0.2))) }
 }
-/// Draws every thumbnail: faint where it will go, bright where it is now. One canvas, so hundreds of files stay smooth.
+/// Draws every file: loose in the pile, standing in a hole, or on its way. One canvas, so hundreds of files stay smooth.
 struct PiecesLayer: View {
     var items: [TrayItem]; var frames: [String: CGRect]; var desk: Desk; var motion: Bool
-    @State private var thumbs = Thumbs.shared; @Environment(\.accessibilityReduceMotion) var still; private let MAX = 260
+    @State private var thumbs = Thumbs.shared; @Environment(\.accessibilityReduceMotion) var still; private let MAX = 260, SEEN = 140
     var body: some View {
-        let list = Array(items.prefix(MAX)), slots = slotNumbers(items), waiting = desk.phase == .ready || isReading ? desk.items.filter { !$0.on }.prefix(40).map { $0 } : []
+        let list = Array(items.prefix(MAX)), slots = slotNumbers(items), by = Dictionary(grouping: items, by: \.folder), waiting = desk.phase == .idle ? [] : desk.items.filter { desk.phase == .sorted || !$0.on }.prefix(40).map { $0 }
         TimelineView(.animation(paused: desk.phase != .sorting)) { t in
             Canvas { ctx, _ in
-                _ = thumbs.turn; let now = desk.started.map { t.date.timeIntervalSince($0) } ?? 0, pool = frames[""] ?? .zero, n = list.count + waiting.count
-                for (i, it) in list.enumerated() { // the places that wait for a piece
-                    guard let f = frames[it.folder], let s = slots[it.id], let r = Slots.rect(s, in: f) else { continue }; let p = progress(i, list.count, now)
-                    if p < 1 { ctx.opacity = 0.30 * (1 - p); draw(ctx, it, r, 0, gray: true); ctx.opacity = 1 }
+                _ = thumbs.turn; let now = desk.started.map { t.date.timeIntervalSince($0) } ?? 0, pile = frames[""] ?? .zero, n = list.count
+                let order = desk.phase == .sorting ? Dictionary(list.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) : [:]
+                for (folder, f) in frames where !folder.isEmpty { // each hole, from the back to the front
+                    guard let l = by[folder], f.height > 20 else { continue }; var c = ctx; c.clip(to: Path(f)); let front = size(l[0])
+                    for s in stride(from: min(l.count, Stand.most) - 1, through: 0, by: -1) where desk.phase != .sorting || order[l[s].id].map({ progress($0, n, now) >= 1 }) ?? true { draw(c, l[s], Stand.rect(s, of: l.count, size(l[s]), front: front, in: f), 0) }
+                    c.fill(Path(CGRect(x: f.minX, y: f.minY, width: f.width, height: f.height * 0.42)), with: .linearGradient(Gradient(colors: [.black.opacity(0.6), .clear]), startPoint: f.origin, endPoint: CGPoint(x: f.minX, y: f.minY + f.height * 0.42)))
                 }
-                for (i, it) in list.enumerated() {
-                    let home = place(i, n, pool), p = progress(i, list.count, now); let f = frames[it.folder], slot = f.flatMap { f in slots[it.id].flatMap { Slots.rect($0, in: f) } }
-                    let end = slot ?? f.map { CGRect(x: $0.maxX - 24, y: $0.maxY - 24, width: 20, height: 20) } ?? home
-                    if p <= 0 { draw(ctx, it, home, turn(i)) } else if p >= 1 { if slot != nil { draw(ctx, it, end, 0) } } else {
-                        let e = p < 0.5 ? 4 * p * p * p : 1 - pow(-2 * p + 2, 3) / 2, a = CGPoint(x: home.midX, y: home.midY), b = CGPoint(x: end.midX, y: end.midY), lift = min(120, hypot(b.x - a.x, b.y - a.y) * 0.28), c = CGPoint(x: (a.x + b.x) / 2, y: min(a.y, b.y) - lift + CGFloat(i % 5) * 9)
-                        let q = 1 - e, x = q * q * a.x + 2 * q * e * c.x + e * e * b.x, y = q * q * a.y + 2 * q * e * c.y + e * e * b.y, k = home.width + (end.width - home.width) * e + sin(e * .pi) * 12
-                        draw(ctx, it, CGRect(x: x - k / 2, y: y - k / 2, width: k, height: k), turn(i) * (1 - e) + sin(e * .pi) * (i % 2 == 0 ? 14 : -14), lifted: true)
-                    }
-                }
-                for (k, it) in waiting.enumerated() { ctx.opacity = 0.75; draw(ctx, it, place(list.count + k, n, pool), turn(k + 3), mark: true); ctx.opacity = 1 }
-                for (folder, f) in frames where !folder.isEmpty { // "+12" when a card holds more than it can show
-                    let all = items.filter { $0.folder == folder }.count, room = Slots.columns(f.width) * Slots.rows
-                    if all > room { let r = Slots.rect(room - 1, in: f)!; ctx.fill(Path(roundedRect: r, cornerRadius: 6), with: .color(Tint.card.opacity(0.88))); ctx.draw(Text(verbatim: "+\(all - room + 1)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Tint.soft), at: CGPoint(x: r.midX, y: r.midY)) }
+                if desk.phase != .sorted { for (i, it) in list.enumerated() where i >= n - SEEN && progress(i, n, now) <= 0 { let (r, a) = place(i, min(n, SEEN) + waiting.count, it, pile); draw(ctx, it, r, a) } }
+                for (k, it) in waiting.enumerated() { let (r, a) = desk.phase == .sorted ? place(k, waiting.count, it, pile) : place(min(n, SEEN) + k, min(n, SEEN) + waiting.count, it, pile, whole: true); draw(ctx, it, r, a, mark: true) }
+                guard desk.phase == .sorting else { return }
+                for (i, it) in list.enumerated() { // on its way
+                    let p = progress(i, n, now); guard p > 0, p < 1, let f = frames[it.folder], let l = by[it.folder] else { continue }
+                    let (home, tilt) = place(i, min(n, SEEN) + waiting.count, it, pile), end = Stand.rect(slots[it.id] ?? 0, of: l.count, size(it), front: size(l[0]), in: f), e = p < 0.5 ? 4 * p * p * p : 1 - pow(-2 * p + 2, 3) / 2, q = 1 - e
+                    let a = CGPoint(x: home.midX, y: home.midY), b = CGPoint(x: end.midX, y: end.midY), c = CGPoint(x: (a.x + b.x) / 2, y: min(a.y, b.y) - min(120, hypot(b.x - a.x, b.y - a.y) * 0.28) + CGFloat(i % 5) * 9), x = q * q * a.x + 2 * q * e * c.x + e * e * b.x, y = q * q * a.y + 2 * q * e * c.y + e * e * b.y, w = home.width + (end.width - home.width) * e, h = home.height + (end.height - home.height) * e
+                    draw(ctx, it, CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h), tilt * q + sin(e * .pi) * (i % 2 == 0 ? 10 : -10), lifted: true)
                 }
             }
-        }.allowsHitTesting(false).accessibilityHidden(true).task(id: items.count) { for i in items.prefix(MAX) + waiting { thumbs.want(i.card) } }
+        }.allowsHitTesting(false).accessibilityHidden(true).task(id: items.count) { for i in items.prefix(MAX) + waiting { thumbs.want(i.card) }; for l in by.values { for i in l.prefix(Stand.most) { thumbs.want(i.card) } } }
     }
-    private var isReading: Bool { if case .reading = desk.phase { return true }; return false }
     private func progress(_ i: Int, _ n: Int, _ t: Double) -> Double { switch desk.phase { case .sorted: 1; case .sorting: !motion || (still && !Shots.on) ? 1 : Flight.at(i, n, t); default: 0 } }
     private func slotNumbers(_ l: [TrayItem]) -> [String: Int] { var c: [String: Int] = [:]; var o: [String: Int] = [:]; for i in l { o[i.id] = c[i.folder, default: 0]; c[i.folder, default: 0] += 1 }; return o }
-    private func turn(_ i: Int) -> Double { [-7, 5, -3, 8, -5, 2, 6, -8][i % 8] }
-    /// Rings of 8, 16, 24… around the middle: the same order as the stones.
-    private func place(_ i: Int, _ n: Int, _ pool: CGRect) -> CGRect {
-        guard pool.width > 0 else { return .zero }; if n == 1 { return CGRect(x: pool.midX - 32, y: pool.midY - 40, width: 64, height: 64) }
-        var ring = 1; var first = 0; while i >= first + ring * 8 { first += ring * 8; ring += 1 }; var rings = 1; var room = 8; while room < n { rings += 1; room += rings * 8 }
-        let inRing = min(ring * 8, n - first), R = min(pool.width, pool.height - 46) / 2 - 24, r = R * (CGFloat(ring) - 0.25) / (CGFloat(rings) - 0.25 + (rings == 1 ? 0.35 : 0)), size = max(20, min(54, 2.3 * R / CGFloat(rings * 2 + 1)))
-        let a = Double(i - first) / Double(inRing) * 2 * .pi - .pi / 2 + Double(ring) * 0.2; return CGRect(x: pool.midX + cos(a) * r - size / 2, y: pool.midY - 20 + sin(a) * r - size / 2, width: size, height: size)
+    private func size(_ i: TrayItem) -> CGSize { thumbs.image(i.card)?.size ?? CGSize(width: 40, height: 29) }
+    /// Always the same number between 0 and 1 for the same place, so the pile lies still.
+    private func chance(_ i: Int, _ k: Double) -> Double { let x = sin(Double(i) * 12.9898 + k * 78.233) * 43758.5453; return x - x.rounded(.down) }
+    /// Where a file lies in the pile. The first files lie at the top. A few files make a low pile.
+    private func place(_ i: Int, _ n: Int, _ it: TrayItem, _ p: CGRect, whole: Bool = false) -> (CGRect, Double) {
+        guard p.width > 0 else { return (.zero, 0) }; let i = whole ? i : i % max(1, min(n, SEEN)), side: CGFloat = n < 8 ? 86 : n < 40 ? 72 : 58, z = Stand.fit(size(it), side, side)
+        let high = min(p.height - side - 24, 30 + CGFloat(n) * 14), y = p.maxY - 12 - side / 2 - high * CGFloat(1 - pow((Double(i) + 0.5) / Double(max(1, n)), 0.8)), x = p.midX + CGFloat(chance(i, 1) + chance(i, 2) - 1) * (p.width - side - 20) * 0.5
+        return (CGRect(x: x - z.width / 2, y: y - z.height / 2, width: z.width, height: z.height), (chance(i, 3) - 0.5) * 64)
     }
-    private func draw(_ g: GraphicsContext, _ it: TrayItem, _ r: CGRect, _ deg: Double, gray: Bool = false, lifted: Bool = false, mark: Bool = false) {
-        var ctx = g; ctx.translateBy(x: r.midX, y: r.midY); ctx.rotate(by: .degrees(deg)); let b = CGRect(x: -r.width / 2, y: -r.height / 2, width: r.width, height: r.height), shape = Path(roundedRect: b, cornerRadius: max(4, r.width * 0.17))
-        if !gray { ctx.fill(shape.offsetBy(dx: 0, dy: lifted ? 5 : 1), with: .color(.black.opacity(lifted ? 0.16 : 0.09))) }
-        ctx.fill(shape, with: .color(Tint.card))
-        if let i = thumbs.image(it.card) { var c = ctx; c.clip(to: shape); if gray { c.addFilter(.grayscale(0.9)) }; let s = i.size, k = max(b.width / max(1, s.width), b.height / max(1, s.height)), w = s.width * k, h = s.height * k; c.draw(Image(nsImage: i), in: CGRect(x: -w / 2, y: h > b.height ? b.minY : -h / 2, width: w, height: h)) }
-        else { ctx.fill(shape, with: .color(Tint.stone(it.folder).opacity(0.16))); ctx.draw(Text(Image(systemName: Tint.symbol(it.folder))).font(.system(size: r.width * 0.42)).foregroundStyle(Tint.stone(it.folder)), at: .zero) }
-        ctx.stroke(shape, with: .color(mark ? Tint.gold : Tint.cardEdge), lineWidth: mark ? 1.4 : 0.8)
+    private func draw(_ g: GraphicsContext, _ it: TrayItem, _ r: CGRect, _ deg: Double, lifted: Bool = false, mark: Bool = false) {
+        var c = g; c.translateBy(x: r.midX, y: r.midY); if deg != 0 { c.rotate(by: .degrees(deg)) }; let b = CGRect(x: -r.width / 2, y: -r.height / 2, width: r.width, height: r.height), shape = Path(roundedRect: b, cornerRadius: 1.5)
+        c.fill(shape.offsetBy(dx: 0, dy: lifted ? 5 : 1.2), with: .color(.black.opacity(lifted ? 0.28 : 0.22)))
+        if let i = thumbs.image(it.card) { c.fill(shape, with: .color(.white)); c.draw(Image(nsImage: i), in: b); c.stroke(shape, with: .color(.black.opacity(0.28)), lineWidth: 0.6) } else { Letter.draw(c, b, Post.of(it.folder)) }
+        if mark { c.stroke(shape, with: .color(Tint.yellow), lineWidth: 2) }
     }
 }
 
@@ -232,8 +222,8 @@ struct LeftAloneView: View {
         let l = left.filter { $0.kind != "folder" && $0.kind != "hidden" }, folders = left.filter { $0.kind == "folder" }.count
         if !l.isEmpty || folders > 0 {
             VStack(alignment: .leading, spacing: 8) {
-                Button { withAnimation(.snappy) { open.toggle() } } label: { HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)); Text("Left alone: \(l.count) items and \(folders) folders").type(12, .medium) }.foregroundStyle(Tint.soft).contentShape(Rectangle()) }.buttonStyle(.plain)
-                if open { VStack(alignment: .leading, spacing: 5) { ForEach(l.prefix(40), id: \.name) { x in HStack(alignment: .firstTextBaseline, spacing: 10) { Text(verbatim: x.name).type(12, .medium).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Text(verbatim: x.why).type(11.5).foregroundStyle(Tint.soft) } }; if l.isEmpty { Text("Only folders. I sort loose files and never open up a folder you made.").type(12).foregroundStyle(Tint.soft) } }.padding(14).frame(maxWidth: .infinity, alignment: .leading).panel(12) }
+                Button { withAnimation(.snappy) { open.toggle() } } label: { HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)); Text("Left alone: \(l.count) items and \(folders) folders").label(15.5) }.foregroundStyle(Tint.soft).contentShape(Rectangle()) }.buttonStyle(.plain)
+                if open { VStack(alignment: .leading, spacing: 5) { ForEach(l.prefix(40), id: \.name) { x in HStack(alignment: .firstTextBaseline, spacing: 10) { Text(verbatim: x.name).type(12, .medium).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Text(verbatim: x.why).type(11.5).foregroundStyle(Tint.soft) } }; if l.isEmpty { Text("Only folders. I sort loose files and never open up a folder you made.").type(12).foregroundStyle(Tint.soft) } }.padding(14).frame(maxWidth: .infinity, alignment: .leading).panel() }
             }
         }
     }

@@ -2,7 +2,8 @@ import SwiftUI
 import TidyEngine
 
 // Colours, type and the small parts that every page uses.
-// The look is stone inlay: pale marble, and a coloured stone for each folder.
+// The look is a post office's sorting room: loose files in a pile, and a wall of pigeonholes with a name plate on each.
+// A cream plate is always a folder. A yellow label is always something that needs you. Red is the frame.
 
 extension Color {
     init(_ light: UInt32, _ dark: UInt32, _ la: Double = 1, _ da: Double = 1) {
@@ -15,24 +16,25 @@ extension Color {
 }
 
 enum Tint {
-    static let marble = Color(0xF1F3F0, 0x111614), marbleEdge = Color(0xE4E8E3, 0x0C100E), side = Color(0xE7EBE6, 0x161C1A), card = Color(0xFFFFFF, 0x1C2421), cardEdge = Color(0x1B2A24, 0xDDEBE4, 0.09, 0.10), well = Color(0x1B2A24, 0xE6F2EC, 0.05, 0.06)
-    static let ink = Color(0x16211D, 0xEDF3EF), soft = Color(0x55645E, 0xA3B2AB), faint = Color(0x7C8984, 0x7A8882)
-    static let green = Color(0x0B6B50, 0x4CCBA0), greenDeep = Color(0x0A5C45, 0x2FA97F), onGreen = Color(0xFFFFFF, 0x06231A), blue = Color(0x24458F, 0x86A5F2), red = Color(0xAE3B25, 0xF08A72), gold = Color(0xB07A12, 0xF0BE55)
-    /// Each folder is a stone.
-    static func stone(_ folder: String) -> Color {
-        switch folder.split(separator: "/").first.map(String.init) ?? folder {
-        case "Finance": Color(0x0C6B50, 0x3BB88F); case "Travel": Color(0x24458F, 0x6D8FE6); case "IDs": Color(0x8A2C49, 0xD9738F); case "Documents": Color(0x4A6170, 0x8FA9B8)
-        case "Study": Color(0x634A94, 0xA48BDB); case "Books": Color(0x96602F, 0xD09A67); case "Screenshots": Color(0x1D7F92, 0x50B7CA); case "Photos": Color(0xB5402A, 0xE57A62)
-        case "Audio": Color(0xC48A1E, 0xEDBB5A); case "Video": Color(0x3C4450, 0x9AA5B4); case "Screen recordings": Color(0x2C6A6F, 0x6FB3B8); case "Design": Color(0xB04C78, 0xE08DB2)
-        case "Installers": Color(0x757C84, 0xA7AFB6); case "Archives": Color(0x79683A, 0xC0AD78); case "Code": Color(0x558538, 0x93C873); case "Duplicates": Color(0x87918C, 0x8B9791); case HOLDING: Color(0x87918C, 0x8B9791)
-        default: { let c: [Color] = [Color(0x0C6B50, 0x3BB88F), Color(0x24458F, 0x6D8FE6), Color(0xB5402A, 0xE57A62), Color(0xC48A1E, 0xEDBB5A), Color(0x634A94, 0xA48BDB), Color(0x1D7F92, 0x50B7CA)]; return c[folder.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % c.count] }()
-        }
-    }
-    static func symbol(_ folder: String) -> String {
-        let last = folder.split(separator: "/").last.map(String.init) ?? folder
-        let s: [String: String] = ["Finance": "indianrupeesign.circle", "Travel": "airplane", "IDs": "person.text.rectangle", "Documents": "doc.text", "Study": "graduationcap", "Books": "book.closed", "Screenshots": "camera.viewfinder", "Photos": "photo", "Audio": "waveform", "Video": "film", "Screen recordings": "record.circle", "Design": "paintbrush.pointed", "Installers": "shippingbox", "Archives": "archivebox", "Code": "chevron.left.forwardslash.chevron.right", "Duplicates": "square.on.square", HOLDING: "tray.and.arrow.down", "Food and drink": "fork.knife", "Places": "mountain.2", "People": "person.2", "Animals and plants": "leaf", "Work and desk": "desktopcomputer", "Text and notes": "text.alignleft", "Things": "cube"]
-        return s[last] ?? s[folder.split(separator: "/").first.map(String.init) ?? ""] ?? "folder"
-    }
+    static let page = Color(0xF7F4F1, 0x1E1514), side = Color(0xECE4DE, 0x160F0E), panel = Color(0xFFFFFF, 0x2A1E1B), line = Color(0xD9CCC4, 0x4A3430), well = Color(0x241917, 0xF6ECE0, 0.06, 0.08)
+    static let ink = Color(0x241917, 0xF6ECE0), soft = Color(0x5F4E48, 0xCDB9AC), faint = Color(0x75635C, 0xAB978A)
+    /// Links and small marks in text. `mark` is the filled red under white text.
+    static let accent = Color(0xA5301D, 0xFF9D84), mark = Color(0xB8402D, 0xB8402D), onMark = Color.white, button = Color(0xB93A26, 0xC63F2A), lip = Color(0x7F2516, 0x852817)
+    static let good = Color(0x2C6B3F, 0x93D3A4), bad = Color(0xA5301D, 0xFF9D84), warn = Color(0x8A5A00, 0xF3C545)
+    static let yellow = Color(0xF3C545, 0xF3C545), onYellow = Color(0x2A1D06, 0x2A1D06)
+    // The wall
+    static let frame = Color(0xC4432F, 0xA93A28), frameTop = Color(0xE07A66, 0xD65A44), frameLow = Color(0x93301F, 0x7C2718), hole = Color(0x3A2A26, 0x0F0908)
+    static let plate = Color(0xFFFDF8, 0xF3EAD8), onPlate = Color(0x241917, 0x1E1514), plateSoft = Color(0x5F4E48, 0x4F423C), plateCount = Color(0xA5301D, 0x9C2F1E)
+}
+
+/// What is in the envelope. One colour each, the same on every page.
+enum Post: CaseIterable {
+    case papers, pictures, money, sound, code
+    var color: Color { switch self { case .papers: Color(0xEFE6D2, 0xEFE6D2); case .pictures: Color(0x8FC6DE, 0x8FC6DE); case .money: Color(0x93D3A4, 0x93D3A4); case .sound: Color(0xF0CD5A, 0xF0CD5A); case .code: Color(0xC3A6EE, 0xC3A6EE) } }
+    var fold: Color { switch self { case .papers: Color(0x877D73, 0x877D73); case .pictures: Color(0x566D79, 0x566D79); case .money: Color(0x59745C, 0x59745C); case .sound: Color(0x877137, 0x877137); case .code: Color(0x705D81, 0x705D81) } }
+    var name: LocalizedStringKey { switch self { case .papers: "Documents"; case .pictures: "Pictures"; case .money: "Money"; case .sound: "Sound and video"; case .code: "Code and design" } }
+    static func of(_ folder: String) -> Post { switch folder.split(separator: "/").first.map(String.init) ?? folder { case "Finance": .money; case "Photos", "Screenshots": .pictures; case "Audio", "Video", "Screen recordings": .sound; case "Code", "Design", "Installers", "Archives": .code; default: .papers } }
+    static func of(_ c: Card) -> Post { of(KINDS[c.kind]?.folder ?? c.folder) }
 }
 
 /// Text sizes follow the size you choose in Settings.
@@ -42,76 +44,119 @@ struct TypeSize: ViewModifier {
     @Environment(\.textScale) var k; var size: CGFloat; var weight: Font.Weight; var design: Font.Design
     func body(content: Content) -> some View { content.font(.system(size: size * k, weight: weight, design: design)) }
 }
+/// Labels, buttons and headings are set in Barlow Condensed, which comes with the app. Letters it does not have, such as Hindi, come from the system font.
+enum Face {
+    private static let ready: Void = { for n in ["BarlowCondensed-SemiBold", "BarlowCondensed-Medium"] { if let u = Bundle.main.url(forResource: n, withExtension: "ttf") { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) } } }()
+    static func label(_ size: CGFloat, light: Bool = false) -> Font { _ = ready; return .custom(light ? "BarlowCondensed-Medium" : "BarlowCondensed-SemiBold", fixedSize: size) }
+}
+struct LabelSize: ViewModifier {
+    @Environment(\.textScale) var k; var size: CGFloat; var light: Bool
+    func body(content: Content) -> some View { content.font(Face.label(size * k, light: light)) }
+}
 extension View {
     func type(_ size: CGFloat, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> some View { modifier(TypeSize(size: size, weight: weight, design: design)) }
-    func panel(_ radius: CGFloat = 14, fill: Color = Tint.card) -> some View { background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill).shadow(color: .black.opacity(0.05), radius: 5, y: 2)).overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Tint.cardEdge)) }
-    @ViewBuilder func glass(_ shape: some InsettableShape = Capsule()) -> some View {
-        if #available(macOS 26, *) { self.glassEffect(.regular, in: shape) } else { self.background(.regularMaterial, in: shape).overlay(shape.strokeBorder(Tint.cardEdge)) }
-    }
+    func label(_ size: CGFloat, light: Bool = false) -> some View { modifier(LabelSize(size: size, light: light)) }
+    func panel(_ radius: CGFloat = 3, fill: Color = Tint.panel) -> some View { background(RoundedRectangle(cornerRadius: radius).fill(fill)).overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Tint.line)) }
     func say(_ s: String) -> some View { accessibilityLabel(Text(s)).help(s) }
 }
 
-/// The page heading: plain words, with one part in the accent stone.
+/// The page heading: large, condensed and in one colour.
 struct Heading: View {
-    var parts: [(LocalizedStringKey, Bool)]; var size: CGFloat = 34
-    @Environment(\.textScale) var k
-    var body: some View {
-        parts.reduce(Text("")) { t, p in Text("\(t)\(Text(p.0).foregroundStyle(p.1 ? Tint.green : Tint.ink).italic(p.1))") }
-            .font(.system(size: size * k, weight: .medium, design: .serif)).tracking(-0.5).lineSpacing(2).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
-    }
+    var text: Text; var size: CGFloat = 44
+    init(_ t: LocalizedStringKey, size: CGFloat = 44) { text = Text(t); self.size = size }
+    init(verbatim t: String, size: CGFloat = 44) { text = Text(verbatim: t); self.size = size }
+    init(parts: [LocalizedStringKey], size: CGFloat = 44) { text = parts.reduce(Text(verbatim: "")) { a, b in Text("\(a)\(Text(b))") }; self.size = size }
+    var body: some View { text.label(size).foregroundStyle(Tint.ink).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true) }
 }
+/// The name of a page and one line about it.
+struct Title<S: View>: View {
+    var text: Heading; @ViewBuilder var line: S
+    init(_ t: LocalizedStringKey, @ViewBuilder line: () -> S) { text = Heading(t); self.line = line() }
+    init(_ h: Heading, @ViewBuilder line: () -> S) { text = h; self.line = line() }
+    var body: some View { VStack(alignment: .leading, spacing: 2) { text; line.type(13.5).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) } }
+}
+/// A small heading over a group.
+struct Small: View { var t: LocalizedStringKey; init(_ t: LocalizedStringKey) { self.t = t }; var body: some View { Text(t).label(16).foregroundStyle(Tint.soft).accessibilityAddTraits(.isHeader) } }
 
+/// The one red button on a page. Its lower edge goes down when you press it.
 struct MainButton: ButtonStyle {
-    @Environment(\.isEnabled) var on
+    var size: CGFloat = 18; @Environment(\.isEnabled) var on; @Environment(\.textScale) var k
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.type(14, .semibold).foregroundStyle(Tint.onGreen).padding(.horizontal, 20).frame(height: 40)
-            .background(Capsule().fill(on ? AnyShapeStyle(LinearGradient(colors: [Tint.green, Tint.greenDeep], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Tint.faint.opacity(0.5))))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.16))).scaleEffect(c.isPressed ? 0.97 : 1).animation(.easeOut(duration: 0.12), value: c.isPressed).contentShape(Capsule())
+        let down = c.isPressed && on
+        c.label.label(size).foregroundStyle(on ? Color.white : Tint.faint).lineLimit(1).padding(.horizontal, 18).padding(.bottom, down ? 0 : 3).padding(.top, down ? 3 : 0).frame(height: (size * 2.2).rounded() * k)
+            .background(alignment: .bottom) { if on { ZStack(alignment: .bottom) { Tint.button; if !down { Tint.lip.frame(height: 4) } } } else { Tint.well } }
+            .clipShape(RoundedRectangle(cornerRadius: 3)).contentShape(Rectangle())
     }
 }
 struct QuietButton: ButtonStyle {
-    var tint: Color = Tint.ink; @State private var over = false; @Environment(\.isEnabled) var on
+    var tint: Color = Tint.ink; @State private var over = false; @Environment(\.isEnabled) var on; @Environment(\.textScale) var k
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.type(12.5, .medium).foregroundStyle(on ? tint : Tint.faint).padding(.horizontal, 13).frame(height: 30)
-            .background(Capsule().fill(Tint.card).shadow(color: .black.opacity(0.05), radius: 2, y: 1)).overlay(Capsule().fill(over && on ? Tint.well : .clear)).overlay(Capsule().strokeBorder(Tint.cardEdge))
-            .scaleEffect(c.isPressed ? 0.97 : 1).contentShape(Capsule()).onHover { over = $0 }
+        c.label.label(15.5).foregroundStyle(on ? tint : Tint.faint).lineLimit(1).padding(.horizontal, 12).frame(height: 30 * k)
+            .background(RoundedRectangle(cornerRadius: 3).fill(Tint.panel)).overlay(RoundedRectangle(cornerRadius: 3).fill(c.isPressed ? Tint.line : over && on ? Tint.well : .clear)).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(over && on ? Tint.faint : Tint.line))
+            .contentShape(Rectangle()).onHover { over = $0 }
     }
 }
 struct LinkButton: ButtonStyle {
-    var tint: Color = Tint.green; @State private var over = false
-    func makeBody(configuration c: Configuration) -> some View { c.label.type(12.5, .medium).foregroundStyle(tint).underline(over).opacity(c.isPressed ? 0.6 : 1).contentShape(Rectangle()).onHover { over = $0 } }
+    var tint: Color = Tint.accent; @State private var over = false
+    func makeBody(configuration c: Configuration) -> some View { c.label.label(15.5).foregroundStyle(tint).underline(over).opacity(c.isPressed ? 0.6 : 1).contentShape(Rectangle()).onHover { over = $0 } }
 }
-struct RoundButton: ButtonStyle {
+/// A small square button with one sign on it.
+struct SignButton: ButtonStyle {
     var size: CGFloat = 28; @State private var over = false
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.system(size: size * 0.46, weight: .medium)).foregroundStyle(over ? Tint.ink : Tint.soft).frame(width: size, height: size).background(Circle().fill(over ? Tint.well : Tint.card)).overlay(Circle().strokeBorder(Tint.cardEdge)).scaleEffect(c.isPressed ? 0.94 : 1).contentShape(Circle()).onHover { over = $0 }
+        c.label.font(.system(size: size * 0.44, weight: .medium)).foregroundStyle(over ? Tint.ink : Tint.soft).frame(width: size, height: size).background(RoundedRectangle(cornerRadius: 3).fill(over ? Tint.well : Tint.panel)).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Tint.line)).opacity(c.isPressed ? 0.7 : 1).contentShape(Rectangle()).onHover { over = $0 }
+    }
+}
+/// Red tabs in a row: one is on.
+struct Tabs<T: Hashable>: View {
+    var items: [(T, LocalizedStringKey, Int)]; @Binding var at: T; var size: CGFloat = 17
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(items, id: \.0) { x in let on = x.0 == at
+                Button { at = x.0 } label: { HStack(spacing: 7) { Text(x.1).label(size); if x.2 > 0 { Text(verbatim: x.2.formatted()).label(size - 1, light: true).opacity(0.85) } }.lineLimit(1).fixedSize().foregroundStyle(on ? Tint.onMark : Tint.ink).padding(.horizontal, 14).padding(.vertical, 6).background(RoundedRectangle(cornerRadius: 3).fill(on ? Tint.mark : Tint.panel)).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
     }
 }
 
-/// A folder's name with its stone.
-struct FolderPill: View {
-    var folder: String
+/// A folder's name plate: cream, with its name, the folder around it when there is room, and how many files it holds.
+struct Plate<N: View>: View {
+    enum Look { case folder, chosen, needsYou }
+    var name: String; var parent: String?; var size: CGFloat; var look: Look; var count: N
+    init(_ name: String, parent: String? = nil, size: CGFloat = 15.5, look: Look = .folder, @ViewBuilder count: () -> N) { self.name = name; self.parent = parent; self.size = size; self.look = look; self.count = count() }
+    private var ink: Color { switch look { case .folder: Tint.onPlate; case .chosen: .white; case .needsYou: Tint.onYellow } }
     var body: some View {
-        HStack(spacing: 5) { StoneShape().fill(Tint.stone(folder)).frame(width: 9, height: 9); Text(verbatim: folder.isEmpty ? String(localized: "Stays here") : folder.replacingOccurrences(of: "/", with: " › ")).type(11.5, .medium).lineLimit(1) }
-            .foregroundStyle(Tint.soft).padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(Tint.well))
+        HStack(spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                if let parent { HStack(alignment: .firstTextBaseline, spacing: 6) { Text(verbatim: name).label(size); Text(verbatim: parent).label(size - 3, light: true).foregroundStyle(look == .folder ? Tint.plateSoft : ink) }.fixedSize() }
+                Text(verbatim: name).label(size).fixedSize()
+                Text(verbatim: name).label(size).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.8)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            count.label(size).monospacedDigit().foregroundStyle(look == .folder ? Tint.plateCount : ink).fixedSize()
+        }.foregroundStyle(ink).padding(.horizontal, 7).padding(.vertical, size > 20 ? 3 : 1).background(RoundedRectangle(cornerRadius: 2).fill(look == .folder ? Tint.plate : look == .chosen ? Tint.onPlate : Tint.yellow))
     }
 }
-/// Eight-sided star, the small mark used across the app.
-struct StoneShape: Shape {
-    var points = 8; var inner: CGFloat = 0.7654
-    func path(in r: CGRect) -> Path {
-        var p = Path(); let c = CGPoint(x: r.midX, y: r.midY), R = min(r.width, r.height) / 2
-        for i in 0..<(points * 2) { let a = Double(i) * .pi / Double(points) - .pi / 2, q = i % 2 == 0 ? R : R * inner, pt = CGPoint(x: c.x + cos(a) * q, y: c.y + sin(a) * q); i == 0 ? p.move(to: pt) : p.addLine(to: pt) }
-        p.closeSubpath(); return p
-    }
+extension Plate where N == Text { init(_ name: String, _ n: Int, parent: String? = nil, size: CGFloat = 15.5, look: Look = .folder) { self.init(name, parent: parent, size: size, look: look) { Text(verbatim: n.formatted()) } } }
+/// "Photos/People" is the folder People, inside Photos.
+func plateNames(_ folder: String) -> (String, String?) { let p = folder.split(separator: "/").map(String.init); return (p.last ?? folder, p.count > 1 ? p.dropLast().joined(separator: " › ") : nil) }
+/// A folder's name in a row of text.
+struct FolderTag: View {
+    var folder: String; var size: CGFloat = 13.5
+    var body: some View { Text(verbatim: folder.isEmpty ? String(localized: "Stays here") : folder.replacingOccurrences(of: "/", with: " › ")).label(size).lineLimit(1).foregroundStyle(Tint.onPlate).padding(.horizontal, 7).padding(.vertical, 1.5).background(RoundedRectangle(cornerRadius: 2).fill(Tint.plate)).overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Tint.line)) }
 }
-/// Nothing here yet: a small medallion and one sentence.
+/// Yellow: this one needs you.
+struct Sticker: View { var t: Text; var size: CGFloat = 15; init(_ t: LocalizedStringKey, size: CGFloat = 15) { self.t = Text(t); self.size = size }; var body: some View { t.label(size).lineLimit(1).foregroundStyle(Tint.onYellow).padding(.horizontal, 8).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 2).fill(Tint.yellow)).fixedSize() } }
+/// A small square of one colour, in front of a word.
+struct Dab: View { var color: Color; var size: CGFloat = 10; var body: some View { RoundedRectangle(cornerRadius: 1).fill(color).frame(width: size, height: size).accessibilityHidden(true) } }
+
+/// Nothing here yet: an empty set of pigeonholes and one sentence.
 struct Empty: View {
     var title: LocalizedStringKey; var text: LocalizedStringKey
     var body: some View {
-        VStack(spacing: 12) {
-            Medallion(counts: [:], done: 0.0).frame(width: 128, height: 128)
-            Text(title).type(20, .medium, .serif).foregroundStyle(Tint.ink); Text(text).type(13).foregroundStyle(Tint.soft).multilineTextAlignment(.center).frame(maxWidth: 380)
+        VStack(spacing: 10) {
+            Holes(done: 0).frame(width: 168, height: 104).padding(.bottom, 8)
+            Text(title).label(24).foregroundStyle(Tint.ink); Text(text).type(13).foregroundStyle(Tint.soft).multilineTextAlignment(.center).frame(maxWidth: 400)
         }.frame(maxWidth: .infinity).padding(.vertical, 60).accessibilityElement(children: .combine)
     }
 }

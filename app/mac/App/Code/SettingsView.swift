@@ -7,7 +7,7 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("General", systemImage: "gearshape", value: "general") { GeneralTab() }; Tab("Folders", systemImage: "folder", value: "folders") { FoldersTab() }; Tab("Names", systemImage: "character.cursor.ibeam", value: "names") { NamesTab() }; Tab("Reading", systemImage: "text.viewfinder", value: "reading") { ReadingTab() }; Tab("New files", systemImage: "bolt", value: "arrivals") { ArrivalsTab() }; Tab("Privacy", systemImage: "hand.raised", value: "privacy") { PrivacyTab() }; Tab("About", systemImage: "info.circle", value: "about") { AboutTab() }
-        }.frame(width: 640, height: 520).tint(Tint.green).onReceive(NotificationCenter.default.publisher(for: .init("TidySettingsTab"))) { if let t = $0.object as? String { tab = t } }
+        }.frame(width: 640, height: 520).tint(Tint.mark).onReceive(NotificationCenter.default.publisher(for: .init("TidySettingsTab"))) { if let t = $0.object as? String { tab = t } }
     }
 }
 private func note(_ t: LocalizedStringKey) -> some View { Text(t).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -18,11 +18,11 @@ private struct GeneralTab: View {
         @Bindable var m = m
         Form {
             Picker("Look", selection: $m.settings.look) { Text("Same as the Mac").tag("auto"); Text("Light").tag("light"); Text("Dark").tag("dark") }.onChange(of: m.settings.look) { m.applyLook() }
-            LabeledContent("Icon in the Dock") { HStack(spacing: 10) { ForEach(["marble", "night", "sandstone", "malachite"], id: \.self) { i in Button { m.settings.icon = i; m.applyLook() } label: { if let p = Bundle.main.path(forResource: "icon-\(i)", ofType: "png"), let n = NSImage(contentsOfFile: p) { Image(nsImage: n).resizable().frame(width: 44, height: 44).padding(3).overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(m.settings.icon == i ? Tint.green : .clear, lineWidth: 2)) } }.buttonStyle(.plain).accessibilityLabel(Text(verbatim: i)).accessibilityAddTraits(m.settings.icon == i ? .isSelected : []) } } }
+            LabeledContent("Icon in the Dock") { HStack(spacing: 10) { ForEach(["red", "night", "cream", "yellow"], id: \.self) { i in let on = m.settings.icon == i || i == "red" && !["night", "cream", "yellow"].contains(m.settings.icon); Button { m.settings.icon = i; m.applyLook() } label: { if let p = Bundle.main.path(forResource: "icon-\(i)", ofType: "png"), let n = NSImage(contentsOfFile: p) { Image(nsImage: n).resizable().frame(width: 44, height: 44).padding(3).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(on ? Tint.accent : .clear, lineWidth: 2)) } }.buttonStyle(.plain).accessibilityLabel(Text(verbatim: i)).accessibilityAddTraits(on ? .isSelected : []) } } }
             LabeledContent("Text size") { HStack { Text("A").font(.system(size: 11)); Slider(value: $m.settings.textScale, in: 0.9...1.4, step: 0.1).frame(width: 180).accessibilityLabel("Text size"); Text("A").font(.system(size: 17)) } }
-            Toggle("Colours change with the seasons", isOn: $m.settings.seasons); Toggle("Files fly to their folders", isOn: $m.settings.motion); Toggle("Soft sounds", isOn: $m.settings.sounds)
-            Toggle("Star in the menu bar", isOn: $m.settings.menuBar)
-            Toggle("Open when I log in", isOn: Binding(get: { m.settings.atLogin }, set: { m.setLogin($0) })); note("Auto-sort needs TidyFiles to be running. With the star in the menu bar it keeps running when you close the window.")
+            Toggle("Files fly to their folders", isOn: $m.settings.motion); Toggle("Soft sounds", isOn: $m.settings.sounds)
+            Toggle("Show TidyFiles in the menu bar", isOn: $m.settings.menuBar)
+            Toggle("Open when I log in", isOn: Binding(get: { m.settings.atLogin }, set: { m.setLogin($0) })); note("Auto-sort needs TidyFiles to be running. With its icon in the menu bar it keeps running when you close the window.")
         }.formStyle(.grouped)
     }
 }
@@ -32,7 +32,7 @@ private struct FoldersTab: View {
         @Bindable var m = m
         Form {
             Section("Folders to keep tidy") { ForEach($m.settings.sources) { $s in HStack { VStack(alignment: .leading) { Text(verbatim: m.title(s.path)); Text(verbatim: (s.path as NSString).abbreviatingWithTildeInPath).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }; Spacer(); Toggle("Auto-sort here", isOn: $s.auto).toggleStyle(.checkbox); Button { m.remove(s) } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Remove") } }; Button("Add Folder…") { m.addFolder() } }
-            Section("Names of the folders I make") { ForEach(FOLDERS, id: \.self) { f in LabeledContent { TextField("", text: Binding(get: { m.settings.folderNames[f] ?? "" }, set: { let c = cleanFolder($0); m.settings.folderNames[f] = c.isEmpty || c == f ? nil : c }), prompt: Text(verbatim: f)).frame(width: 220).accessibilityLabel(Text(verbatim: f)) } label: { Label { Text(verbatim: f) } icon: { StoneShape().fill(Tint.stone(f)).frame(width: 11, height: 11) } } }; Toggle("Sort photos into smaller folders by what they show", isOn: $m.settings.photoGroups); note("Two folders with the same name become one. A folder that is there already is used as it is.") }
+            Section("Names of the folders I make") { ForEach(FOLDERS, id: \.self) { f in LabeledContent { TextField("", text: Binding(get: { m.settings.folderNames[f] ?? "" }, set: { let c = cleanFolder($0); m.settings.folderNames[f] = c.isEmpty || c == f ? nil : c }), prompt: Text(verbatim: f)).frame(width: 220).accessibilityLabel(Text(verbatim: f)) } label: { Label { Text(verbatim: f) } icon: { LetterView(kind: Post.of(f)).frame(width: 14, height: 10) } } }; Toggle("Sort photos into smaller folders by what they show", isOn: $m.settings.photoGroups); note("Two folders with the same name become one. A folder that is there already is used as it is.") }
             Section { Toggle("Offer to copy photos when I put in a camera card", isOn: $m.settings.camera); Toggle("Copy attachments that I open in Mail into the first folder", isOn: Binding(get: { m.settings.mail }, set: { m.settings.mail = $0; m.watch() })); if m.settings.mail { note("Mail keeps its files in a protected place. For this one, macOS needs Full Disk Access for TidyFiles: System Settings, Privacy & Security, Full Disk Access."); Button("Open That Setting") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!) } } }
         }.formStyle(.grouped)
     }
