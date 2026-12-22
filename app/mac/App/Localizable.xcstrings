@@ -14617,6 +14617,7662 @@
      }
     }
    }
+  },
+  "%@ can be made again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ फिर बन सकता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ se pueden volver a crear"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ lassen sich neu erzeugen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@は作り直せます"
+     }
+    }
+   }
+  },
+  "%@ commits are only on this Mac. They stay in the repository.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ कमिट सिर्फ़ इस Mac पर हैं। वे रिपॉज़िटरी में ही रहते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ commits solo están en este Mac. Se quedan en el repositorio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ Commits sind nur auf diesem Mac. Sie bleiben im Repository."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@件のコミットはこのMacにしかありません。リポジトリに残ります。"
+     }
+    }
+   }
+  },
+  "%@ files are not committed.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ फ़ाइलें कमिट नहीं हुई हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ archivos sin commit."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ Dateien sind nicht committet."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@件のファイルが未コミットです。"
+     }
+    }
+   }
+  },
+  "%@ is running in this project now.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ अभी इस प्रोजेक्ट में चल रहा है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ está funcionando ahora en este proyecto."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ läuft gerade in diesem Projekt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@がこのプロジェクトで動いています。"
+     }
+    }
+   }
+  },
+  "%@ is running now and uses it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ अभी चल रहा है और इसे इस्तेमाल करता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ está funcionando ahora y lo usa."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ läuft gerade und benutzt es."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@が動いていて、これを使っています。"
+     }
+    }
+   }
+  },
+  "%@ more is shared with a package store and stays on the disk.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ और पैकेज स्टोर के साथ साझा है और डिस्क पर ही रहता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Otros %@ se comparten con un almacén de paquetes y siguen en el disco."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weitere %@ teilt es mit einem Paketspeicher; sie bleiben auf der Platte."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ほかに%@はパッケージストアと共有していて、ディスクに残ります。"
+     }
+    }
+   }
+  },
+  "%@ stays": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ वहीं रहता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ se queda"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ bleibt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@は残ります"
+     }
+    }
+   }
+  },
+  "%@ yours": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ आपका"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ tuyos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ von dir"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分の分 %@"
+     }
+    }
+   }
+  },
+  "%@: %@ can be made again, %@ yours": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@: %2$@ फिर बन सकता है, %3$@ आपका"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@: %2$@ se pueden volver a crear, %3$@ tuyos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@: %2$@ lassen sich neu erzeugen, %3$@ von dir"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@：%2$@は作り直せます、自分の分は%3$@"
+     }
+    }
+   }
+  },
+  "%lld commits on no remote": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld कमिट किसी रिमोट पर नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld commits en ningún remoto"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Commits auf keinem Remote"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "リモートにないコミット %lld件"
+     }
+    }
+   }
+  },
+  "%lld files not committed": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld फ़ाइलें कमिट नहीं हुईं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld archivos sin commit"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Dateien nicht committet"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "未コミットのファイル %lld件"
+     }
+    }
+   }
+  },
+  "%lld of them say “Check first”. You ticked them yourself.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनमें से %lld पर “पहले देखें” लिखा है। इन्हें आपने खुद चुना है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld dicen «Mirar antes». Las marcaste tú."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld davon stehen auf „Erst prüfen“. Du hast sie selbst angehakt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "そのうち%lld個は「先に確認」です。ご自分で選んだものです。"
+     }
+    }
+   }
+  },
+  "%lld other branches are not in the main branch yet, so they are not on this list.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld दूसरी ब्रांच अभी मुख्य ब्रांच में नहीं हैं, इसलिए इस सूची में नहीं हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Otras %lld ramas aún no están en la rama principal, por eso no salen en esta lista."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld weitere Branches sind noch nicht im Hauptbranch, darum stehen sie nicht in dieser Liste."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ほかの%lld個のブランチはまだメインに入っていないので、この一覧にはありません。"
+     }
+    }
+   }
+  },
+  "%lld projects have no Git, so I can’t say anything about them.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld प्रोजेक्ट में Git नहीं है, इसलिए उनके बारे में कुछ नहीं कह सकता।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld proyectos no tienen Git, así que no puedo decir nada de ellos."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Projekte haben kein Git, darum kann ich nichts dazu sagen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld個のプロジェクトにはGitがないので、何も言えません。"
+     }
+    }
+   }
+  },
+  "%lld projects you have not touched for 90 days hold %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिन %1$lld प्रोजेक्ट को आपने 90 दिन से नहीं छुआ, उनमें %2$@ है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$lld proyectos que no tocas desde hace 90 días ocupan %2$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$lld Projekte, die du seit 90 Tagen nicht angefasst hast, belegen %2$@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "90日触っていない%1$lld個のプロジェクトが%2$@を使っています"
+     }
+    }
+   }
+  },
+  "%lld read": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld पढ़े"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld leídos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld gelesen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld件を読みました"
+     }
+    }
+   }
+  },
+  "%lld stashes": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld स्टैश"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld stashes"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Stashes"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "スタッシュ %lld件"
+     }
+    }
+   }
+  },
+  "%lld worktrees": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld वर्कट्री"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld worktrees"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Worktrees"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ワークツリー %lld個"
+     }
+    }
+   }
+  },
+  "1 commit is only on this Mac. It stays in the repository.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 कमिट सिर्फ़ इस Mac पर है। वह रिपॉज़िटरी में ही रहता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 commit solo está en este Mac. Se queda en el repositorio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Commit ist nur auf diesem Mac. Er bleibt im Repository."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1件のコミットはこのMacにしかありません。リポジトリに残ります。"
+     }
+    }
+   }
+  },
+  "1 commit on no remote": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 कमिट किसी रिमोट पर नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 commit en ningún remoto"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Commit auf keinem Remote"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "リモートにないコミット 1件"
+     }
+    }
+   }
+  },
+  "1 file is not committed.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 फ़ाइल कमिट नहीं हुई है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 archivo sin commit."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Datei ist nicht committet."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1件のファイルが未コミットです。"
+     }
+    }
+   }
+  },
+  "1 file not committed": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 फ़ाइल कमिट नहीं हुई"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 archivo sin commit"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Datei nicht committet"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "未コミットのファイル 1件"
+     }
+    }
+   }
+  },
+  "1 of them says “Check first”. You ticked it yourself.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इनमें से 1 पर “पहले देखें” लिखा है। इसे आपने खुद चुना है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 dice «Mirar antes». La marcaste tú."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 davon steht auf „Erst prüfen“. Du hast es selbst angehakt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "そのうち1個は「先に確認」です。ご自分で選んだものです。"
+     }
+    }
+   }
+  },
+  "1 other branch is not in the main branch yet, so it is not on this list.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 दूसरी ब्रांच अभी मुख्य ब्रांच में नहीं है, इसलिए इस सूची में नहीं है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Otra rama aún no está en la rama principal, por eso no sale en esta lista."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 weiterer Branch ist noch nicht im Hauptbranch, darum steht er nicht in dieser Liste."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ほかの1個のブランチはまだメインに入っていないので、この一覧にはありません。"
+     }
+    }
+   }
+  },
+  "1 project has no Git, so I can’t say anything about it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 प्रोजेक्ट में Git नहीं है, इसलिए उसके बारे में कुछ नहीं कह सकता।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 proyecto no tiene Git, así que no puedo decir nada de él."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Projekt hat kein Git, darum kann ich nichts dazu sagen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1個のプロジェクトにはGitがないので、何も言えません。"
+     }
+    }
+   }
+  },
+  "1 project you have not touched for 90 days holds %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जिस 1 प्रोजेक्ट को आपने 90 दिन से नहीं छुआ, उसमें %@ है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 proyecto que no tocas desde hace 90 días ocupa %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Projekt, das du seit 90 Tagen nicht angefasst hast, belegt %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "90日触っていない1個のプロジェクトが%@を使っています"
+     }
+    }
+   }
+  },
+  "1 stash": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 स्टैश"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 stash"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Stash"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "スタッシュ 1件"
+     }
+    }
+   }
+  },
+  "1 worktree": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 वर्कट्री"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 worktree"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Worktree"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ワークツリー 1個"
+     }
+    }
+   }
+  },
+  "A %@ is not finished.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ अधूरा है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay un %@ sin terminar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hier ist noch offen: %@."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@が終わっていません。"
+     }
+    }
+   }
+  },
+  "A Terminal window is open in it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें टर्मिनल की विंडो खुली है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay una ventana de Terminal abierta ahí."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Darin ist ein Terminalfenster offen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ターミナルのウインドウがここで開いています。"
+     }
+    }
+   }
+  },
+  "A folder in it has to stay: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसके अंदर का एक फ़ोल्डर रहना चाहिए: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dentro hay una carpeta que debe quedarse: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ein Ordner darin muss bleiben: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "中に残すべきフォルダがあります：%@"
+     }
+    }
+   }
+  },
+  "Add Its Folder": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसका फ़ोल्डर जोड़ें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Añadir su carpeta"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ordner dazu hinzufügen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "そのフォルダを追加"
+     }
+    }
+   }
+  },
+  "Always a way back": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापसी का रास्ता हमेशा"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Siempre hay vuelta atrás"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Immer ein Weg zurück"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "いつでも元に戻せます"
+     }
+    }
+   }
+  },
+  "Another repository is inside it, with work of its own: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसके अंदर एक और रिपॉज़िटरी है, जिसका अपना काम है: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dentro hay otro repositorio con trabajo propio: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Darin liegt ein anderes Repository mit eigener Arbeit: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "中に別のリポジトリがあり、独自の作業が入っています：%@"
+     }
+    }
+   }
+  },
+  "Any time": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कभी भी"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cualquier momento"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Beliebig"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "いつでも"
+     }
+    }
+   }
+  },
+  "Asking Git…": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git से पूछ रहा हूँ…"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Preguntando a Git…"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ich frage Git …"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitに確認中…"
+     }
+    }
+   }
+  },
+  "Branches and commits stay in their repository. Git keeps its record of each worktree, locked, so Undo works.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्रांच और कमिट अपनी रिपॉज़िटरी में रहते हैं। Git हर वर्कट्री का रिकॉर्ड लॉक करके रखता है, ताकि वापस करना काम करे।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las ramas y los commits se quedan en su repositorio. Git guarda bloqueado el registro de cada worktree, así se puede deshacer."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Branches und Commits bleiben in ihrem Repository. Git behält den Eintrag jedes Worktrees gesperrt, damit Widerrufen klappt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ブランチとコミットはリポジトリに残ります。Gitは各ワークツリーの記録をロックして残すので、元に戻せます。"
+     }
+    }
+   }
+  },
+  "Branches whose work is in the main branch already. Put Away hides one and keeps its commits in the repository until you put it back. Nothing changes on a remote.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे ब्रांच जिनका काम पहले से मुख्य ब्रांच में है। “हटाकर रखें” ब्रांच को छिपाता है और उसके कमिट रिपॉज़िटरी में रखता है, जब तक आप उसे वापस न लाएँ। रिमोट पर कुछ नहीं बदलता।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ramas cuyo trabajo ya está en la rama principal. Guardar oculta una y conserva sus commits en el repositorio hasta que la devuelvas. En el remoto no cambia nada."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Branches, deren Arbeit schon im Hauptbranch ist. Weglegen blendet einen aus und behält seine Commits im Repository, bis du ihn zurückholst. Auf dem Remote ändert sich nichts."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "作業がすでにメインに入っているブランチです。「しまう」と隠れますが、戻すまでコミットはリポジトリに残ります。リモートは何も変わりません。"
+     }
+    }
+   }
+  },
+  "Check first": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहले देखें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mirar antes"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Erst prüfen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "先に確認"
+     }
+    }
+   }
+  },
+  "Choose a Folder…": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोल्डर चुनें…"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elegir carpeta…"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ordner wählen …"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "フォルダを選ぶ…"
+     }
+    }
+   }
+  },
+  "Choose the folder that holds your code projects. TidyFiles only looks until you press Move to Trash.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वह फ़ोल्डर चुनें जिसमें आपके कोड प्रोजेक्ट हैं। “ट्रैश में डालें” दबाने तक TidyFiles सिर्फ़ देखता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elige la carpeta donde están tus proyectos de código. TidyFiles solo mira hasta que pulses Mover a la Papelera."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wähl den Ordner mit deinen Code-Projekten. TidyFiles schaut nur, bis du auf „In den Papierkorb“ klickst."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードのプロジェクトが入ったフォルダを選びます。「ゴミ箱に移す」を押すまで、TidyFilesは見るだけです。"
+     }
+    }
+   }
+  },
+  "Clear Ticks": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चुनाव हटाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Quitar marcas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Haken entfernen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "選択を解除"
+     }
+    }
+   }
+  },
+  "Clear space in code projects": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड प्रोजेक्ट में जगह खाली करें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Liberar espacio en proyectos de código"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Platz in Code-Projekten schaffen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードプロジェクトの容量を空ける"
+     }
+    }
+   }
+  },
+  "Cleared from code projects": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड प्रोजेक्ट से हटाया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Limpiado de proyectos de código"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aus Code-Projekten geräumt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードプロジェクトから片づけ"
+     }
+    }
+   }
+  },
+  "Code Projects": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोड प्रोजेक्ट"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proyectos de código"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Code-Projekte"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードプロジェクト"
+     }
+    }
+   }
+  },
+  "Copy the Command": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कमांड कॉपी करें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Copiar el comando"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Befehl kopieren"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コマンドをコピー"
+     }
+    }
+   }
+  },
+  "Copy the command": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कमांड कॉपी करें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Copiar el comando"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Befehl kopieren"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コマンドをコピー"
+     }
+    }
+   }
+  },
+  "Downloads and build data that all your projects share. Each tool fills its cache again when it needs to.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "डाउनलोड और बिल्ड डेटा जो आपके सब प्रोजेक्ट साझा करते हैं। ज़रूरत पड़ने पर हर टूल अपना कैश फिर भर लेता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Descargas y datos de compilación que comparten todos tus proyectos. Cada herramienta rellena su caché cuando la necesita."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Downloads und Build-Daten, die alle Projekte teilen. Jedes Werkzeug füllt seinen Cache wieder, wenn es ihn braucht."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "すべてのプロジェクトが共有するダウンロードとビルドのデータです。必要になれば各ツールがまた用意します。"
+     }
+    }
+   }
+  },
+  "Each folder is checked once more, just before it moves. If something changed, it stays.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हर फ़ोल्डर हिलाने से ठीक पहले एक बार फिर जाँचा जाता है। कुछ बदला हो तो वह वहीं रहता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cada carpeta se comprueba otra vez justo antes de moverse. Si algo cambió, se queda."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Jeder Ordner wird direkt vor dem Bewegen noch einmal geprüft. Hat sich etwas geändert, bleibt er."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "各フォルダは動かす直前にもう一度確認します。変わっていたら、そのまま残します。"
+     }
+    }
+   }
+  },
+  "Edits made by hand inside installed packages are lost with them.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इंस्टॉल किए पैकेज के अंदर हाथ से किए बदलाव उनके साथ चले जाते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los cambios hechos a mano dentro de los paquetes instalados se pierden con ellos."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Von Hand gemachte Änderungen in installierten Paketen gehen mit verloren."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "インストールしたパッケージを手で直した部分は、一緒になくなります。"
+     }
+    }
+   }
+  },
+  "Every branch here has work that is not in the main branch yet, or is one you keep.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यहाँ हर ब्रांच में ऐसा काम है जो मुख्य ब्रांच में नहीं है, या वह रखने वाली ब्रांच है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Todas las ramas tienen trabajo que aún no está en la principal, o son ramas que se conservan."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Jeder Branch hier hat Arbeit, die noch nicht im Hauptbranch ist, oder er bleibt ohnehin."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここのブランチは、まだメインに入っていない作業があるか、残しておくものです。"
+     }
+    }
+   }
+  },
+  "Everything goes to the Trash. Undo puts it back where it was.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब कुछ ट्रैश में जाता है। “वापस करें” उसे पुरानी जगह रख देता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Todo va a la Papelera. Deshacer lo devuelve a su sitio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alles kommt in den Papierkorb. Widerrufen legt es zurück, wo es war."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "すべてゴミ箱に移ります。「元に戻す」で元の場所に戻ります。"
+     }
+    }
+   }
+  },
+  "Everything in your repositories is committed and on a remote.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी रिपॉज़िटरी में सब कुछ कमिट हो चुका है और रिमोट पर है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Todo en tus repositorios tiene commit y está en un remoto."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alles in deinen Repositories ist committet und auf einem Remote."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "リポジトリの中身はすべてコミット済みで、リモートにもあります。"
+     }
+    }
+   }
+  },
+  "Files in it are committed to Git, so it is part of your work.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसकी फ़ाइलें Git में कमिट हैं, इसलिए यह आपके काम का हिस्सा है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sus archivos están en Git, así que es parte de tu trabajo."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dateien darin sind in Git, also gehört es zu deiner Arbeit."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "中のファイルはGitに入っているので、あなたの作業の一部です。"
+     }
+    }
+   }
+  },
+  "Fills again with %@. You lose: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ से फिर भरता है। आप खोते हैं: %2$@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Se rellena con %1$@. Pierdes: %2$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Füllt sich wieder mit %1$@. Du verlierst: %2$@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@でまた用意されます。なくなるもの：%2$@"
+     }
+    }
+   }
+  },
+  "Folders that tools can make again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे फ़ोल्डर जो टूल फिर बना सकते हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Carpetas que las herramientas vuelven a crear"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ordner, die Werkzeuge neu erzeugen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ツールが作り直せるフォルダ"
+     }
+    }
+   }
+  },
+  "Get it back with": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस पाने का तरीका"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recupéralo con"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zurück mit"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "戻す方法"
+     }
+    }
+   }
+  },
+  "Git could not answer everything here": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git यहाँ सब कुछ नहीं बता सका"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git no pudo responder a todo aquí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git konnte hier nicht alles beantworten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここではGitがすべてには答えられませんでした"
+     }
+    }
+   }
+  },
+  "Git could not answer, so I can’t tell what is in it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git जवाब नहीं दे सका, इसलिए नहीं बता सकता कि इसमें क्या है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git no pudo responder, así que no sé qué hay dentro."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git konnte nicht antworten, darum weiß ich nicht, was darin ist."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitが答えられなかったので、中身がわかりません。"
+     }
+    }
+   }
+  },
+  "Git could not tell for %lld more.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld और के बारे में Git नहीं बता सका।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git no supo decirlo de otras %lld."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bei %lld weiteren konnte Git es nicht sagen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ほか%lld個についてはGitにもわかりませんでした。"
+     }
+    }
+   }
+  },
+  "Git does not ignore it. Look inside before you clear it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git इसे अनदेखा नहीं करता। हटाने से पहले अंदर देखें।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git no la ignora. Mira dentro antes de limpiarla."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ignoriert es nicht. Schau hinein, bevor du es räumst."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitの無視リストに入っていません。片づける前に中を見てください。"
+     }
+    }
+   }
+  },
+  "Git history": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git का इतिहास"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Historial de Git"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git-Verlauf"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitの履歴"
+     }
+    }
+   }
+  },
+  "Git history and other files: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git का इतिहास और दूसरी फ़ाइलें: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Historial de Git y otros archivos: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git-Verlauf und andere Dateien: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitの履歴とその他のファイル：%@"
+     }
+    }
+   }
+  },
+  "Git ignores files here that I don’t know: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git यहाँ ऐसी फ़ाइलें अनदेखा करता है जिन्हें मैं नहीं पहचानता: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ignora aquí archivos que no conozco: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ignoriert hier Dateien, die ich nicht kenne: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "私の知らないファイルをGitが無視しています：%@"
+     }
+    }
+   }
+  },
+  "Git was told not to look at some files that are changed here.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git को यहाँ बदली हुई कुछ फ़ाइलें न देखने को कहा गया है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A Git se le dijo que no mirara algunos archivos cambiados aquí."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git soll einige hier geänderte Dateien nicht ansehen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここで変わったファイルの一部を、Gitは見ない設定になっています。"
+     }
+    }
+   }
+  },
+  "Hide the Places": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगहें छिपाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ocultar los sitios"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Orte ausblenden"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "場所を隠す"
+     }
+    }
+   }
+  },
+  "I could not read all of it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मैं इसे पूरा नहीं पढ़ सका।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No pude leerlo todo."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ich konnte nicht alles lesen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "すべては読めませんでした。"
+     }
+    }
+   }
+  },
+  "I found no project in these folders. Add the folder that holds yours.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इन फ़ोल्डर में कोई प्रोजेक्ट नहीं मिला। वह फ़ोल्डर जोड़ें जिसमें आपके प्रोजेक्ट हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No encontré proyectos en estas carpetas. Añade la carpeta donde están los tuyos."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "In diesen Ordnern habe ich kein Projekt gefunden. Füg den Ordner mit deinen Projekten hinzu."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このフォルダにはプロジェクトが見つかりません。プロジェクトのあるフォルダを追加してください。"
+     }
+    }
+   }
+  },
+  "Is it still in the Trash? After this, putting it back gives a broken worktree. This can’t be undone. The branch and its commits stay.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्या यह अब भी ट्रैश में है? इसके बाद वापस रखने पर वर्कट्री टूटी होगी। यह वापस नहीं हो सकता। ब्रांच और उसके कमिट रहते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿Sigue en la Papelera? Después de esto, devolverlo da un worktree roto. No se puede deshacer. La rama y sus commits se quedan."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Liegt er noch im Papierkorb? Danach ergibt Zurücklegen einen kaputten Worktree. Das lässt sich nicht widerrufen. Der Branch und seine Commits bleiben."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "まだゴミ箱にありますか？この後に戻しても、ワークツリーは壊れたままです。この操作は元に戻せません。ブランチとコミットは残ります。"
+     }
+    }
+   }
+  },
+  "It came into the main branch as one commit. Its single commits are only on this branch.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह मुख्य ब्रांच में एक ही कमिट बनकर आई। इसके अलग-अलग कमिट सिर्फ़ इसी ब्रांच पर हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Entró en la rama principal como un solo commit. Sus commits sueltos solo están en esta rama."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er kam als ein einziger Commit in den Hauptbranch. Die einzelnen Commits sind nur auf diesem Branch."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "一つのコミットにまとめてメインに入りました。元の個々のコミットはこのブランチにしかありません。"
+     }
+    }
+   }
+  },
+  "It has its own secret or data file: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें अपनी गुप्त या डेटा फ़ाइल है: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tiene su propio archivo secreto o de datos: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er hat eine eigene Geheim- oder Datendatei: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "秘密情報かデータのファイルがあります：%@"
+     }
+    }
+   }
+  },
+  "It has submodules.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें सबमॉड्यूल हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tiene submódulos."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er hat Submodule."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "サブモジュールがあります。"
+     }
+    }
+   }
+  },
+  "It holds a database or settings: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें डेटाबेस या सेटिंग्स हैं: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contiene una base de datos o ajustes: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es enthält eine Datenbank oder Einstellungen: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "データベースか設定が入っています：%@"
+     }
+    }
+   }
+  },
+  "It holds a file that no tool can make again: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें ऐसी फ़ाइल है जिसे कोई टूल फिर नहीं बना सकता: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contiene un archivo que ninguna herramienta puede volver a crear: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es enthält eine Datei, die kein Werkzeug neu erzeugt: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "どのツールも作り直せないファイルがあります：%@"
+     }
+    }
+   }
+  },
+  "It holds a key that may exist nowhere else: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें ऐसी कुंजी है जो शायद और कहीं नहीं है: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contiene una clave que quizá no exista en otro sitio: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es enthält einen Schlüssel, den es vielleicht nur hier gibt: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここにしかないかもしれない鍵があります：%@"
+     }
+    }
+   }
+  },
+  "It is a link to another place.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह किसी दूसरी जगह का लिंक है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es un enlace a otro sitio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es ist ein Verweis auf einen anderen Ort."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "別の場所へのリンクです。"
+     }
+    }
+   }
+  },
+  "It is locked in Git.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह Git में लॉक है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Está bloqueado en Git."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er ist in Git gesperrt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitでロックされています。"
+     }
+    }
+   }
+  },
+  "It is locked in Git: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह Git में लॉक है: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Está bloqueado en Git: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er ist in Git gesperrt: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitでロックされています：%@"
+     }
+    }
+   }
+  },
+  "It is on no branch, and its last commit is on no branch or tag.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह किसी ब्रांच पर नहीं है, और इसका आख़िरी कमिट किसी ब्रांच या टैग पर नहीं है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No está en ninguna rama, y su último commit no está en ninguna rama ni etiqueta."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er ist auf keinem Branch, und sein letzter Commit ist auf keinem Branch oder Tag."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "どのブランチにもなく、最後のコミットもブランチやタグに入っていません。"
+     }
+    }
+   }
+  },
+  "It is outside your chosen folders: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह आपके चुने फ़ोल्डर से बाहर है: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Está fuera de tus carpetas elegidas: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er liegt außerhalb deiner gewählten Ordner: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "選んだフォルダの外にあります：%@"
+     }
+    }
+   }
+  },
+  "Kept in the repository until you put them back. They take almost no space.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस लाने तक रिपॉज़िटरी में रहती हैं। ये लगभग कोई जगह नहीं लेतीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Se guardan en el repositorio hasta que las devuelvas. Casi no ocupan."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sie bleiben im Repository, bis du sie zurückholst. Sie brauchen fast keinen Platz."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "戻すまでリポジトリに残ります。容量はほとんど使いません。"
+     }
+    }
+   }
+  },
+  "Left-over records": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बचे हुए रिकॉर्ड"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Registros sobrantes"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Übrige Einträge"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "残った記録"
+     }
+    }
+   }
+  },
+  "Look Again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर देखें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mirar otra vez"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Erneut suchen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "もう一度探す"
+     }
+    }
+   }
+  },
+  "Look at this folder in it first: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पहले इसके अंदर का यह फ़ोल्डर देखें: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mira antes esta carpeta de dentro: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sieh dir zuerst diesen Ordner darin an: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "先に中のこのフォルダを確認してください：%@"
+     }
+    }
+   }
+  },
+  "Looking for worktrees…": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कट्री ढूँढ रहा हूँ…"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Buscando worktrees…"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ich suche Worktrees …"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ワークツリーを探しています…"
+     }
+    }
+   }
+  },
+  "Moved %@ to the Trash. Up to %@ comes back when you empty it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ ट्रैश में डाले गए। उसे ख़ाली करने पर %2$@ तक जगह लौटती है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A la Papelera: %1$@. Al vaciarla recuperas hasta %2$@."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "In den Papierkorb gelegt: %1$@. Beim Leeren kommen bis zu %2$@ zurück."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@をゴミ箱に移しました。空にすると最大%2$@戻ります。"
+     }
+    }
+   }
+  },
+  "No code here": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यहाँ कोई कोड नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aquí no hay código"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hier ist kein Code"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここにコードはありません"
+     }
+    }
+   }
+  },
+  "No old branches": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई पुरानी ब्रांच नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay ramas viejas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keine alten Branches"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "古いブランチはありません"
+     }
+    }
+   }
+  },
+  "No project fits this.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इससे मेल खाता कोई प्रोजेक्ट नहीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ningún proyecto coincide."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dazu passt kein Projekt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "当てはまるプロジェクトはありません。"
+     }
+    }
+   }
+  },
+  "No remote: the only copy is on this Mac": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई रिमोट नहीं: इकलौती कॉपी इसी Mac पर है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin remoto: la única copia está en este Mac"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kein Remote: die einzige Kopie ist auf diesem Mac"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "リモートなし：このMacにあるものが唯一のコピーです"
+     }
+    }
+   }
+  },
+  "No shared caches": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई साझा कैश नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay cachés compartidas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keine gemeinsamen Caches"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "共有キャッシュはありません"
+     }
+    }
+   }
+  },
+  "No worktrees": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई वर्कट्री नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay worktrees"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keine Worktrees"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ワークツリーはありません"
+     }
+    }
+   }
+  },
+  "None of the places I know exists on this Mac.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरी जानी हुई कोई जगह इस Mac पर नहीं है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ninguno de los sitios que conozco existe en este Mac."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keiner der Orte, die ich kenne, ist auf diesem Mac."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "私の知っている場所は、このMacにはありません。"
+     }
+    }
+   }
+  },
+  "Not touched for": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कब से नहीं छुआ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin tocar desde"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nicht angefasst seit"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "触っていない期間"
+     }
+    }
+   }
+  },
+  "Not touched for 180 days": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "180 दिन से नहीं छुआ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin tocar en 180 días"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "180 Tage nicht angefasst"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "180日触っていない"
+     }
+    }
+   }
+  },
+  "Not touched for 30 days": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "30 दिन से नहीं छुआ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin tocar en 30 días"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "30 Tage nicht angefasst"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "30日触っていない"
+     }
+    }
+   }
+  },
+  "Not touched for 90 days": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "90 दिन से नहीं छुआ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin tocar en 90 días"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "90 Tage nicht angefasst"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "90日触っていない"
+     }
+    }
+   }
+  },
+  "Nothing is waiting": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुछ बाकी नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay nada pendiente"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts wartet"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "残っている作業はありません"
+     }
+    }
+   }
+  },
+  "Old Branches": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पुरानी ब्रांच"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ramas viejas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alte Branches"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "古いブランチ"
+     }
+    }
+   }
+  },
+  "Oldest first": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सबसे पुराना पहले"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Más antiguos primero"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Älteste zuerst"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "古い順"
+     }
+    }
+   }
+  },
+  "Only the tool itself may clear this. Run: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे सिर्फ़ वही टूल हटा सकता है। चलाएँ: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Solo la propia herramienta puede limpiar esto. Ejecuta: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nur das Werkzeug selbst darf das räumen. Führ aus: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "そのツールだけが片づけられます。実行：%@"
+     }
+    }
+   }
+  },
+  "Only when projects you have not touched for 90 days hold 1 GB or more. It tells you and clears nothing. TidyFiles has to be running.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ तब, जब 90 दिन से न छुए प्रोजेक्ट में 1 GB या ज़्यादा हो। यह बताता है, कुछ हटाता नहीं। TidyFiles चलता होना चाहिए।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Solo cuando los proyectos que no tocas desde hace 90 días ocupan 1 GB o más. Avisa y no limpia nada. TidyFiles tiene que estar abierto."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nur wenn Projekte, die du 90 Tage nicht angefasst hast, 1 GB oder mehr belegen. Es sagt Bescheid und räumt nichts. TidyFiles muss laufen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "90日触っていないプロジェクトが1GB以上あるときだけ知らせます。何も片づけません。TidyFilesが動いている必要があります。"
+     }
+    }
+   }
+  },
+  "Open TidyFiles to look at them. Nothing is cleared by itself.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "उन्हें देखने के लिए TidyFiles खोलें। अपने आप कुछ नहीं हटता।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abre TidyFiles para verlos. Nada se limpia solo."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Öffne TidyFiles, um sie anzusehen. Nichts wird von selbst geräumt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFilesを開いて確認してください。勝手に片づけることはありません。"
+     }
+    }
+   }
+  },
+  "Other files": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरी फ़ाइलें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Otros archivos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Andere Dateien"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "その他のファイル"
+     }
+    }
+   }
+  },
+  "Packages, build output and old worktrees. A tick and one press send them to the Trash, and Undo brings them back.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पैकेज, बिल्ड का नतीजा और पुरानी वर्कट्री। एक निशान और एक क्लिक से ट्रैश में, और “वापस करें” से वापस।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paquetes, resultados de compilación y worktrees viejos. Con una marca y un clic van a la Papelera, y Deshacer los devuelve."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pakete, Build-Ergebnisse und alte Worktrees. Ein Haken und ein Klick legen sie in den Papierkorb, Widerrufen holt sie zurück."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "パッケージ、ビルド結果、古いワークツリー。選んで一度押せばゴミ箱へ、「元に戻す」で戻ります。"
+     }
+    }
+   }
+  },
+  "Part of it is only in the cloud, not on this Mac.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसका एक हिस्सा सिर्फ़ क्लाउड में है, इस Mac पर नहीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Una parte solo está en la nube, no en este Mac."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ein Teil ist nur in der Cloud, nicht auf diesem Mac."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "一部はクラウドにだけあり、このMacにはありません。"
+     }
+    }
+   }
+  },
+  "Projects": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Proyectos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Projekte"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プロジェクト"
+     }
+    }
+   }
+  },
+  "Put %lld Away": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld हटाकर रखें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guardar %lld"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld weglegen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld個をしまう"
+     }
+    }
+   }
+  },
+  "Put %lld branches away. Their commits stay in the repository.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld ब्रांच हटाकर रखी गईं। उनके कमिट रिपॉज़िटरी में हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld ramas guardadas. Sus commits siguen en el repositorio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld Branches weggelegt. Ihre Commits bleiben im Repository."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld個のブランチをしまいました。コミットはリポジトリに残っています。"
+     }
+    }
+   }
+  },
+  "Put 1 branch away. Its commits stay in the repository.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 ब्रांच हटाकर रखी गई। उसके कमिट रिपॉज़िटरी में हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 rama guardada. Sus commits siguen en el repositorio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Branch weggelegt. Seine Commits bleiben im Repository."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1個のブランチをしまいました。コミットはリポジトリに残っています。"
+     }
+    }
+   }
+  },
+  "Put Away": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटाकर रखें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guardar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weglegen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "しまう"
+     }
+    }
+   }
+  },
+  "Put Back": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस लाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Devolver"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zurückholen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "戻す"
+     }
+    }
+   }
+  },
+  "Put It Back": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे वापस रखें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Devolverlo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zurücklegen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "元に戻す"
+     }
+    }
+   }
+  },
+  "Put away": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "हटाकर रखी हुई"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guardadas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weggelegt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "しまったもの"
+     }
+    }
+   }
+  },
+  "Read the Official Page": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आधिकारिक पेज पढ़ें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Leer la página oficial"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Offizielle Seite lesen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "公式ページを読む"
+     }
+    }
+   }
+  },
+  "Ready": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "तैयार"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Listo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bereit"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "片づけ可"
+     }
+    }
+   }
+  },
+  "Remind me once a month": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "महीने में एक बार याद दिलाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recordármelo una vez al mes"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Einmal im Monat erinnern"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "月に一度知らせる"
+     }
+    }
+   }
+  },
+  "Shared Caches": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साझा कैश"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cachés compartidas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gemeinsame Caches"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "共有キャッシュ"
+     }
+    }
+   }
+  },
+  "Show only projects with %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ %@ वाले प्रोजेक्ट दिखाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mostrar solo proyectos con %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nur Projekte mit %@ zeigen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@のプロジェクトだけを表示"
+     }
+    }
+   }
+  },
+  "Show the %lld Places": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld जगहें दिखाएँ"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mostrar los %lld sitios"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die %lld Orte zeigen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lldか所を表示"
+     }
+    }
+   }
+  },
+  "Space by language": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "भाषा के हिसाब से जगह"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Espacio por lenguaje"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Platz nach Sprache"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "言語ごとの容量"
+     }
+    }
+   }
+  },
+  "Stop": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रोकें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stopp"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "止める"
+     }
+    }
+   }
+  },
+  "Stop looking in %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ में देखना बंद करें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dejar de mirar en %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nicht mehr in %@ suchen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@を見るのをやめる"
+     }
+    }
+   }
+  },
+  "The branch stays put away": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ब्रांच हटाकर रखी ही है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La rama sigue guardada"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Der Branch bleibt weggelegt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ブランチはしまったままです"
+     }
+    }
+   }
+  },
+  "The folder is gone from the Trash. This can’t be undone. The branch and its commits stay.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोल्डर ट्रैश में नहीं रहा। यह वापस नहीं हो सकता। ब्रांच और उसके कमिट रहते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La carpeta ya no está en la Papelera. Esto no se puede deshacer. La rama y sus commits se quedan."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Der Ordner ist nicht mehr im Papierkorb. Das lässt sich nicht widerrufen. Der Branch und seine Commits bleiben."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "フォルダはもうゴミ箱にありません。この操作は元に戻せません。ブランチとコミットは残ります。"
+     }
+    }
+   }
+  },
+  "The folders are gone, and Git still remembers them. While it does, their branches can’t be deleted.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोल्डर जा चुके हैं, पर Git उन्हें अब भी याद रखता है। तब तक उनकी ब्रांच मिटाई नहीं जा सकतीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las carpetas ya no están, pero Git aún las recuerda. Mientras tanto, sus ramas no se pueden borrar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Ordner sind weg, aber Git merkt sie sich noch. Solange lassen sich ihre Branches nicht löschen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "フォルダはもうありませんが、Gitはまだ覚えています。その間、そのブランチは削除できません。"
+     }
+    }
+   }
+  },
+  "The record stays": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकॉर्ड वहीं रहता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El registro se queda"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Der Eintrag bleibt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "記録は残ります"
+     }
+    }
+   }
+  },
+  "There is no Git on this Mac that I can ask, so every project that uses Git stays as it is. Xcode’s command line tools bring it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस Mac पर ऐसा Git नहीं है जिससे मैं पूछ सकूँ, इसलिए Git वाला हर प्रोजेक्ट जैसा है वैसा रहता है। Xcode के कमांड लाइन टूल इसे लाते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay un Git al que preguntar en este Mac, así que los proyectos con Git se quedan como están. Viene con las herramientas de línea de comandos de Xcode."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Auf diesem Mac gibt es kein Git, das ich fragen kann, darum bleibt jedes Projekt mit Git, wie es ist. Es kommt mit den Befehlszeilenwerkzeugen von Xcode."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このMacには使えるGitがないので、Gitを使うプロジェクトはそのままにします。Xcodeのコマンドラインツールに入っています。"
+     }
+    }
+   }
+  },
+  "There is no list of exact versions, so you may get other versions back.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सटीक संस्करणों की सूची नहीं है, इसलिए दूसरे संस्करण मिल सकते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay lista de versiones exactas, así que quizá recibas otras versiones."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es gibt keine Liste genauer Versionen, darum bekommst du vielleicht andere."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "正確なバージョンの一覧がないので、別のバージョンになるかもしれません。"
+     }
+    }
+   }
+  },
+  "These are outside your chosen folders": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ये आपके चुने फ़ोल्डर से बाहर हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Están fuera de tus carpetas elegidas"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Diese liegen außerhalb deiner gewählten Ordner"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "選んだフォルダの外にあります"
+     }
+    }
+   }
+  },
+  "This project has no Git, so nothing shows whether your own files are in it.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस प्रोजेक्ट में Git नहीं है, इसलिए पता नहीं चलता कि इसमें आपकी अपनी फ़ाइलें हैं या नहीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este proyecto no tiene Git, así que nada indica si hay archivos tuyos dentro."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dieses Projekt hat kein Git, darum zeigt nichts, ob eigene Dateien darin sind."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このプロジェクトにはGitがないので、自分のファイルが入っているか確かめられません。"
+     }
+    }
+   }
+  },
+  "Tick %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ चुनें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Marcar %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ anhaken"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@を選ぶ"
+     }
+    }
+   }
+  },
+  "Tick All Ready (%@)": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब तैयार चुनें (%@)"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Marcar todo lo listo (%@)"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alles Bereite anhaken (%@)"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "片づけ可をすべて選ぶ（%@）"
+     }
+    }
+   }
+  },
+  "Tick All Ready (%lld)": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सब तैयार चुनें (%lld)"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Marcar todo lo listo (%lld)"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alles Bereite anhaken (%lld)"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "片づけ可をすべて選ぶ（%lld）"
+     }
+    }
+   }
+  },
+  "Tick what is ready in %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ में जो तैयार है उसे चुनें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Marcar lo listo en %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bereites in %@ anhaken"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@の片づけ可を選ぶ"
+     }
+    }
+   }
+  },
+  "Tidied Git’s record of %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ का Git रिकॉर्ड साफ़ किया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Registro de Git de %@ ordenado"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gits Eintrag zu %@ aufgeräumt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@のGitの記録を片づけました"
+     }
+    }
+   }
+  },
+  "Tidy Git’s record of this worktree?": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस वर्कट्री का Git रिकॉर्ड साफ़ करें?"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿Ordenar el registro de Git de este worktree?"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gits Eintrag zu diesem Worktree aufräumen?"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このワークツリーのGitの記録を片づけますか？"
+     }
+    }
+   }
+  },
+  "Tidy Record": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकॉर्ड साफ़ करें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ordenar registro"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Eintrag aufräumen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "記録を片づける"
+     }
+    }
+   }
+  },
+  "Tidy Record…": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिकॉर्ड साफ़ करें…"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ordenar registro…"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Eintrag aufräumen …"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "記録を片づける…"
+     }
+    }
+   }
+  },
+  "TidyFiles did not move this one": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे TidyFiles ने नहीं हिलाया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFiles no movió este"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Diesen hat TidyFiles nicht bewegt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "これはTidyFilesが動かしたものではありません"
+     }
+    }
+   }
+  },
+  "Tools such as Xcode, npm, Cargo and Gradle keep downloads for all projects in your home folder. They often take more space than the projects. I look only at the known places, and only when you press Look.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Xcode, npm, Cargo और Gradle जैसे टूल सब प्रोजेक्ट के डाउनलोड आपके होम फ़ोल्डर में रखते हैं। वे अक्सर प्रोजेक्ट से ज़्यादा जगह लेते हैं। मैं सिर्फ़ जानी हुई जगहें देखता हूँ, और तभी जब आप “देखें” दबाएँ।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Herramientas como Xcode, npm, Cargo y Gradle guardan en tu carpeta de inicio descargas para todos los proyectos. A menudo ocupan más que los proyectos. Solo miro en los sitios conocidos, y solo cuando pulsas Mirar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Werkzeuge wie Xcode, npm, Cargo und Gradle halten Downloads für alle Projekte in deinem Benutzerordner. Oft belegen sie mehr als die Projekte. Ich sehe nur an den bekannten Orten nach, und nur wenn du auf Ansehen klickst."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Xcode、npm、Cargo、Gradleなどのツールは、全プロジェクト用のダウンロードをホームフォルダに置きます。プロジェクトより大きいこともよくあります。決まった場所だけを、ボタンを押したときだけ見ます。"
+     }
+    }
+   }
+  },
+  "Unfinished": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अधूरा काम"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin terminar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unfertig"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "やりかけ"
+     }
+    }
+   }
+  },
+  "Up to %@ comes back when you empty the Trash. Until then, Undo puts everything back.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रैश ख़ाली करने पर %@ तक जगह लौटती है। तब तक “वापस करें” सब कुछ वापस रख देता है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Al vaciar la Papelera recuperas hasta %@. Hasta entonces, Deshacer lo devuelve todo."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Beim Leeren des Papierkorbs kommen bis zu %@ zurück. Bis dahin legt Widerrufen alles zurück."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ゴミ箱を空にすると最大%@戻ります。それまでは「元に戻す」ですべて戻せます。"
+     }
+    }
+   }
+  },
+  "Use it only if the folder is really gone, not on a disk that is unplugged.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे तभी इस्तेमाल करें जब फ़ोल्डर सच में न रहा हो, न कि किसी निकाली हुई डिस्क पर हो।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Úsalo solo si la carpeta ya no existe, no si está en un disco desconectado."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nur wenn der Ordner wirklich weg ist, nicht auf einer abgezogenen Platte."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "フォルダが本当にないときだけ使ってください。外したディスクにある場合は使わないでください。"
+     }
+    }
+   }
+  },
+  "What is not committed, not pushed or only there, before you decide.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जो कमिट नहीं हुआ, पुश नहीं हुआ या सिर्फ़ वहीं है, फ़ैसले से पहले।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lo que no tiene commit, no se ha subido o solo está ahí, antes de que decidas."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Was nicht committet, nicht gepusht oder nur dort ist, bevor du entscheidest."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "未コミット、未プッシュ、そこにしかないものを、決める前に見せます。"
+     }
+    }
+   }
+  },
+  "Where is your code? I look only in the folders you choose.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कोड कहाँ है? मैं सिर्फ़ आपके चुने फ़ोल्डर में देखता हूँ।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿Dónde está tu código? Solo miro en las carpetas que elijas."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wo ist dein Code? Ich sehe nur in den Ordnern nach, die du wählst."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードはどこですか？選んだフォルダだけを見ます。"
+     }
+    }
+   }
+  },
+  "Where is your code? These folders exist on your Mac. I look only in the ones you choose.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कोड कहाँ है? ये फ़ोल्डर आपके Mac पर हैं। मैं सिर्फ़ उन्हीं में देखता हूँ जो आप चुनें।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿Dónde está tu código? Estas carpetas existen en tu Mac. Solo miro en las que elijas."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wo ist dein Code? Diese Ordner gibt es auf deinem Mac. Ich sehe nur in denen nach, die du wählst."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードはどこですか？これらのフォルダがMacにあります。選んだものだけを見ます。"
+     }
+    }
+   }
+  },
+  "Work that is on this Mac and nowhere else. Look here before you clear anything or change your Mac.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वह काम जो सिर्फ़ इस Mac पर है। कुछ हटाने या Mac बदलने से पहले यहाँ देखें।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trabajo que solo está en este Mac. Mira aquí antes de limpiar nada o cambiar de Mac."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Arbeit, die nur auf diesem Mac ist. Sieh hier nach, bevor du räumst oder den Mac wechselst."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このMacにしかない作業です。片づける前やMacを替える前に見てください。"
+     }
+    }
+   }
+  },
+  "Worktrees": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कट्री"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Worktrees"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Worktrees"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ワークツリー"
+     }
+    }
+   }
+  },
+  "Worktrees you forgot": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वर्कट्री जिन्हें आप भूल गए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Worktrees que olvidaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vergessene Worktrees"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "忘れていたワークツリー"
+     }
+    }
+   }
+  },
+  "You can allow them in System Settings, under Notifications.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप इन्हें सिस्टम सेटिंग्स में, “सूचनाएँ” के अंदर, चालू कर सकते हैं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Puedes permitirlas en Ajustes del Sistema, en Notificaciones."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Du kannst sie in den Systemeinstellungen unter Mitteilungen erlauben."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "システム設定の「通知」で許可できます。"
+     }
+    }
+   }
+  },
+  "You lose: %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आप खोते हैं: %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pierdes: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Du verlierst: %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "なくなるもの：%@"
+     }
+    }
+   }
+  },
+  "Your code takes %@. ": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कोड %@ लेता है। "
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tu código ocupa %@. "
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dein Code belegt %@. "
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "コードは%@あります。"
+     }
+    }
+   }
+  },
+  "Your code, ": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कोड, "
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tu código "
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dein Code "
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "あなたのコードと、"
+     }
+    }
+   }
+  },
+  "Your repositories have one working copy each.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी हर रिपॉज़िटरी की एक ही कार्यशील कॉपी है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cada repositorio tiene una sola copia de trabajo."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Jedes deiner Repositories hat nur eine Arbeitskopie."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "どのリポジトリも作業コピーは一つです。"
+     }
+    }
+   }
+  },
+  "also on a remote": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "रिमोट पर भी"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "también en un remoto"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "auch auf einem Remote"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "リモートにもあります"
+     }
+    }
+   }
+  },
+  "and what it left behind": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "और जो उसने पीछे छोड़ा"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "y lo que dejó atrás"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "und was er hinterließ"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "残していったもの"
+     }
+    }
+   }
+  },
+  "can be made again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर बन सकता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "se pueden volver a crear"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "lassen sich neu erzeugen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "は作り直せます"
+     }
+    }
+   }
+  },
+  "everything in it is in the main branch": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसका सब कुछ मुख्य ब्रांच में है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "todo está en la rama principal"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "alles davon ist im Hauptbranch"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "すべてメインに入っています"
+     }
+    }
+   }
+  },
+  "in the Trash": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रैश में"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "en la Papelera"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "im Papierkorb"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ゴミ箱の中"
+     }
+    }
+   }
+  },
+  "last commit %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आख़िरी कमिट %@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "último commit %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "letzter Commit %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "最後のコミット %@"
+     }
+    }
+   }
+  },
+  "macOS does not allow notifications from TidyFiles": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOS TidyFiles की सूचनाओं की अनुमति नहीं देता"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOS no permite notificaciones de TidyFiles"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOS erlaubt keine Mitteilungen von TidyFiles"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOSがTidyFilesの通知を許可していません"
+     }
+    }
+   }
+  },
+  "no branch": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कोई ब्रांच नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sin rama"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "kein Branch"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ブランチなし"
+     }
+    }
+   }
+  },
+  "node_modules, target, .next, .venv and more than 50 others. Each one needs proof, not only the right name.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "node_modules, target, .next, .venv और 50 से ज़्यादा दूसरे। हर एक के लिए सबूत चाहिए, सिर्फ़ सही नाम नहीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "node_modules, target, .next, .venv y más de 50 otras. Cada una necesita una prueba, no solo el nombre correcto."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "node_modules, target, .next, .venv und über 50 weitere. Jeder braucht einen Beweis, nicht nur den richtigen Namen."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "node_modules、target、.next、.venvなど50種類以上。名前だけでなく、証拠があるものだけです。"
+     }
+    }
+   }
+  },
+  "not in the main branch yet": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "अभी मुख्य ब्रांच में नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "aún no está en la rama principal"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "noch nicht im Hauptbranch"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "まだメインに入っていません"
+     }
+    }
+   }
+  },
+  "nothing to rebuild": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फिर बनाने को कुछ नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "nada que volver a crear"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "nichts neu zu erzeugen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "作り直すものはありません"
+     }
+    }
+   }
+  },
+  "off": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बंद"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "no"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "aus"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "オフ"
+     }
+    }
+   }
+  },
+  "on": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "चालू"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "an"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "オン"
+     }
+    }
+   }
+  },
+  "only on this Mac": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "सिर्फ़ इस Mac पर"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "solo en este Mac"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "nur auf diesem Mac"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このMacだけ"
+     }
+    }
+   }
+  },
+  "partly on": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुछ चालू"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "en parte"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "teilweise an"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "一部オン"
+     }
+    }
+   }
+  },
+  "shared": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "साझा"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "compartido"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "geteilt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "共有"
+     }
+    }
+   }
+  },
+  "to the Trash": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ट्रैश में"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "a la Papelera"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "in den Papierkorb"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "をゴミ箱へ"
+     }
+    }
+   }
+  },
+  "up to %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ तक"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "hasta %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "bis zu %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "最大%@"
+     }
+    }
+   }
+  },
+  "worked on %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ काम किया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "último trabajo: %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "bearbeitet %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@に作業"
+     }
+    }
+   }
+  },
+  "worktree of %@": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ की वर्कट्री"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "worktree de %@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Worktree von %@"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@のワークツリー"
+     }
+    }
+   }
+  },
+  "your own files": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी अपनी फ़ाइलें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "tus propios archivos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "deine eigenen Dateien"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のファイル"
+     }
+    }
+   }
+  },
+  "“%@” is a branch again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "“%@” फिर से ब्रांच है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "«%@» vuelve a ser una rama"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "„%@“ ist wieder ein Branch"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "「%@」はまたブランチになりました"
+     }
+    }
+   }
+  },
+  "1 file to place": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "जगह देने को 1 फ़ाइल"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 archivo por colocar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 Datei zum Einsortieren"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "整理するファイル 1件"
+     }
+    }
+   }
+  },
+  "JavaScript and TypeScript": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "JavaScript और TypeScript"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "JavaScript y TypeScript"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "JavaScript und TypeScript"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "JavaScriptとTypeScript"
+     }
+    }
+   }
+  },
+  "Java and Kotlin": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Java और Kotlin"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Java y Kotlin"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Java und Kotlin"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "JavaとKotlin"
+     }
+    }
+   }
+  },
+  "Swift and Objective-C": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Swift और Objective-C"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Swift y Objective-C"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Swift und Objective-C"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SwiftとObjective-C"
+     }
+    }
+   }
+  },
+  "C# and .NET": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C# और .NET"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C# y .NET"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C# und .NET"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C#と.NET"
+     }
+    }
+   }
+  },
+  "C and C++": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C और C++"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C y C++"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "C und C++"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "CとC++"
+     }
+    }
+   }
+  },
+  "Elixir and Erlang": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elixir और Erlang"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elixir y Erlang"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elixir und Erlang"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ElixirとErlang"
+     }
+    }
+   }
+  },
+  "HTML and CSS": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "HTML और CSS"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "HTML y CSS"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "HTML und CSS"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "HTMLとCSS"
+     }
+    }
+   }
+  },
+  "Protobuf and GraphQL": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Protobuf और GraphQL"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Protobuf y GraphQL"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Protobuf und GraphQL"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ProtobufとGraphQL"
+     }
+    }
+   }
+  },
+  "Game engines": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "गेम इंजन"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Motores de juegos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Spiele-Engines"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ゲームエンジン"
+     }
+    }
+   }
+  },
+  "Edits made by hand inside it": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसके अंदर हाथ से किए बदलाव"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los cambios hechos a mano dentro"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Von Hand gemachte Änderungen darin"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "中を手で直した部分"
+     }
+    }
+   }
+  },
+  "Nothing of yours": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなくなりません"
+     }
+    }
+   }
+  },
+  "Nothing of yours; the next build is slower": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं; अगला बिल्ड धीमा होगा"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo; la próxima compilación será más lenta"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir; der nächste Build dauert länger"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。次のビルドが遅くなります"
+     }
+    }
+   }
+  },
+  "Nothing of yours; the next check is slower": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं; अगली जाँच धीमी होगी"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo; la próxima comprobación será más lenta"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir; die nächste Prüfung dauert länger"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。次のチェックが遅くなります"
+     }
+    }
+   }
+  },
+  "Files that you put there by hand; Vite empties it on each build too": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे फ़ाइलें जो आपने हाथ से रखीं; Vite भी हर बिल्ड पर इसे ख़ाली करता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los archivos que pusiste a mano; Vite también la vacía en cada compilación"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dateien, die du von Hand hineingelegt hast; auch Vite leert ihn bei jedem Build"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "手で入れたファイル。Viteもビルドのたびに空にします"
+     }
+    }
+   }
+  },
+  "Files that you put there by hand": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे फ़ाइलें जो आपने हाथ से रखीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los archivos que pusiste a mano"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dateien, die du von Hand hineingelegt hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "手で入れたファイル"
+     }
+    }
+   }
+  },
+  "Nothing of yours. The rest of .vercel stays: it links the project and can hold keys": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। .vercel का बाकी हिस्सा रहता है: वह प्रोजेक्ट को जोड़ता है और उसमें कुंजियाँ हो सकती हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. El resto de .vercel se queda: enlaza el proyecto y puede contener claves"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Der Rest von .vercel bleibt: Er verknüpft das Projekt und kann Schlüssel enthalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。.vercelの残りは、プロジェクトのリンクと鍵があるかもしれないので残します"
+     }
+    }
+   }
+  },
+  "Programs you copied nowhere else. A signing key inside makes it Keep": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे प्रोग्राम जिनकी और कहीं कॉपी नहीं। अंदर साइनिंग कुंजी हो तो यह रखा जाता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Programas que no copiaste a otro sitio. Si hay una clave de firma dentro, se conserva"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Programme, die du nirgends sonst hast. Mit einem Signierschlüssel darin wird es behalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ほかにコピーのないプログラム。署名用の鍵があれば残します"
+     }
+    }
+   }
+  },
+  "Packages you installed by hand and did not write in a list": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे पैकेज जो आपने हाथ से इंस्टॉल किए और किसी सूची में नहीं लिखे"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paquetes que instalaste a mano y no apuntaste en una lista"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pakete, die du von Hand installiert und nirgends notiert hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "手でインストールして一覧に書いていないパッケージ"
+     }
+    }
+   }
+  },
+  "The list of tests that failed last time": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पिछली बार असफल हुए टेस्ट की सूची"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La lista de pruebas que fallaron la última vez"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Liste der zuletzt fehlgeschlagenen Tests"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "前回失敗したテストの一覧"
+     }
+    }
+   }
+  },
+  "Packages you did not publish": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे पैकेज जो आपने प्रकाशित नहीं किए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paquetes que no publicaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pakete, die du nicht veröffentlicht hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "公開していないパッケージ"
+     }
+    }
+   }
+  },
+  "Android: the app files and mapping.txt of a release you published. With an outputs folder it is Check first": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android: आपकी प्रकाशित रिलीज़ की ऐप फ़ाइलें और mapping.txt। outputs फ़ोल्डर हो तो “पहले देखें”"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android: los archivos de la app y mapping.txt de una versión que publicaste. Con una carpeta outputs dice «Mirar antes»"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android: die App-Dateien und mapping.txt einer veröffentlichten Version. Mit einem Ordner outputs steht es auf „Erst prüfen“"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Android：公開した版のアプリファイルとmapping.txt。outputsフォルダがあれば「先に確認」になります"
+     }
+    }
+   }
+  },
+  "Programs you copied nowhere else": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे प्रोग्राम जिनकी और कहीं कॉपी नहीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Programas que no copiaste a otro sitio"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Programme, die du nirgends sonst hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ほかにコピーのないプログラム"
+     }
+    }
+   }
+  },
+  "Edits made by hand inside it. CocoaPods recommends committing this folder; then it is Keep": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसके अंदर हाथ से किए बदलाव। CocoaPods इस फ़ोल्डर को कमिट करने की सलाह देता है; तब यह रखा जाता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los cambios hechos a mano dentro. CocoaPods recomienda incluirla en Git; entonces se conserva"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Von Hand gemachte Änderungen darin. CocoaPods empfiehlt, den Ordner zu committen; dann wird er behalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "中を手で直した部分。CocoaPodsはこのフォルダのコミットを勧めていて、その場合は残します"
+     }
+    }
+   }
+  },
+  "Built versions that can no longer be downloaded": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बनी हुई वे चीज़ें जो अब डाउनलोड नहीं हो सकतीं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Versiones compiladas que ya no se pueden descargar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fertige Versionen, die es nicht mehr zum Download gibt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "もうダウンロードできないビルド済みの版"
+     }
+    }
+   }
+  },
+  "Files that a program saved beside itself, such as a database": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे फ़ाइलें जो प्रोग्राम ने अपने पास सहेजीं, जैसे डेटाबेस"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Archivos que un programa guardó a su lado, como una base de datos"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dateien, die ein Programm neben sich gespeichert hat, etwa eine Datenbank"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "データベースなど、プログラムが横に保存したファイル"
+     }
+    }
+   }
+  },
+  "The app files of a release you published": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपकी प्रकाशित रिलीज़ की ऐप फ़ाइलें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los archivos de la app de una versión que publicaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die App-Dateien einer veröffentlichten Version"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "公開した版のアプリファイル"
+     }
+    }
+   }
+  },
+  "The options you typed for this build; they are only in CMakeCache.txt": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस बिल्ड के लिए आपके लिखे विकल्प; वे सिर्फ़ CMakeCache.txt में हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las opciones que escribiste para esta compilación; solo están en CMakeCache.txt"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Optionen für diesen Build; sie stehen nur in CMakeCache.txt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このビルドのために入力したオプション。CMakeCache.txtにしかありません"
+     }
+    }
+   }
+  },
+  "Nothing of yours. A large project takes long to import again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। बड़े प्रोजेक्ट को फिर इंपोर्ट होने में समय लगता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Un proyecto grande tarda en importarse de nuevo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Ein großes Projekt braucht lange zum erneuten Importieren"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。大きなプロジェクトは読み込み直しに時間がかかります"
+     }
+    }
+   }
+  },
+  "Passwords and keys for exporting, in export_credentials.cfg. With that file inside it is Keep": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "एक्सपोर्ट के पासवर्ड और कुंजियाँ, export_credentials.cfg में। वह फ़ाइल हो तो यह रखा जाता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Contraseñas y claves para exportar, en export_credentials.cfg. Con ese archivo dentro, se conserva"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Passwörter und Schlüssel zum Exportieren in export_credentials.cfg. Mit dieser Datei darin wird es behalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "export_credentials.cfgにある書き出し用のパスワードと鍵。このファイルがあれば残します"
+     }
+    }
+   }
+  },
+  "Nothing, if the state is in a backend. A state file inside makes it Keep": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "कुछ नहीं, अगर स्टेट किसी बैकएंड में है। अंदर स्टेट फ़ाइल हो तो यह रखा जाता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada, si el estado está en un backend. Si hay un archivo de estado dentro, se conserva"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts, wenn der State in einem Backend liegt. Mit einer State-Datei darin wird es behalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ステートがバックエンドにあれば何もなし。中にステートファイルがあれば残します"
+     }
+    }
+   }
+  },
+  "Packages you installed and did not write in renv.lock": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे पैकेज जो आपने इंस्टॉल किए और renv.lock में नहीं लिखे"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paquetes que instalaste y no apuntaste en renv.lock"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pakete, die du installiert und nicht in renv.lock notiert hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "インストールしてrenv.lockに書いていないパッケージ"
+     }
+    }
+   }
+  },
+  "Failing examples that fuzz tests found": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ज़ टेस्ट को मिले असफल उदाहरण"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ejemplos fallidos que encontraron las pruebas fuzz"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fehlerbeispiele, die Fuzz-Tests gefunden haben"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ファズテストが見つけた失敗例"
+     }
+    }
+   }
+  },
+  "Your program may have saved files beside itself here": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपके प्रोग्राम ने यहाँ अपने पास फ़ाइलें सहेजी हो सकती हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tu programa puede haber guardado archivos aquí a su lado"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dein Programm hat hier vielleicht Dateien neben sich gespeichert"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プログラムがここにファイルを保存しているかもしれません"
+     }
+    }
+   }
+  },
+  "It can hold the app files of a release you published": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें आपकी प्रकाशित रिलीज़ की ऐप फ़ाइलें हो सकती हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Puede contener los archivos de la app de una versión que publicaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es kann die App-Dateien einer veröffentlichten Version enthalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "公開した版のアプリファイルがあるかもしれません"
+     }
+    }
+   }
+  },
+  "It can hold the app files and mapping.txt of a release you published": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें आपकी प्रकाशित रिलीज़ की ऐप फ़ाइलें और mapping.txt हो सकती हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Puede contener los archivos de la app y mapping.txt de una versión que publicaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es kann die App-Dateien und mapping.txt einer veröffentlichten Version enthalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "公開した版のアプリファイルとmapping.txtがあるかもしれません"
+     }
+    }
+   }
+  },
+  "Options you typed for this build are kept only here": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस बिल्ड के लिए आपके लिखे विकल्प सिर्फ़ यहीं हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Las opciones que escribiste para esta compilación solo están aquí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Optionen für diesen Build stehen nur hier"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このビルドのために入力したオプションはここにしかありません"
+     }
+    }
+   }
+  },
+  "Unity imports everything again, which can take long": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unity सब कुछ फिर इंपोर्ट करता है, जिसमें समय लग सकता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unity lo importa todo de nuevo, y puede tardar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unity importiert alles neu, das kann dauern"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unityがすべて読み込み直すので、時間がかかることがあります"
+     }
+    }
+   }
+  },
+  "It can hold failing examples that your fuzz tests found": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें आपके फ़ज़ टेस्ट को मिले असफल उदाहरण हो सकते हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Puede contener ejemplos fallidos que encontraron tus pruebas fuzz"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es kann Fehlerbeispiele deiner Fuzz-Tests enthalten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ファズテストが見つけた失敗例があるかもしれません"
+     }
+    }
+   }
+  },
+  "Your own build script makes this folder, so I can’t confirm what is in it": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह फ़ोल्डर आपकी अपनी बिल्ड स्क्रिप्ट बनाती है, इसलिए मैं पक्का नहीं कह सकता कि इसमें क्या है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La crea tu propio script de compilación, así que no puedo confirmar qué contiene"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dein eigenes Build-Skript erzeugt diesen Ordner, darum kann ich den Inhalt nicht bestätigen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のビルドスクリプトが作るフォルダなので、中身を確認できません"
+     }
+    }
+   }
+  },
+  "Open the project in Unity": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट को Unity में खोलें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abre el proyecto en Unity"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Projekt in Unity öffnen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unityでプロジェクトを開く"
+     }
+    }
+   }
+  },
+  "Open the project in Unreal Editor": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट को Unreal Editor में खोलें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abre el proyecto en Unreal Editor"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Projekt im Unreal Editor öffnen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unreal Editorでプロジェクトを開く"
+     }
+    }
+   }
+  },
+  "Open the project in Godot": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट को Godot में खोलें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abre el proyecto en Godot"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Projekt in Godot öffnen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Godotでプロジェクトを開く"
+     }
+    }
+   }
+  },
+  "Build the project in Xcode": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "प्रोजेक्ट को Xcode में बिल्ड करें"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compila el proyecto en Xcode"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Projekt in Xcode bauen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Xcodeでプロジェクトをビルド"
+     }
+    }
+   }
+  },
+  "Nothing of yours. Each project builds from the start once": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। हर प्रोजेक्ट एक बार शुरू से बनता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Cada proyecto se compila una vez desde cero"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Jedes Projekt baut einmal von vorn"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。各プロジェクトが一度だけ最初からビルドします"
+     }
+    }
+   }
+  },
+  "Nothing of yours. A project that links to it needs bun install again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। इससे जुड़े प्रोजेक्ट में फिर bun install चाहिए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Un proyecto enlazado a ella necesita otra vez bun install"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Ein damit verknüpftes Projekt braucht wieder bun install"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。リンクしているプロジェクトではbun installがまた必要です"
+     }
+    }
+   }
+  },
+  "Nothing of yours. Your sign-in in credentials.toml stays": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। credentials.toml में आपका साइन-इन रहता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Tu acceso en credentials.toml se queda"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Deine Anmeldung in credentials.toml bleibt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。credentials.tomlのサインイン情報は残ります"
+     }
+    }
+   }
+  },
+  "Nothing of yours. The environments beside them stay": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। पास के एनवायरनमेंट रहते हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Los entornos de al lado se quedan"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Die Umgebungen daneben bleiben"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。隣の環境は残ります"
+     }
+    }
+   }
+  },
+  "Models can be many gigabytes, and some need your access again. Your sign-in stays": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मॉडल कई गीगाबाइट के हो सकते हैं, और कुछ के लिए फिर अनुमति चाहिए। आपका साइन-इन रहता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los modelos pueden ocupar muchos gigabytes, y algunos piden permiso otra vez. Tu acceso se queda"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modelle können viele Gigabyte groß sein, und manche brauchen erneut eine Freigabe. Deine Anmeldung bleibt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "モデルは何GBもあることがあり、再び許可が必要なものもあります。サインイン情報は残ります"
+     }
+    }
+   }
+  },
+  "Nothing of yours. gradle.properties stays": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। gradle.properties रहता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. gradle.properties se queda"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. gradle.properties bleibt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。gradle.propertiesは残ります"
+     }
+    }
+   }
+  },
+  "Packages that you built and installed only here": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वे पैकेज जो आपने सिर्फ़ यहाँ बनाए और इंस्टॉल किए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paquetes que compilaste e instalaste solo aquí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pakete, die du nur hier gebaut und installiert hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここだけでビルドしてインストールしたパッケージ"
+     }
+    }
+   }
+  },
+  "Nothing of yours. Tools that you activated may need activating again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। आपके चालू किए टूल फिर चालू करने पड़ सकते हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Quizá tengas que activar otra vez las herramientas que activaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Aktivierte Werkzeuge musst du vielleicht neu aktivieren"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。有効にしたツールは、もう一度有効にする必要があるかもしれません"
+     }
+    }
+   }
+  },
+  "Nothing of yours. Installed programs stay": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "आपका कुछ नहीं। इंस्टॉल किए प्रोग्राम रहते हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada tuyo. Los programas instalados se quedan"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nichts von dir. Installierte Programme bleiben"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "自分のものは何もなし。インストール済みのプログラムは残ります"
+     }
+    }
+   }
+  },
+  "Apple has no manual page on this folder, only answers on its forum. Each project builds from the start once": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस फ़ोल्डर पर Apple का कोई मैनुअल पेज नहीं, सिर्फ़ फ़ोरम के जवाब हैं। हर प्रोजेक्ट एक बार शुरू से बनता है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Apple no tiene una página de manual sobre esta carpeta, solo respuestas en su foro. Cada proyecto se compila una vez desde cero"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Apple hat zu diesem Ordner keine Handbuchseite, nur Antworten im Forum. Jedes Projekt baut einmal von vorn"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Appleの説明書はなく、フォーラムの回答だけです。各プロジェクトが一度だけ最初からビルドします"
+     }
+    }
+   }
+  },
+  "A project that links to this store needs bun install again before it runs": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस स्टोर से जुड़े प्रोजेक्ट को चलने से पहले फिर bun install चाहिए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Un proyecto enlazado a este almacén necesita otra vez bun install antes de funcionar"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ein mit diesem Speicher verknüpftes Projekt braucht vor dem Start wieder bun install"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "このストアにリンクしたプロジェクトは、動かす前にbun installがまた必要です"
+     }
+    }
+   }
+  },
+  "Large models take long to download again, and some need permission": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "बड़े मॉडल फिर डाउनलोड होने में समय लेते हैं, और कुछ के लिए अनुमति चाहिए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Los modelos grandes tardan en descargarse de nuevo, y algunos piden permiso"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Große Modelle laden lange neu, und manche brauchen eine Freigabe"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "大きなモデルは再ダウンロードに時間がかかり、許可が必要なものもあります"
+     }
+    }
+   }
+  },
+  "It can hold packages that you built here and published nowhere": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसमें वे पैकेज हो सकते हैं जो आपने यहाँ बनाए और कहीं प्रकाशित नहीं किए"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Puede contener paquetes que compilaste aquí y no publicaste"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es kann Pakete enthalten, die du hier gebaut und nirgends veröffentlicht hast"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ここでビルドし、どこにも公開していないパッケージがあるかもしれません"
+     }
+    }
+   }
+  },
+  "Tools that you activated with dart pub global may need activating again": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dart pub global से चालू किए टूल फिर चालू करने पड़ सकते हैं"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Quizá tengas que activar otra vez las herramientas de dart pub global"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mit dart pub global aktivierte Werkzeuge musst du vielleicht neu aktivieren"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dart pub globalで有効にしたツールは、もう一度有効にする必要があるかもしれません"
+     }
+    }
+   }
+  },
+  "Xcode build data": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Xcode का बिल्ड डेटा"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Datos de compilación de Xcode"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Xcode-Build-Daten"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Xcodeのビルドデータ"
+     }
+    }
+   }
+  },
+  "Playwright browsers": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Playwright के ब्राउज़र"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Navegadores de Playwright"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Playwright-Browser"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Playwrightのブラウザ"
+     }
+    }
+   }
+  },
+  "Cargo downloads": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cargo के डाउनलोड"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Descargas de Cargo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cargo-Downloads"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cargoのダウンロード"
+     }
+    }
+   }
+  },
+  "Go modules": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Go मॉड्यूल"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Módulos de Go"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Go-Module"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Goモジュール"
+     }
+    }
+   }
+  },
+  "Go build cache": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Go का बिल्ड कैश"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Caché de compilación de Go"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Go-Build-Cache"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Goのビルドキャッシュ"
+     }
+    }
+   }
+  },
+  "Poetry downloads": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Poetry के डाउनलोड"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Descargas de Poetry"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Poetry-Downloads"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Poetryのダウンロード"
+     }
+    }
+   }
+  },
+  "Hugging Face models": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hugging Face मॉडल"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modelos de Hugging Face"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hugging-Face-Modelle"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hugging Faceのモデル"
+     }
+    }
+   }
+  },
+  "Dart and Flutter packages": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dart और Flutter पैकेज"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paquetes de Dart y Flutter"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dart- und Flutter-Pakete"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "DartとFlutterのパッケージ"
+     }
+    }
+   }
+  },
+  "Homebrew downloads": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Homebrew के डाउनलोड"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Descargas de Homebrew"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Homebrew-Downloads"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Homebrewのダウンロード"
+     }
+    }
+   }
+  },
+  "Git has no such record any more": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git के पास अब ऐसा रिकॉर्ड नहीं है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ya no tiene ese registro"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git hat diesen Eintrag nicht mehr"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitにその記録はもうありません"
+     }
+    }
+   }
+  },
+  "TidyFiles did not move this worktree, so I left the record": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह वर्कट्री TidyFiles ने नहीं हिलाई, इसलिए रिकॉर्ड छोड़ दिया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFiles no movió este worktree, así que dejé el registro"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFiles hat diesen Worktree nicht bewegt, darum blieb der Eintrag"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "TidyFilesが動かしたワークツリーではないので、記録は残しました"
+     }
+    }
+   }
+  },
+  "Its last commit is on no branch, so I left the record": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसका आख़िरी कमिट किसी ब्रांच पर नहीं है, इसलिए रिकॉर्ड छोड़ दिया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Su último commit no está en ninguna rama, así que dejé el registro"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sein letzter Commit ist auf keinem Branch, darum blieb der Eintrag"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "最後のコミットがどのブランチにもないので、記録は残しました"
+     }
+    }
+   }
+  },
+  "Git could not take the lock off": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git लॉक नहीं हटा सका"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git no pudo quitar el bloqueo"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git konnte die Sperre nicht lösen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitがロックを外せませんでした"
+     }
+    }
+   }
+  },
+  "Git refused to remove the record": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ने रिकॉर्ड हटाने से मना किया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git se negó a quitar el registro"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git wollte den Eintrag nicht entfernen"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitが記録の削除を断りました"
+     }
+    }
+   }
+  },
+  "Choose the folder that holds your projects, not your whole home folder.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वह फ़ोल्डर चुनें जिसमें आपके प्रोजेक्ट हैं, पूरा होम फ़ोल्डर नहीं।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elige la carpeta donde están tus proyectos, no toda tu carpeta de inicio."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wähl den Ordner mit deinen Projekten, nicht deinen ganzen Benutzerordner."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ホームフォルダ全体ではなく、プロジェクトの入ったフォルダを選んでください。"
+     }
+    }
+   }
+  },
+  "Choose the folder that holds your projects. Library belongs to macOS and your apps.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वह फ़ोल्डर चुनें जिसमें आपके प्रोजेक्ट हैं। Library macOS और आपके ऐप की है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elige la carpeta donde están tus proyectos. Library es de macOS y de tus apps."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wähl den Ordner mit deinen Projekten. Library gehört macOS und deinen Apps."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プロジェクトの入ったフォルダを選んでください。ライブラリはmacOSとアプリのものです。"
+     }
+    }
+   }
+  },
+  "It changed after the preview, so I left it": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "झलक के बाद यह बदल गया, इसलिए इसे छोड़ दिया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cambió después de la vista previa, así que lo dejé"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es hat sich nach der Vorschau geändert, darum blieb es"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プレビューの後に変わったので、そのままにしました"
+     }
+    }
+   }
+  },
+  "The folder is no longer there": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "फ़ोल्डर अब वहाँ नहीं है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La carpeta ya no está ahí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Der Ordner ist nicht mehr da"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "フォルダはもうありません"
+     }
+    }
+   }
+  },
+  "It changed after I looked, so I left it": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "मेरे देखने के बाद यह बदल गया, इसलिए इसे छोड़ दिया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cambió después de mirarlo, así que lo dejé"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es hat sich nach dem Ansehen geändert, darum blieb es"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "確認した後に変わったので、そのままにしました"
+     }
+    }
+   }
+  },
+  "Git could not answer, so I left it": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git जवाब नहीं दे सका, इसलिए इसे छोड़ दिया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git no pudo responder, así que lo dejé"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git konnte nicht antworten, darum blieb es"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitが答えられなかったので、そのままにしました"
+     }
+    }
+   }
+  },
+  "Git refused, so the branch is still there": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ने मना किया, इसलिए ब्रांच वहीं है"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git se negó, así que la rama sigue ahí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git hat abgelehnt, der Branch ist noch da"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitが断ったので、ブランチはそのままです"
+     }
+    }
+   }
+  },
+  "It was not put away": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसे हटाकर नहीं रखा गया था"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No estaba guardada"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er war nicht weggelegt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "しまったものではありません"
+     }
+    }
+   }
+  },
+  "There is a new branch with this name. Rename that one first.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इस नाम की एक नई ब्रांच है। पहले उसका नाम बदलें।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hay una rama nueva con este nombre. Cámbiale el nombre antes."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es gibt einen neuen Branch mit diesem Namen. Benenn den zuerst um."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "同じ名前の新しいブランチがあります。先にそちらの名前を変えてください。"
+     }
+    }
+   }
+  },
+  "Git refused, so nothing changed": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git ने मना किया, इसलिए कुछ नहीं बदला"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git se negó, así que no cambió nada"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Git hat abgelehnt, nichts hat sich geändert"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gitが断ったので、何も変わっていません"
+     }
+    }
+   }
+  },
+  "Moved to another disk": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "दूसरी डिस्क पर गया"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Movido a otro disco"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Auf eine andere Platte bewegt"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "別のディスクに移りました"
+     }
+    }
+   }
+  },
+  "The undo record could not be saved, so nothing was moved.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "वापस करने का रिकॉर्ड सहेजा नहीं जा सका, इसलिए कुछ नहीं हिलाया।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No se pudo guardar el registro para deshacer, así que no se movió nada."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Das Protokoll zum Widerrufen ließ sich nicht sichern, darum wurde nichts bewegt."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "元に戻すための記録を保存できなかったので、何も動かしていません。"
+     }
+    }
+   }
+  },
+  "It was rebuilt since. The old one is still in the Trash.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह तब से फिर बन गया है। पुराना अब भी ट्रैश में है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ya se volvió a crear. La antigua sigue en la Papelera."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Er wurde inzwischen neu erzeugt. Der alte liegt noch im Papierkorb."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "その後に作り直されました。古いものはまだゴミ箱にあります。"
+     }
+    }
+   }
+  },
+  "Its project folder is not there any more. Put that back first.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "इसका प्रोजेक्ट फ़ोल्डर अब वहाँ नहीं है। पहले उसे वापस रखें।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La carpeta de su proyecto ya no está. Devuélvela primero."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sein Projektordner ist nicht mehr da. Leg den zuerst zurück."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "プロジェクトのフォルダがありません。先にそちらを戻してください。"
+     }
+    }
+   }
+  },
+  "It is not in the Trash any more.": {
+   "extractionState": "manual",
+   "localizations": {
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "यह अब ट्रैश में नहीं है।"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ya no está en la Papelera."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Es ist nicht mehr im Papierkorb."
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "もうゴミ箱にありません。"
+     }
+    }
+   }
   }
  }
 }

@@ -527,10 +527,10 @@ Phases A to C leave the app as it is today, so each one builds and passes its te
 *   **Type / Scope**: Walk-through, translations, documentation
 *   **Proposed Changes**: the walk-through makes sample projects in its own support folder, opens the page, ticks, moves, undoes and compares; pictures in light and dark. Every new text in Hindi, Spanish, German and Japanese. A section in the README.
 
-#### 14. `.github/workflows/mac-app.yml` (Modify)
+#### 14. `.github/workflows/mac-app.yml` (No change)
 
 *   **Type / Scope**: Build
-*   **Proposed Changes**: `developer-cleanup` under `branches`, for as long as the branch exists.
+*   **Proposed Changes**: none. The workflow still runs only for `main`; the branch is built separately before it is merged.
 
 ### Phase D: Caches, unfinished work, branches and the reminder
 

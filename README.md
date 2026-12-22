@@ -8,6 +8,25 @@ TidyFiles helps you sort a crowded folder on your Mac. Choose a folder, review t
 - Find a file by describing it, even if you forget its name.
 - Group related files and review possible duplicates before cleaning up.
 - Set rules for incoming files and undo moves from History.
+- Clear the folders that build tools can make again from your code projects.
+
+## Code projects
+
+Open **Code Projects** and add the folder that holds your code. TidyFiles looks only there. It shows:
+
+- **Projects:** folders such as `node_modules`, `target`, `.next`, `.venv` and `build`, for 21 groups of languages, and the space that each language uses.
+- **Worktrees:** the work in each one that is not committed or not on a remote.
+- **Unfinished:** changes, commits and stashes that are only on this Mac.
+- **Old Branches:** branches whose work is already in the main branch. **Put Away** hides one and keeps its commits until you put it back.
+- **Shared Caches:** downloads of tools such as Xcode, npm, Cargo and Gradle. TidyFiles looks at them only when you ask.
+
+A name alone proves nothing, so each folder gets a label:
+
+- **Ready:** the project shows which tool made the folder, Git ignores it, and it holds no key, no database and no file of your own.
+- **Check first:** something in it may matter to you. TidyFiles says what.
+- **Keep:** Git tracks files in it, or it holds a key, a database or a repository. You cannot select it.
+
+You select, look at a preview, and then folders move to the Trash. Nothing is deleted, and **Undo** puts them back while they are in the Trash. The space comes back when you empty it. [The design](docs/designs/developer-cleanup.md) and [the list of folders with their official sources](docs/designs/developer-cleanup-folders.md) explain each rule.
 
 ## Build from source
 

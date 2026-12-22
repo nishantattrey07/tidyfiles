@@ -149,19 +149,19 @@ import UserNotifications
     func run(of r: DevRecord) -> (Run, Op)? { for x in m.runs { if let o = x.done.first(where: { $0.folder && $0.from == r.path }) { return (x, o) } }; return nil }
     func dropRecord(_ r: DevRecord) async {
         guard let git else { return }; let why = await Task.detached { git.dropRecord(r.repo, r.path) }.value
-        m.toast = Toast(text: why == nil ? String(localized: "Tidied Git’s record of \(baseOf(r.path))") : String(localized: "The record stays"), detail: why, bad: why != nil); read()
+        m.toast = Toast(text: why == nil ? String(localized: "Tidied Git’s record of \(baseOf(r.path))") : String(localized: "The record stays"), detail: told(why), bad: why != nil); read()
     }
 
     // MARK: Branches
 
     func putAway() async {
         guard let git else { return }; let l = branches.filter { pickedBranches.contains($0.id) }; guard !l.isEmpty else { return }
-        let bad = await Task.detached(priority: .userInitiated) { l.compactMap { b in git.putAway(b).map { "\(b.name): \($0)" } } }.value
-        m.toast = Toast(text: l.count - bad.count == 1 ? String(localized: "Put 1 branch away. Its commits stay in the repository.") : String(localized: "Put \(l.count - bad.count) branches away. Their commits stay in the repository."), detail: bad.first, bad: bad.count == l.count); pickedBranches = []; await readMore()
+        let bad = await Task.detached(priority: .userInitiated) { l.compactMap { b in git.putAway(b).map { (b.name, $0) } } }.value
+        m.toast = Toast(text: l.count == bad.count ? String(localized: "Nothing was moved") : l.count - bad.count == 1 ? String(localized: "Put 1 branch away. Its commits stay in the repository.") : String(localized: "Put \(l.count - bad.count) branches away. Their commits stay in the repository."), detail: bad.first.map { "\($0.0): \(told($0.1) ?? "")" }, bad: bad.count == l.count); pickedBranches = []; await readMore()
     }
     func putBack(_ b: DevBranch) async {
         guard let git else { return }; let why = await Task.detached { git.putBack(b) }.value
-        m.toast = Toast(text: why == nil ? String(localized: "“\(b.name)” is a branch again") : String(localized: "The branch stays put away"), detail: why, bad: why != nil); await readMore()
+        m.toast = Toast(text: why == nil ? String(localized: "“\(b.name)” is a branch again") : String(localized: "The branch stays put away"), detail: told(why), bad: why != nil); await readMore()
     }
 
     // MARK: The monthly reminder

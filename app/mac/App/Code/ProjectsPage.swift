@@ -4,6 +4,8 @@ import TidyEngine
 // Code Projects: what your code takes on the disk, what can be made again, and the worktrees.
 
 /// Every sentence that explains a label.
+/// An engine message in the language of the window.
+func told(_ s: String?) -> String? { s.map { Bundle.main.localizedString(forKey: $0, value: $0, table: nil) } }
 func words(_ r: DevReason) -> String {
     let d = r.detail
     switch r.code {
@@ -47,7 +49,7 @@ extension Tint {
         switch l {
         case "JavaScript and TypeScript": Color(0xB98A12, 0xF0C24E); case "Rust": Color(0xA5492B, 0xE58A66); case "Python": Color(0x2C5E9E, 0x79A9E8); case "Go": Color(0x1D7F92, 0x5CC3D6); case "Swift and Objective-C": Color(0xC2562A, 0xF0936A)
         case "Java and Kotlin": Color(0x7A4A9E, 0xB48BDE); case "C and C++": Color(0x4A6170, 0x93ADBC); case "C# and .NET": Color(0x5A3E99, 0xA68CE6); case "PHP": Color(0x5B63A0, 0x9AA2E0); case "Ruby": Color(0x9B2335, 0xE3798A); case "Dart": Color(0x166A8F, 0x62B6DE)
-        case "HTML and CSS": Color(0xB5402A, 0xEB8467); case "Shell": Color(0x4F7A35, 0x97C878); case "Game engines": Color(0x3C4450, 0x9AA5B4)
+        case "HTML and CSS": Color(0xB04C78, 0xE08DB2); case "Shell": Color(0x4F7A35, 0x97C878); case "Game engines": Color(0x3C4450, 0x9AA5B4)
         default: stone(l)
         }
     }
@@ -57,6 +59,7 @@ struct ProjectsPage: View {
     @Environment(AppModel.self) var m; @State private var at: String?; @FocusState private var on: Bool
     var body: some View {
         @Bindable var p = m.projects
+        ScrollViewReader { reader in
         Scroll {
             HStack(alignment: .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 7) {
@@ -69,16 +72,18 @@ struct ProjectsPage: View {
             if p.roots.isEmpty { ProjectsIntro() } else {
                 RootPills()
                 if p.git == nil { Label("There is no Git on this Mac that I can ask, so every project that uses Git stays as it is. Xcode’s command line tools bring it.", systemImage: "info.circle").type(12.5).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) }
-                if !p.list.isEmpty { LanguageCard(); tabs(p); content(p) } else if !p.reading { Empty(title: "No code here", text: "I found no project in these folders. Add the folder that holds yours.") }
+                if !p.list.isEmpty { tabs(p).id("tabs"); content(p) } else if !p.reading { Empty(title: "No code here", text: "I found no project in these folders. Add the folder that holds yours.") }
                 ReminderLine()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if p.pickedCount > 0 { PickBar().transition(.move(edge: .bottom).combined(with: .opacity)) } }
         .animation(.snappy(duration: 0.22), value: p.pickedCount > 0)
         .focusable().focused($on).focusEffectDisabled().onAppear { p.readIfOld(); Task { try? await Task.sleep(for: .milliseconds(400)); on = true } }
+        .onChange(of: at) { if let at { withAnimation(.snappy(duration: 0.2)) { reader.scrollTo(at) } } }.onReceive(NotificationCenter.default.publisher(for: .init("TidyScroll"))) { n in reader.scrollTo(n.object as? String ?? "list", anchor: .top) }
         .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }.onKeyPress(.space) { toggle() }.onKeyPress(.return) { openIt() }
+        }
     }
-    @ViewBuilder private func content(_ p: ProjectsModel) -> some View { switch p.tab { case .projects: ProjectList(at: at); case .trees: TreeList(at: at); case .work: WorkList(); case .branches: BranchList(); case .caches: CacheList() } }
+    @ViewBuilder private func content(_ p: ProjectsModel) -> some View { switch p.tab { case .projects: LanguageCard(); ProjectList(at: at).id("list"); case .trees: TreeList(at: at); case .work: WorkList(); case .branches: BranchList(); case .caches: CacheList() } }
     private func tabs(_ p: ProjectsModel) -> some View {
         HStack(spacing: 6) {
             ForEach(ProjectsModel.Tab.allCases) { t in Button { p.tab = t; at = nil } label: { HStack(spacing: 7) { Text(name(t)).type(13, p.tab == t ? .semibold : .regular); if count(p, t) > 0 { Text(verbatim: count(p, t).formatted()).type(11, .semibold).monospacedDigit().foregroundStyle(p.tab == t ? Tint.green : Tint.faint) } }.foregroundStyle(p.tab == t ? Tint.ink : Tint.soft).padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(p.tab == t ? Tint.card : .clear).shadow(color: .black.opacity(p.tab == t ? 0.07 : 0), radius: 3, y: 1)).contentShape(Capsule()) }.buttonStyle(.plain).accessibilityAddTraits(p.tab == t ? .isSelected : []) }
@@ -138,7 +143,7 @@ private struct RootPills: View {
 private struct LanguageCard: View {
     @Environment(AppModel.self) var m; @State private var all = false
     var body: some View {
-        let p = m.projects, l = p.languages, total = max(1, Double(p.total)), rest = p.history + p.other, shown = all ? l : Array(l.prefix(5))
+        let p = m.projects, l = p.languages, total = max(1, Double(p.total)), rest = p.history + p.other, shown = all ? l : Array(l.prefix(6))
         VStack(alignment: .leading, spacing: 15) {
             HStack(spacing: 16) { Text("Space by language").type(12, .semibold).foregroundStyle(Tint.faint); Spacer(); key(1, "can be made again"); key(0.32, "your own files") }
             GeometryReader { g in
@@ -150,19 +155,19 @@ private struct LanguageCard: View {
                     Rectangle().fill(Tint.faint.opacity(0.22)).help("Git history and other files: \(sizeText(rest))")
                 }.clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             }.frame(height: 24).accessibilityHidden(true)
-            VStack(spacing: 1) {
-                ForEach(shown) { x in row(x, p) }
-                HStack(spacing: 10) { StoneShape().fill(Tint.faint.opacity(0.5)).frame(width: 11, height: 11); Text("Git history").type(12.5).foregroundStyle(Tint.soft); Text(verbatim: sizeText(p.history)).type(12).monospacedDigit().foregroundStyle(Tint.faint); Text("Other files").type(12.5).foregroundStyle(Tint.soft).padding(.leading, 12); Text(verbatim: sizeText(p.other)).type(12).monospacedDigit().foregroundStyle(Tint.faint); Spacer(); if l.count > 5 { Button(all ? "Show Fewer" : "Show All \(l.count)") { withAnimation(.snappy(duration: 0.2)) { all.toggle() } }.buttonStyle(LinkButton()) } }.padding(.horizontal, 10).frame(height: 32)
+            VStack(spacing: 3) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible())], spacing: 1) { ForEach(shown) { x in row(x, p) } }
+                HStack(spacing: 10) { StoneShape().fill(Tint.faint.opacity(0.5)).frame(width: 11, height: 11); Text("Git history").type(12.5).foregroundStyle(Tint.soft); Text(verbatim: sizeText(p.history)).type(12).monospacedDigit().foregroundStyle(Tint.faint); Text("Other files").type(12.5).foregroundStyle(Tint.soft).padding(.leading, 12); Text(verbatim: sizeText(p.other)).type(12).monospacedDigit().foregroundStyle(Tint.faint); Spacer(); if l.count > 6 { Button(all ? "Show Fewer" : "Show All \(l.count)") { withAnimation(.snappy(duration: 0.2)) { all.toggle() } }.buttonStyle(LinkButton()) } }.padding(.horizontal, 10).frame(height: 32)
             }
         }.padding(18).panel(18)
     }
     private func key(_ o: Double, _ t: LocalizedStringKey) -> some View { HStack(spacing: 6) { RoundedRectangle(cornerRadius: 3).fill(Tint.green.opacity(o)).frame(width: 14, height: 9); Text(t).type(11).foregroundStyle(Tint.soft) }.accessibilityElement(children: .combine) }
     private func row(_ x: ProjectsModel.Lang, _ p: ProjectsModel) -> some View {
         Button { p.language = p.language == x.name ? nil : x.name; p.tab = .projects } label: {
-            HStack(spacing: 10) { StoneShape().fill(Tint.language(x.name)).frame(width: 11, height: 11); Text(verbatim: name(x.name)).type(13, .medium).foregroundStyle(Tint.ink); if p.language == x.name { Image(systemName: "line.3.horizontal.decrease.circle.fill").font(.system(size: 11)).foregroundStyle(Tint.green) }; Spacer()
-                Text(x.made == 0 ? "nothing to rebuild" : "\(sizeText(x.made)) can be made again").type(12).monospacedDigit().foregroundStyle(x.made == 0 ? Tint.faint : Tint.ink).frame(width: 210, alignment: .trailing); Text("\(sizeText(x.own)) yours").type(12).monospacedDigit().foregroundStyle(Tint.soft).frame(width: 110, alignment: .trailing) }
+            HStack(spacing: 10) { StoneShape().fill(Tint.language(x.name)).frame(width: 11, height: 11); Text(verbatim: name(x.name)).type(13, .medium).foregroundStyle(Tint.ink).lineLimit(1); if p.language == x.name { Image(systemName: "line.3.horizontal.decrease.circle.fill").font(.system(size: 11)).foregroundStyle(Tint.green) }; Spacer(minLength: 6)
+                Text("\(sizeText(x.own)) yours").type(11.5).monospacedDigit().foregroundStyle(Tint.faint); Text(verbatim: x.made == 0 ? "–" : sizeText(x.made)).type(13, .medium).monospacedDigit().foregroundStyle(x.made == 0 ? Tint.faint : Tint.ink).frame(minWidth: 58, alignment: .trailing) }
                 .padding(.horizontal, 10).frame(height: 32).background(RoundedRectangle(cornerRadius: 8).fill(p.language == x.name ? Tint.green.opacity(0.09) : .clear)).contentShape(Rectangle())
-        }.buttonStyle(.plain).help("Show only projects with \(name(x.name))").accessibilityAddTraits(p.language == x.name ? .isSelected : [])
+        }.buttonStyle(.plain).help("Show only projects with \(name(x.name))").accessibilityLabel(Text("\(name(x.name)): \(sizeText(x.made)) can be made again, \(sizeText(x.own)) yours")).accessibilityAddTraits(p.language == x.name ? .isSelected : [])
     }
     private func name(_ l: String) -> String { Bundle.main.localizedString(forKey: l, value: l, table: nil) }
 }
@@ -198,7 +203,7 @@ private struct ProjectList: View {
                 Button("Tick All Ready (\(sizeText(ready.reduce(0) { $0 + $1.own })))") { p.tickReady() }.buttonStyle(QuietButton(tint: Tint.green)).disabled(ready.isEmpty || p.reading)
             }
             if l.isEmpty { Text("No project fits this.").type(13).foregroundStyle(Tint.soft).padding(.vertical, 24).frame(maxWidth: .infinity) }
-            LazyVStack(spacing: 10) { ForEach(l) { ProjectCard(p: $0, at: at) } }
+            LazyVStack(spacing: 10) { ForEach(l) { ProjectCard(p: $0, at: at).id($0.id) } }
         }
     }
 }
@@ -221,7 +226,7 @@ private struct ProjectCard: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(p.folders.isEmpty)
             }.padding(.leading, 10).padding(.trailing, 16).padding(.vertical, 12)
-            if open { ForEach(p.folders) { f in Rectangle().fill(Tint.cardEdge).frame(height: 1).padding(.leading, 42); FolderLine(f: f, on: at == f.id) } }
+            if open { ForEach(p.folders) { f in Rectangle().fill(Tint.cardEdge).frame(height: 1).padding(.leading, 42); FolderLine(f: f, on: at == f.id).id(f.id) } }
         }.panel(16).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(at == p.id ? Tint.green : .clear, lineWidth: 2))
             .contextMenu { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p.path)]) }; Button("Copy Path") { copyText(p.path) } }
     }
@@ -259,7 +264,7 @@ private struct TreeList: View {
             ForEach(by, id: \.key) { repo, l in
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) { Image(systemName: "arrow.triangle.branch").font(.system(size: 12, weight: .medium)).foregroundStyle(Tint.green); Text(verbatim: baseOf(repo)).type(15, .medium, .serif).foregroundStyle(Tint.ink); Text(l.count == 1 ? "1 worktree" : "\(l.count) worktrees").type(12).foregroundStyle(Tint.soft); Spacer(); Text(verbatim: sizeText(l.reduce(0) { $0 + $1.own })).type(13, .medium).monospacedDigit().foregroundStyle(Tint.soft) }.padding(.horizontal, 16).padding(.vertical, 13)
-                    ForEach(l) { t in Rectangle().fill(Tint.cardEdge).frame(height: 1); TreeLine(t: t, on: at == t.id) }
+                    ForEach(l) { t in Rectangle().fill(Tint.cardEdge).frame(height: 1); TreeLine(t: t, on: at == t.id).id(t.id) }
                 }.panel(16)
             }
             if !p.records.isEmpty { Records() }

@@ -216,7 +216,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         for x in out where x.state == "undone" { if let o = r.ops.first(where: { $0.i == x.i }), let c = shelf.cards[o.to] { follow(c, to: x.renamed.map { join(dirOf(o.from), $0) } ?? o.from, root: r.root) }; if let o = r.ops.first(where: { $0.i == x.i }) { baseline[r.root, default: []].insert(o.inode) } }
         saveBaseline(); runs = mover.list(); touch(); saveCards(); arrived.removeAll { $0.run == id }
         let bad = out.filter { $0.state == "failed" }, n = out.count - bad.count; Sound.play("undo", settings)
-        toast = Toast(text: String(localized: "Put \(r.kind == "code" ? folders(n) : files(n)) back"), detail: bad.first.map { b in "\(b.why ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
+        toast = Toast(text: String(localized: "Put \(r.kind == "code" ? folders(n) : files(n)) back"), detail: bad.first.map { b in "\(told(b.why) ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
         for d in desks.values where d.root == r.root || r.root.hasPrefix(d.root) { d.phase = .idle }
         if page == .folder(r.root) { await read(r.root) } else if page == .clean { await findClean() } else if r.kind == "code", !projects.roots.isEmpty { projects.read(); if projects.caches != nil { await projects.look() } }
     }
@@ -230,7 +230,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             let done = Set(out.results.filter { $0.state == "done" }.map(\.i)), roots = settings.sources.map(\.path)
             for (i, s) in list.enumerated() where done.contains(i) { if s.folder { for p in shelf.cards.keys where p.hasPrefix(s.from + "/") { shelf.drop(p) } } else if s.act == .trash { shelf.drop(s.from) } else if let c = shelf.cards[s.from], let r = roots.first(where: { s.to.hasPrefix($0 + "/") }) { follow(c, to: s.to, root: r) } }
             runs = mover.list(); touch(); saveCards(); let bad = out.results.first { $0.state != "done" }
-            toast = Toast(text: say(done), detail: bad?.why, run: done.isEmpty ? nil : out.id, root: root, bad: done.isEmpty)
+            toast = Toast(text: say(done), detail: told(bad?.why), run: done.isEmpty ? nil : out.id, root: root, bad: done.isEmpty)
             for d in desks.values where d.phase == .sorted || d.phase == .ready { d.phase = .idle }; return !done.isEmpty
         } catch { toast = Toast(text: String(localized: "Nothing was moved"), detail: plainError(error), bad: true); return false }
     }
