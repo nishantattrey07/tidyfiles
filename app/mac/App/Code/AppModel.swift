@@ -45,6 +45,9 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     /// Goes up when rules, habits, naming settings, learned words or the day change: every decision depends on them.
     private(set) var number = 0; @ObservationIgnored private(set) var ctx = Context()
     @ObservationIgnored let maker = ListMaker(); @ObservationIgnored private var readings = 0; @ObservationIgnored private var memories = 0; @ObservationIgnored private var labelling: Task<Void, Never>?; @ObservationIgnored private var saving: Task<Void, Never>?; @ObservationIgnored private(set) var unsaved = false; @ObservationIgnored private var historyTurn = 0
+    private(set) var measuring: Task<Void, Never>?
+    /// How many files are ready for search by meaning, of how many. Nothing when there is no work.
+    private(set) var prepared: (Int, Int)?
     @ObservationIgnored var shelf = Shelf()
     var runs: [Run] = []; var desks: [String: Desk] = [:]; var sidebar = true
     var page: Page? { didSet { if page != oldValue { onPage() } } }
@@ -185,7 +188,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         }
     }
     private func settingsChanged(_ old: Prefs) {
-        let s = settings
+        let s = settings; if s.meaning, !old.meaning { prepareSearch() }
         if s.memory != old.memory, s.memory == Memory() || s.memory.papers.isEmpty && !old.memory.papers.isEmpty { memories += 1 }
         if s.memory.papers != old.memory.papers { let l = s.memory.papers; Task { let b = await Task.detached { Bayes(extra: l) }.value; if settings.memory.papers == l { bayes = b; contextChanged(labels: true) } } }
         func alone(_ p: Prefs) -> [Rule] { p.rules.filter { $0.on && $0.then.leave } }
@@ -331,14 +334,24 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             }
             indexing = nil
         }
-        await pool.rest(); saveCards(); if settings.meaning { await measure() }; publishWidget()
+        await pool.rest(); saveCards(); publishWidget(); prepareSearch()
     }
+    /// Starts to get search by meaning ready, if it is on and not at work already.
+    private func prepareSearch() { if settings.meaning, measuring == nil { measuring = Task(priority: .background) { await measure(); measuring = nil; prepared = nil } } }
     private func keepRead(_ f: FileInfo, _ r: Reading, root: String, era: Int) { if era == readings, (shelf.known(f, root: root)?.readAt ?? 0) == 0 { shelf.put(blank(f, r, root: root)) } } // the open page may have read it first, and the model may have answered
     private func label(_ l: [Card]) async { guard !l.isEmpty, let made = try? await maker.decide(l, ctx, number, keep: false) else { return }; for c in l { if let s = made[c.path] { shelf.update(c.path, ifSame: DecisionInput(c)) { $0.label(s) } } } }
+    /// Search by meaning gets ready last, and gently: after reading and the second look, resting twice as long as it works.
     private func measure() async {
-        let todo = shelf.all.filter { $0.vecs.isEmpty && !Self.needsNoReading($0.info) }, m = meaning; guard !todo.isEmpty else { return }
-        for part in stride(from: 0, to: todo.count, by: 40) { let l = Array(todo[part..<min(todo.count, part + 40)]); let v = await Task.detached(priority: .background) { l.map { ($0.path, m.vectors($0)) } }.value; for (p, x) in v { if var c = shelf.cards[p] { c.vecs = x; shelf.put(c) } } }
-        touch(); saveCards()
+        let m = meaning; var tried = Set<String>(), since = 0
+        while settings.meaning {
+            let all = shelf.cards.values.filter { !Self.needsNoReading($0.info) }, left = all.filter { $0.vecs.isEmpty && !tried.contains($0.path) }, l = Array(left.prefix(3)); if l.isEmpty { break }; prepared = (all.count - left.count, all.count)
+            while Self.saving || desks.values.contains(where: { $0.isReading || $0.looking || $0.phase == .sorting }) { try? await Task.sleep(for: .seconds(1)) }
+            let began = ContinuousClock.now, v = await Task.detached(priority: .background) { l.map { m.vectors($0) } }.value
+            for (c, x) in zip(l, v) { tried.insert(c.path); if !x.isEmpty, shelf.update(c.path, ifSame: DecisionInput(c), { $0.vecs = x }) { unsaved = true; since += 1 } }
+            if since >= 200 { since = 0; saveCards() }
+            try? await Task.sleep(for: (ContinuousClock.now - began) * 2)
+        }
+        touch(); if unsaved { saveCards() }
     }
     func ready() async -> WordIndex { if let i = index, indexStamp == stamp { return i }; let c = cards, s = stamp; let i = await Task.detached(priority: .userInitiated) { WordIndex(c) }.value; index = i; indexStamp = s; return i }
     private func searchSoon() {

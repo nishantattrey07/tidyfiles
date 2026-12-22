@@ -51,6 +51,7 @@ import TidyEngine
         note("speed: files the rule protects that stayed: \(names(root).filter { $0.hasSuffix(".psd") }.count) of \(start.filter { $0.hasSuffix(".psd") }.count)")
         await measure("undo and up to a minute of the second look", note) { if let r = m.runs.first { Task { await m.undo(r.id) } }; await until(5) { d.phase != .sorted }; await until(30) { d.phase == .ready }; await wait(0.5); await until(60) { d.phase == .ready && !d.looking } }
         note("speed: undo gave every name back: \(names(root) == start); \(d.ready.count) ready, \(d.waiting.count) to check, answers \(d.items.filter { $0.card.says != nil }.count), cleared but left out: \(d.items.filter { !$0.on && !$0.waits }.count), memory \(memory()) MB")
+        m.settings.meaning = false; await until(15) { m.measuring == nil }; let off = m.measuring == nil; m.settings.meaning = true; await until(5) { m.prepared != nil }; note("speed: search by meaning stops when switched off: \(off), starts again when switched on: \(m.prepared != nil)")
     }
     private static func names(_ root: String) -> [String] { ((try? Disk().list(root)) ?? []).filter { !$0.hasPrefix(".") && $0.contains(".") }.sorted() }
     /// Scrolls the open list up and down for five seconds, as fingers would.
