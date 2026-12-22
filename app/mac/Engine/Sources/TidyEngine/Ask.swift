@@ -6,7 +6,7 @@ public struct Answer: Hashable, Sendable { public var text: String; public var n
     public init(text: String, note: String? = nil, from: [Card] = [], quote: Bool = false, moment: Segment? = nil) { self.text = text; self.note = note; self.from = from; self.quote = quote; self.moment = moment }
 }
 
-private let rxMoney = Rx("how much|total|amount|cost|price|spen[dt]|paid|pay|कितन[ाेी]|कुल"), rxWhen = Rx(#"\bwhen\b|what date|which day|due|कब|तारीख"#), rxMany = Rx("how many|number of|कितने"), rxSum = Rx("spen[dt]|in total|altogether|all my|sum of|how much did i (pay|spend)|कुल"), rxDue = Rx(any: #"(due date|due on|pay before|देय तिथि)[\s:]*([^\n]{4,24})"#), rxGap = Rx(#"\s{2,}.*$"#), rxSentence = Rx(#"(?<=[.।?!])\s+"#)
+private let rxMoney = Rx("how much|total|amount|cost|price|spen[dt]|paid|pay|कितन[ाेी]|कुल"), rxWhen = Rx(#"\bwhen\b|what date|which day|due|कब|तारीख"#), rxMany = Rx("how many|number of|कितने"), rxSum = Rx("spen[dt]|in total|altogether|all my|sum of|did i (pay|spend|send|give)|i (have |had )?(paid|spent|sent|gave)|कुल"), rxPaidTo = Rx(#"\b(paid|pay|sent|send|gave|give|transfer(red)?)\b.*\bto\b"#), rxLast = Rx(#"\b(last|latest|most recent)\b"#), rxDue = Rx(any: #"(due date|due on|pay before|देय तिथि)[\s:]*([^\n]{4,24})"#), rxGap = Rx(#"\s{2,}.*$"#), rxSentence = Rx(#"(?<=[.।?!])\s+"#)
 private let ASKING = Set("spend spent spending total pay paid cost costs price amount money much altogether sum number buy bought due date day charge charged bill receipt invoice".split(separator: " ").map(String.init))
 private let SPENT = Set(["invoice", "receipt", "upi", "bill", "ticket", "hotel", "insurance", "medical"])
 
@@ -19,6 +19,12 @@ private func exact(_ Q: Query, _ hits: [Found]) -> [Found] {
     func cover(_ h: Found) -> Int { about.filter { h.asked.contains($0) }.count }
     let best = pool.map(cover).max() ?? 0
     return best > 0 ? pool.filter { cover($0) == best } : Array(pool.prefix(1))
+}
+/// "Paid to X": a bill of someone else that only mentions X, as in an address, is not a payment to X.
+private func paidTo(_ Q: Query, _ l: [Card]) -> [Card] {
+    let about = Set(Q.terms.filter { !ASKING.contains($0) }.map(single)); if about.isEmpty { return l }
+    let own = l.filter { $0.kind == "upi" || $0.sender == nil || !about.isDisjoint(with: tokens("\($0.sender ?? "") \($0.name)").map(single)) }
+    return own.isEmpty ? l : own
 }
 /// The same bill saved twice, or a receipt beside its UPI screenshot, is one payment.
 func onePerPayment(_ l: [Card]) -> [Card] {
@@ -43,6 +49,11 @@ public func answer(_ question: String, _ hits: [Found], now: Date = Date()) -> A
     func one(_ d: Card) -> String { "\(d.amount!.text)\(d.sender.map { ", \($0)" } ?? "")\(d.date.map { ", on \(niceDate($0))" } ?? "")." }
     if rxMoney.test(q) {
         var paid = near.map(\.card).filter { $0.amount != nil }
+        if rxPaidTo.test(q) { paid = paidTo(Q, paid) }
+        if rxLast.test(Q.clean), let day = paid.compactMap(\.date).max() {
+            let l = onePerPayment(paid.filter { $0.date == day }); if l.count == 1 { return Answer(text: one(l[0]), from: l) }
+            return Answer(text: "\(sums(l).map(\.text).joined(separator: " and ")) across \(l.count) files, on \(niceDate(day)).", from: l)
+        }
         let sum = rxSum.test(q)
         if sum, paid.contains(where: { SPENT.contains($0.kind) }) { paid = paid.filter { SPENT.contains($0.kind) } }
         if sum, paid.count > 1 {

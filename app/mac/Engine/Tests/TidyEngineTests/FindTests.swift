@@ -41,6 +41,17 @@ final class FindTests: XCTestCase {
         XCTAssertTrue(ask("how much did I spend in december 2026").text.hasPrefix("₹2,278 across 3 files"), ask("how much did I spend in december 2026").text)
         XCTAssertTrue(ask("how much was the Harbour restaurant dinner").text.hasPrefix("₹900, Harbour")); XCTAssertTrue(ask("how many receipts").text.hasPrefix("3 receipts"), ask("how many receipts").text)
     }
+    /// Payment pictures: ₹ is often read as ₴, a double letter gets lost, and a bill of a shop can hold the same words in its address.
+    func testWhatWasPaidToSomeone() {
+        XCTAssertEqual(bestAmount("To Garett Academy ₴25,000 Completed")?.text, "₹25,000"); XCTAssertNil(bestAmount("Оплачено ₴25,000"), "a paper from Ukraine is not in rupees")
+        func pay(_ n: String, _ text: String, _ day: String) -> Card { var c = card(n, "upi", text, date: day, sender: "Paytm"); c.amount = bestAmount(text); return c }
+        let d = [card("order.pdf", "invoice", "Harbour Repairs. Ship to: Hostel 4, Garett Academy. Garett Academy Road. Total 4,499", date: "2026-08-06", amount: 4499, sender: "Harbour Repairs"), pay("a.png", "Garett Academy requested money from you ₴55,000 Completed", "2026-08-18"), pay("b.png", "Garet Academy requested money from you ₴10,000 Completed", "2026-08-19"), pay("c.png", "To Garet Academy ₴25,000 Completed", "2026-08-17"), card("d.pdf", "study", "lecture on graphs")]
+        let ix = WordIndex(d); func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: NOW), now: NOW) }
+        for q in ["what was the amount i paid to garett academy?", "how much did I pay to Garet Academy"] { let a = ask(q); XCTAssertTrue(a.text.hasPrefix("₹90,000 across 3 files"), a.text) }
+        XCTAssertTrue(ask("what was the last amount I paid to garett academy").text.hasPrefix("₹10,000"), ask("what was the last amount I paid to garett academy").text)
+        let two = WordIndex(d + [pay("e.png", "To Garett Academy ₴7,000 Completed", "2026-08-19")]), last = answer("last amount I paid to garett academy", search(two, "last amount I paid to garett academy", now: NOW), now: NOW); XCTAssertTrue(last.text.hasPrefix("₹17,000 across 2 files"), last.text)
+        XCTAssertTrue(ask("how much was the Harbour Repairs invoice").text.hasPrefix("₹4,499"))
+    }
     /// A wide word finds the narrow ones: "utility" finds a broadband bill, and not the other way round.
     func testWideWords() {
         let d = [card("a.pdf", "bill", "broadband bill payable 1178", sender: "Nimbus Broadband"), card("b.pdf", "study", "lecture on graphs")], ix = WordIndex(d)

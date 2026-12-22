@@ -93,11 +93,13 @@ public func readQuery(_ q: String, now: Date = Date()) -> Query {
 }
 
 public struct WordHit { var i: Int, s: Double, words: [(asked: String, found: String)] }
+/// The word with each double letter written once: people and picture readers get these wrong. Numbers stay as they are.
+func single(_ w: String) -> String { if w.contains(where: \.isNumber) { return w }; var o = ""; for c in w where c != o.last { o.append(c) }; return o }
 /// Word index (BM25). Built in memory; a few thousand files take well under a second.
 public struct WordIndex: Sendable {
     public let docs: [Card]
     private var post: [String: [(Int32, Float)]] = [:], len: [Float] = [], avg: Float = 1
-    private let keys: [String]
+    private let keys: [String]; private var doubled: [String: [String]] = [:]
     public init(_ docs: [Card]) {
         self.docs = docs
         for (i, d) in docs.enumerated() {
@@ -108,6 +110,7 @@ public struct WordIndex: Sendable {
         }
         avg = max(1, len.reduce(0, +) / Float(max(1, docs.count)))
         keys = post.keys.sorted()
+        for k in keys where k.count >= 5 { let s = single(k); if s != k { doubled[s, default: []].append(k) } }
     }
     private func starting(_ w: String) -> ArraySlice<String> {
         var lo = 0, hi = keys.count; while lo < hi { let m = (lo + hi) / 2; if keys[m] < w { lo = m + 1 } else { hi = m } }
@@ -119,6 +122,7 @@ public struct WordIndex: Sendable {
         func add(_ w: String, _ weight: Double, _ asked: String) {
             var lists: [(String, Double)] = post[w] != nil ? [(w, 1)] : []
             if weight == 1, w.count >= 3 { for k in starting(w) where k != w { lists.append((k, 0.6)) } } // "elect" finds "electricity"
+            if weight == 1, w.count >= 5 { let s = single(w); for k in (doubled[s] ?? []) + (post[s] != nil ? [s] : []) where k != w && !lists.contains(where: { $0.0 == k }) { lists.append((k, 0.8)) } } // "Garet" finds "Garett"
             for (k, part) in lists {
                 let p = post[k]!, idf = log(1 + (Double(docs.count - p.count) + 0.5) / (Double(p.count) + 0.5))
                 for (i, n) in p { let n = Double(n); score[i, default: 0] += weight * part * idf * (n * 2.2) / (n + 1.2 * (0.25 + 0.75 * Double(len[Int(i)] / avg))); if hit[i]?[asked] == nil || k == asked { hit[i, default: [:]][asked] = k } }
@@ -192,7 +196,7 @@ public func search(_ index: WordIndex, _ q: String, meaning: ((Card) -> Double)?
 
 /// The line that explains the hit, in pieces, with the found words marked.
 public func snippet(_ text: String, _ found: [String]) -> [Piece] {
-    let t = squash(String(text.prefix(12000))); guard !t.isEmpty else { return [] }
+    let t = squash(rupeeSign(String(text.prefix(12000)))); guard !t.isEmpty else { return [] }
     let low = fold(t) as NSString
     let hit = found.lazy.map { low.range(of: $0).location }.first { $0 != NSNotFound } ?? 0
     let a = max(0, hit - 50), n = (t as NSString).length

@@ -86,7 +86,7 @@ enum Reader {
         let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 2400, kCGImageSourceCreateThumbnailWithTransform: true]
         guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary) else { return r }
         r.look = look(img, w: W, h: H); r.text = ocr(img)
-        if r.text.count > 25 { r.how = "ocr" }
+        r.text = rupeeSign(r.text); if r.text.count > 25 { r.how = "ocr" }
         let shot = Rx(any: #"^(screen ?shot|simulator screen|bildschirmfoto)|\bscreenshot\b"#).test(f.name)
         if shot { r.title = headline(r.text) } else {
             let s = see(img); r.labels = s.labels; r.photoGroup = r.text.count > 220 ? "Text and notes" : s.group

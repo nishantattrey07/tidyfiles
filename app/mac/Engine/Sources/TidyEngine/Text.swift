@@ -131,9 +131,13 @@ func number(_ raw: String) -> Double? {
 }
 extension Rx { static let european = Rx(#"^\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\d+,\d{1,2}$"#) }
 
+private let rxCyrillic = Rx(#"\p{Cyrillic}"#)
+/// Apple's picture reader often takes ₹ for ₴. Text without one Cyrillic letter is not from Ukraine.
+public func rupeeSign(_ text: String) -> String { text.contains("₴") && !rxCyrillic.test(text) ? text.replacingOccurrences(of: "₴", with: "₹") : text }
+
 /// Every amount of money, with a score for how likely it is the total.
 public func findAmounts(_ text: String) -> [AmountHit] {
-    let s = fold(text); var out: [AmountHit] = []
+    let s = fold(rupeeSign(text)); var out: [AmountHit] = []
     func push(_ sign: String, _ n: String, _ at: Int) {
         guard let value = number(n), value > 0, value <= 1e9 else { return }
         let before = s.cut(at - 40, at)
