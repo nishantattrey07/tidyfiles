@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleName</key><string>TidyFiles</string>
+<key>CFBundleDisplayName</key><string>TidyFiles</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+<key>LSMinimumSystemVersion</key><string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 Nishant Attrey</string>
+<key>NSDownloadsFolderUsageDescription</key><string>TidyFiles reads the loose files here to suggest names and folders. Nothing moves until you say so.</string>
+<key>NSDesktopFolderUsageDescription</key><string>TidyFiles reads the loose files here to suggest names and folders. Nothing moves until you say so.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>TidyFiles reads the loose files here to suggest names and folders. Nothing moves until you say so.</string>
+<key>NSRemovableVolumesUsageDescription</key><string>TidyFiles looks for new photos on a camera card and copies them when you say so. The card is not changed.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>TidyFiles listens to your voice notes on this Mac, so it can name them by what is said.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>TidyFiles names photos after what was in your calendar at that time. It only reads the calendar.</string>
+<key>NSCalendarsUsageDescription</key><string>TidyFiles names photos after what was in your calendar at that time. It only reads the calendar.</string>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>TidyFiles</string><key>CFBundleURLSchemes</key><array><string>tidyfiles</string></array></dict></array>
+<key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Folder</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>None</string><key>LSItemContentTypes</key><array><string>public.folder</string></array></dict></array>
+<key>NSServices</key><array>
+<dict><key>NSMenuItem</key><dict><key>default</key><string>Sort with TidyFiles</string></dict><key>NSMessage</key><string>sortWithTidyFiles</string><key>NSPortName</key><string>TidyFiles</string><key>NSSendFileTypes</key><array><string>public.folder</string></array><key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict><key>NSTimeout</key><string>5000</string></dict>
+<dict><key>NSMenuItem</key><dict><key>default</key><string>Rename with TidyFiles</string></dict><key>NSMessage</key><string>renameWithTidyFiles</string><key>NSPortName</key><string>TidyFiles</string><key>NSSendFileTypes</key><array><string>public.data</string></array><key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict><key>NSTimeout</key><string>5000</string></dict>
+</array>
+</dict></plist>

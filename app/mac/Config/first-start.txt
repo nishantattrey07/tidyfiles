@@ -1,0 +1,11 @@
+TidyFiles: first start
+
+1. Drag TidyFiles onto Applications.
+2. Open it from Applications. macOS says that it can't check the app. Press Done.
+   (The app has no paid Apple developer certificate, so Apple has not checked it.)
+3. Open System Settings, then Privacy & Security. Scroll down to Security.
+   Next to the line about TidyFiles, press Open Anyway, then Open Anyway again.
+   Give your password or Touch ID.
+4. TidyFiles opens. Press "Try It on Practice Files" first.
+
+macOS asks for each folder once, when you pick it.
