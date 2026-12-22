@@ -43,14 +43,37 @@ final class FindTests: XCTestCase {
     }
     /// Payment pictures: ₹ is often read as ₴, a double letter gets lost, and a bill of a shop can hold the same words in its address.
     func testWhatWasPaidToSomeone() {
-        XCTAssertEqual(bestAmount("To Garett Academy ₴25,000 Completed")?.text, "₹25,000"); XCTAssertNil(bestAmount("Оплачено ₴25,000"), "a paper from Ukraine is not in rupees")
-        func pay(_ n: String, _ text: String, _ day: String) -> Card { var c = card(n, "upi", text, date: day, sender: "Paytm"); c.amount = bestAmount(text); return c }
-        let d = [card("order.pdf", "invoice", "Harbour Repairs. Ship to: Hostel 4, Garett Academy. Garett Academy Road. Total 4,499", date: "2026-08-06", amount: 4499, sender: "Harbour Repairs"), pay("a.png", "Garett Academy requested money from you ₴55,000 Completed", "2026-08-18"), pay("b.png", "Garet Academy requested money from you ₴10,000 Completed", "2026-08-19"), pay("c.png", "To Garet Academy ₴25,000 Completed", "2026-08-17"), card("d.pdf", "study", "lecture on graphs")]
-        let ix = WordIndex(d); func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: NOW), now: NOW) }
-        for q in ["what was the amount i paid to garett academy?", "how much did I pay to Garet Academy"] { let a = ask(q); XCTAssertTrue(a.text.hasPrefix("₹90,000 across 3 files"), a.text) }
-        XCTAssertTrue(ask("what was the last amount I paid to garett academy").text.hasPrefix("₹10,000"), ask("what was the last amount I paid to garett academy").text)
-        let two = WordIndex(d + [pay("e.png", "To Garett Academy ₴7,000 Completed", "2026-08-19")]), last = answer("last amount I paid to garett academy", search(two, "last amount I paid to garett academy", now: NOW), now: NOW); XCTAssertTrue(last.text.hasPrefix("₹17,000 across 2 files"), last.text)
-        XCTAssertTrue(ask("how much was the Harbour Repairs invoice").text.hasPrefix("₹4,499"))
+        XCTAssertEqual(bestAmount("To Willow Dance School ₴12,300 Completed")?.text, "₹12,300"); XCTAssertNil(bestAmount("Оплачено ₴12,300"), "a paper from Ukraine is not in rupees")
+        let d = [card("order.pdf", "invoice", "Harbour Repairs. Ship to: Shed 9, Willow Dance School. Willow Dance School Lane. Total 2,360", date: "2026-10-04", amount: 2360, sender: "Harbour Repairs"), pay("a.png", "Willow Dance School requested money from you ₴6,100 Completed", "2026-10-11"), pay("b.png", "Wilow Dance School requested money from you ₴3,200 Completed", "2026-10-12"), pay("c.png", "To Wilow Dance School ₴12,300 Completed", "2026-10-09"), card("d.pdf", "study", "lecture on graphs")]
+        func ask(_ q: String, _ more: [Card] = []) -> String { answer(q, search(WordIndex(d + more), q, now: NOW), now: NOW).text }
+        for q in ["what was the amount i paid to willow dance school?", "how much did I pay to Wilow Dance School"] { XCTAssertTrue(ask(q).hasPrefix("₹21,600 across 3 files"), ask(q)) }
+        XCTAssertTrue(ask("what was the last amount I paid to willow dance school").hasPrefix("₹3,200"))
+        let last = ask("last amount I paid to willow dance school", [pay("e.png", "To Willow Dance School ₴1,900 Completed", "2026-10-12")]); XCTAssertTrue(last.hasPrefix("₹5,100 across 2 files"), last)
+        XCTAssertTrue(ask("how much was the Harbour Repairs invoice").hasPrefix("₹2,360"))
+    }
+    private func pay(_ n: String, _ text: String, _ day: String) -> Card { var c = card(n, "upi", text, date: day, sender: "Paytm"); c.amount = bestAmount(text); return c }
+    /// "The last 2 years" is a time. "The last payment" is one payment.
+    func testLastIsATimeOrOnePayment() {
+        let d = [pay("a.png", "Paid to Juniper Bakery\n₹210\nCompleted", "2026-12-03"), pay("b.png", "Paid to Juniper Bakery\n₹320\nCompleted", "2026-08-15"), pay("c.png", "Paid to Juniper Bakery\n₹430\nCompleted", "2025-11-20"), pay("d.png", "Paid to Juniper Bakery\n₹540\nCompleted", "2023-02-10")], ix = WordIndex(d)
+        func ask(_ q: String) -> String { answer(q, search(ix, q, now: NOW), now: NOW).text }
+        for (time, sum) in [("in the last 2 years", "₹960 across 3"), ("in the last two years", "₹960 across 3"), ("in the last six months", "₹530 across 2"), ("last quarter", "₹320, "), ("this quarter", "₹210, "), ("in the past year", "₹530 across 2"), ("in the last 12 months", "₹530 across 2"), ("last year", "₹430, "), ("last financial year", "₹430, ")] { let a = ask("how much did I pay to Juniper Bakery \(time)?"); XCTAssertTrue(a.hasPrefix(sum), "\(time): \(a)") }
+        XCTAssertTrue(ask("what was my last payment to Juniper Bakery, how much?").hasPrefix("₹210")); XCTAssertTrue(ask("how much did I pay to Juniper Bakery").hasPrefix("₹1,500 across 4"))
+    }
+    /// Money that came in, and payments that did not go through, were not paid.
+    func testOnlyWhatWentOutWasPaid() {
+        let out = [pay("a.png", "Paid to Asha Example\n₹700\nTransaction Successful\nDebited from\nXX11", "2026-11-02"), pay("b.png", "To Asha Example\n₹150\nCompleted\nFrom: Me\nIf a payment failed, contact your bank", "2026-11-03")]
+        let not = [pay("c.png", "Received from Asha Example\n₹900\nTransaction Successful\nCredited to\nXX11", "2026-11-04"), pay("d.png", "To Asha Example\n₹260\nFailed", "2026-11-05"), pay("e.png", "From Asha Example\n₹80\nCompleted\nTo: Me", "2026-11-06"), pay("f.png", "Payment to Asha Example was not completed\n₹45", "2026-11-07"), pay("g.png", "You requested money from Asha Example\n₹30\nCompleted", "2026-11-08")]
+        func ask(_ q: String, _ l: [Card]) -> Answer { answer(q, search(WordIndex(l), q, now: NOW), now: NOW) }
+        for q in ["how much did I pay to Asha Example?", "how much have I sent to Asha Example"] { let a = ask(q, out + not); XCTAssertTrue(a.text.hasPrefix("₹850 across 2 files"), a.text) }
+        XCTAssertTrue(ask("what was the last amount I paid to Asha Example", out + not).text.hasPrefix("₹150"))
+        let none = ask("how much did I pay to Asha Example?", not); XCTAssertFalse(none.text.contains("₹"), none.text); XCTAssertEqual(none.from.count, 5)
+        XCTAssertTrue(ask("how much money came from Asha Example", [not[0]]).text.hasPrefix("₹900"), "a question about money that came in still finds it")
+    }
+    /// Two equal payments on one day are two when their numbers or times differ, and one when it is the same payment saved twice.
+    func testEqualPaymentsOnOneDay() {
+        func sum(_ a: String, _ b: String) -> String { let l = [pay("a.png", "Paid to Juniper Bakery\n₹120\nCompleted\n\(a)", "2026-12-03"), pay("b.png", "Paid to Juniper Bakery\n₹120\nCompleted\n\(b)", "2026-12-03")], q = "how much did I pay to Juniper Bakery"; return answer(q, search(WordIndex(l), q, now: NOW), now: NOW).text }
+        XCTAssertTrue(sum("UPI transaction ID\n700000000011", "UPI transaction ID\n700000000029").hasPrefix("₹240"), "two numbers"); XCTAssertTrue(sum("3 Dec 2026, 9:05 am", "3 Dec 2026, 6:40 pm").hasPrefix("₹240"), "two times")
+        XCTAssertTrue(sum("UPI transaction ID\n700000000011", "UPI transaction ID: 700000000011\nApp transaction ID\nQXTR81").hasPrefix("₹120, "), "one payment in two apps"); XCTAssertTrue(sum("", "").hasPrefix("₹120, "), "nothing tells them apart")
     }
     /// A wide word finds the narrow ones: "utility" finds a broadband bill, and not the other way round.
     func testWideWords() {

@@ -28,6 +28,7 @@ import TidyEngine
         NSApp.activate(ignoringOtherApps: true); await wait(1.2); if let w = NSApp.windows.first(where: { $0.styleMask.contains(.titled) && $0.isVisible }) { w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true) } else { note("the window did not open") }
         if Speed.on { await Speed.run(m, note: note, memory: memory); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "settings" { m.welcome = false; await settings(); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
         await wait(2.6); await snap("01-welcome")
         await m.startPractice(); let r = m.practiceRoot, d = m.desk(r); note("read: \(d.items.count) files, \(d.ready.count) ready, \(d.waiting.count) to check, \(d.copies.count) copies; model: \(m.modelState)")
@@ -54,6 +55,14 @@ import TidyEngine
         note("memory: \(memory()) MB")
         if let n = ProcessInfo.processInfo.environment["TIDYFILES_MANY"].flatMap(Int.init) { await many(m, n) }
         await updates()
+    }
+    /// Stops in the middle of reading, as when you quit, and then takes the folder away while it is read. Made-up files only.
+    private static func saving(_ m: AppModel) async {
+        let made = join(m.support, "Practice/Reading"); try? Disk().mkdirAll(join(made, "Kept")); let r = (made as NSString).resolvingSymlinksInPath; for i in 0..<600 { try? "Note \(i) about the garden club and its plan for next week".write(toFile: join(r, "Kept/note \(i).txt"), atomically: true, encoding: .utf8) }
+        func saved() -> Int { (FileManager.default.contents(atPath: join(m.support, "cards.json")).flatMap { try? JSONDecoder().decode([Card].self, from: $0) } ?? []).filter { $0.root == r && $0.readAt > 0 }.count }
+        func read() -> Int { m.shelf.all.filter { $0.root == r && $0.readAt > 0 }.count }
+        m.settings.meaning = false; m.add(r, open: false); let job = Task { await m.indexAll() }; _ = await until(30) { read() >= 48 }; let n = read(); await m.finishSaving(); note("saving: \(n) read when the app was told to stop, \(saved()) written down")
+        if let s = m.settings.sources.first(where: { $0.path == r }) { note("saving: folder taken away with \(read()) of 600 read"); m.remove(s) }; await job.value; await m.finishSaving(); note("saving: after the reading ended \(read()) of its files are remembered, \(saved()) written down")
     }
     /// Presses the real menu item, as a person would, and takes a picture of the whole screen with the browser on it.
     private static func updates() async {

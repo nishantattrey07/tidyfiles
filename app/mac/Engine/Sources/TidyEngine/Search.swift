@@ -63,7 +63,8 @@ private let MON3 = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep
 private let KIND_HINT: [(Rx, [String], Set<String>)] = [
     ("screenshots?", ["screenshot"]), ("photos?|pictures?", ["photo"]), ("receipts?", ["receipt", "upi"]), ("invoices?", ["invoice"]), ("bills?", ["bill", "invoice"]), ("tickets?", ["ticket"]), ("recordings?|voice (?:notes?|memos?)", ["audio"]), ("videos?", ["video", "screenrec"]), ("books?", ["book"]), ("spreadsheets?", ["spreadsheet"]), ("bank statements?", ["statement"]), ("payslips?|salary slips?", ["payslip"]), ("installers?", ["installer"]),
 ].map { p, k in (Rx("\\b(?:\(p))\\b"), k, Set(tokens(Rx(#"[?()|:]"#).sub(p, " ")))) }
-private let rxToday = Rx(#"\btoday\b"#), rxYest = Rx(#"\byesterday\b"#), rxLastN = Rx(#"\b(?:last|past) (\d+|few) (day|week|month)s?\b"#), rxThisWeek = Rx(#"\bthis week\b"#), rxLastWeek = Rx(#"\blast week\b"#), rxThisMonth = Rx(#"\bthis month\b"#), rxLastMonth = Rx(#"\blast month\b"#), rxThisYear = Rx(#"\bthis year\b"#), rxLastYear = Rx(#"\blast year\b"#)
+private let rxToday = Rx(#"\btoday\b"#), rxYest = Rx(#"\byesterday\b"#), rxLastN = Rx(#"\b(?:last|past) (?:(\d{1,3}|(?:a )?few|(?:a )?couple(?: of)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) )?(day|week|month|quarter|year)s?\b"#), rxPast = Rx(#"\blast (week|month|quarter|year)\b"#), rxThisQuarter = Rx(#"\bthis quarter\b"#), rxLastQuarter = Rx(#"\blast quarter\b"#), rxTaxYear = Rx(#"\b(this|last) (?:financial|fiscal|tax) year\b"#), rxThisWeek = Rx(#"\bthis week\b"#), rxLastWeek = Rx(#"\blast week\b"#), rxThisMonth = Rx(#"\bthis month\b"#), rxLastMonth = Rx(#"\blast month\b"#), rxThisYear = Rx(#"\bthis year\b"#), rxLastYear = Rx(#"\blast year\b"#)
+private let COUNTS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 private let rxMonth = Rx(#"\b(?:in |of |from )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\b\.? ?(20\d{2})?\b"#), rxInMay = Rx(#"\b(in|of|from) may\b"#), rxYear = Rx(#"\b(?:in |of |from |year )?(20\d{2})\b"#)
 private let rxUnder = Rx(#"\b(?:under|below|less than) (?:rs\.?|₹|\$|€|£)? ?([\d,]+)"#), rxOver = Rx(#"\b(?:over|above|more than) (?:rs\.?|₹|\$|€|£)? ?([\d,]+)"#), rxQExt = Rx(#"\s\.([a-z0-9]{2,5})\b|\b(pdf|docx|xlsx|png|jpe?g|csv)s?\b"#)
 
@@ -74,10 +75,17 @@ public func readQuery(_ q: String, now: Date = Date()) -> Query {
     func add(_ days: Int) -> String { isoLocal(localCal.date(byAdding: .day, value: days, to: now)!) }
     func range(_ a: String, _ b: String) { f.from = a; f.to = b }
     func month(_ yy: Int, _ mm: Int) { range("\(yy)-\(pad(mm))-01", "\(yy)-\(pad(mm))-\(pad(daysIn(yy, mm)))") }
+    func quarter(_ yy: Int, _ q: Int) { range("\(yy)-\(pad(q * 3 + 1))-01", "\(yy)-\(pad(q * 3 + 3))-\(pad(daysIn(yy, q * 3 + 3)))") }
     func cut(_ rx: Rx, _ fn: (Rx.Hit) -> Void) -> Bool { guard let x = rx.first(s) else { return false }; fn(x); s = s.replacingOccurrences(of: x[0], with: " "); return true }
     let sinceMonday = (c.weekday! + 5) % 7
     _ = cut(rxToday) { _ in range(isoLocal(now), isoLocal(now)) } || cut(rxYest) { _ in range(add(-1), add(-1)) }
-        || cut(rxLastN) { x in let n = Int(x[1]) ?? 3; range(x[2] == "month" ? isoLocal(localCal.date(byAdding: .month, value: -n, to: now)!) : add(-n * (x[2] == "week" ? 7 : 1)), isoLocal(now)) }
+        || cut(rxTaxYear) { x in let a = (m < 4 ? y - 1 : y) - (x[1] == "last" ? 1 : 0); range("\(a)-04-01", "\(a + 1)-03-31") } // April to March
+        || !rxPast.test(s) && cut(rxLastN) { x in // "last year" is the year before this one, "the last 2 years" end today
+            let w = x[1].split(separator: " ").map(String.init), n = w.isEmpty ? 1 : Int(w[0]) ?? COUNTS.firstIndex(of: w[0]).map { $0 + 1 } ?? (w.contains("couple") ? 2 : 3)
+            func back(_ u: Calendar.Component, _ k: Int) -> String { isoLocal(localCal.date(byAdding: u, value: -n * k, to: now)!) }
+            range(x[2] == "year" ? back(.year, 1) : x[2] == "quarter" ? back(.month, 3) : x[2] == "month" ? back(.month, 1) : back(.day, x[2] == "week" ? 7 : 1), isoLocal(now))
+        }
+        || cut(rxThisQuarter) { _ in quarter(y, (m - 1) / 3) } || cut(rxLastQuarter) { _ in let q = (m - 1) / 3; quarter(q == 0 ? y - 1 : y, q == 0 ? 3 : q - 1) }
         || cut(rxThisWeek) { _ in range(add(-sinceMonday), isoLocal(now)) } || cut(rxLastWeek) { _ in range(add(-sinceMonday - 7), add(-sinceMonday - 1)) }
         || cut(rxThisMonth) { _ in month(y, m) } || cut(rxLastMonth) { _ in month(m == 1 ? y - 1 : y, m == 1 ? 12 : m - 1) }
         || cut(rxThisYear) { _ in range("\(y)-01-01", "\(y)-12-31") } || cut(rxLastYear) { _ in range("\(y - 1)-01-01", "\(y - 1)-12-31") }

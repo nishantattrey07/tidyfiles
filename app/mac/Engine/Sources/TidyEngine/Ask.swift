@@ -6,7 +6,7 @@ public struct Answer: Hashable, Sendable { public var text: String; public var n
     public init(text: String, note: String? = nil, from: [Card] = [], quote: Bool = false, moment: Segment? = nil) { self.text = text; self.note = note; self.from = from; self.quote = quote; self.moment = moment }
 }
 
-private let rxMoney = Rx("how much|total|amount|cost|price|spen[dt]|paid|pay|कितन[ाेी]|कुल"), rxWhen = Rx(#"\bwhen\b|what date|which day|due|कब|तारीख"#), rxMany = Rx("how many|number of|कितने"), rxSum = Rx("spen[dt]|in total|altogether|all my|sum of|did i (pay|spend|send|give)|i (have |had )?(paid|spent|sent|gave)|कुल"), rxPaidTo = Rx(#"\b(paid|pay|sent|send|gave|give|transfer(red)?)\b.*\bto\b"#), rxLast = Rx(#"\b(last|latest|most recent)\b"#), rxDue = Rx(any: #"(due date|due on|pay before|देय तिथि)[\s:]*([^\n]{4,24})"#), rxGap = Rx(#"\s{2,}.*$"#), rxSentence = Rx(#"(?<=[.।?!])\s+"#)
+private let rxMoney = Rx("how much|total|amount|cost|price|spen[dt]|paid|pay|कितन[ाेी]|कुल"), rxWhen = Rx(#"\bwhen\b|what date|which day|due|कब|तारीख"#), rxMany = Rx("how many|number of|कितने"), rxSum = Rx("spen[dt]|in total|altogether|all my|sum of|did i (pay|spend|send|give)|i (have |had )?(paid|spent|sent|gave)|have i (paid|spent|sent|given)|कुल"), rxMine = Rx("spen[dt]|did i (pay|spend|send|give)|i (have |had )?(paid|spent|sent|gave)|have i (paid|spent|sent|given)"), rxPaidTo = Rx(#"\b(paid|pay|sent|send|gave|give|transfer(red)?)\b.*\bto\b"#), rxLast = Rx(#"\b(last|latest|most recent)\b"#), rxDue = Rx(any: #"(due date|due on|pay before|देय तिथि)[\s:]*([^\n]{4,24})"#), rxGap = Rx(#"\s{2,}.*$"#), rxSentence = Rx(#"(?<=[.।?!])\s+"#)
 private let ASKING = Set("spend spent spending total pay paid cost costs price amount money much altogether sum number buy bought due date day charge charged bill receipt invoice".split(separator: " ").map(String.init))
 private let SPENT = Set(["invoice", "receipt", "upi", "bill", "ticket", "hotel", "insurance", "medical"])
 
@@ -26,10 +26,27 @@ private func paidTo(_ Q: Query, _ l: [Card]) -> [Card] {
     let own = l.filter { $0.kind == "upi" || $0.sender == nil || !about.isDisjoint(with: tokens("\($0.sender ?? "") \($0.name)").map(single)) }
     return own.isEmpty ? l : own
 }
+/// What a picture of a UPI payment says happened. The word that comes first counts: help at the foot of the page names the others too.
+private let rxFailed = Rx(#"\b(failed|declined|unsuccessful|cancell?ed|expired|pending)\b|\bnot (been )?(completed|successful|processed)\b|विफल|असफल"#), rxWent = Rx(#"(?<!not )(?<!not been )\b(completed|success(ful|fully)?)\b|सफल"#)
+private let rxIn = Rx(#"\b(received from|money received|you (have )?received|credited to|you requested)\b"#), rxOut = Rx(#"\b(paid to|sent to|you (have )?(paid|sent)|debited|requested money from you)\b"#), rxSide = Rx(#"(?:^|\n)\s*(to|from)\b"#)
+/// False for money that came in and for a payment that did not go through. True when the picture does not say.
+func wentOut(_ c: Card) -> Bool {
+    guard c.kind == "upi" else { return true }; let t = fold(c.text)
+    if let f = rxFailed.first(t), f.at < rxWent.first(t)?.at ?? .max { return false }
+    if let i = rxIn.first(t)?.at { return (rxOut.first(t)?.at ?? .max) < i }
+    return rxOut.test(t) || rxSide.first(t)?[1] != "from"
+}
+private let rxNumbered = Rx(#"\b(?:transaction|txn|utr|upi|reference|ref|order|receipt|invoice|bill)\.? ?(?:ref(?:erence)?\.? ?)?(?:id\b|no\b|number\b|#)\.?\s*[:#]?\s*((?=[a-z-]*\d)[a-z0-9-]{2,})"#), rxClock = Rx(#"\b(\d{1,2}:\d{2}) ?([ap])\.?m\b"#)
+/// Two papers of one kind, sender, day and amount are two payments only when their numbers, or else their times, say so.
+private func twoPayments(_ a: Card, _ b: Card) -> Bool {
+    func all(_ rx: Rx, _ c: Card) -> Set<String> { Set(rx.all(fold(c.text)).map { $0[1] + $0[2] }) }
+    let x = all(rxNumbered, a), y = all(rxNumbered, b); if !x.isEmpty, !y.isEmpty { return x.isDisjoint(with: y) }
+    let p = all(rxClock, a), q = all(rxClock, b); return !p.isEmpty && !q.isEmpty && p.isDisjoint(with: q)
+}
 /// The same bill saved twice, or a receipt beside its UPI screenshot, is one payment.
 func onePerPayment(_ l: [Card]) -> [Card] {
     var kept: [Card] = []
-    for d in l where !kept.contains(where: { $0.date != nil && $0.date == d.date && $0.amount?.text == d.amount?.text && ($0.kind != d.kind || $0.sender == d.sender) }) { kept.append(d) }
+    for d in l where !kept.contains(where: { $0.date != nil && $0.date == d.date && $0.amount?.text == d.amount?.text && ($0.kind != d.kind || ($0.sender == d.sender && !twoPayments($0, d))) }) { kept.append(d) }
     return kept
 }
 public func sums(_ l: [Card]) -> [Money] {
@@ -50,6 +67,7 @@ public func answer(_ question: String, _ hits: [Found], now: Date = Date()) -> A
     if rxMoney.test(q) {
         var paid = near.map(\.card).filter { $0.amount != nil }
         if rxPaidTo.test(q) { paid = paidTo(Q, paid) }
+        if rxPaidTo.test(q) || rxMine.test(q) { let l = paid.filter(wentOut); if l.isEmpty, !paid.isEmpty { return Answer(text: "I found no payment of yours that went through.", note: "Money you received and payments that failed are not counted.", from: paid) }; paid = l }
         if rxLast.test(Q.clean), let day = paid.compactMap(\.date).max() {
             let l = onePerPayment(paid.filter { $0.date == day }); if l.count == 1 { return Answer(text: one(l[0]), from: l) }
             return Answer(text: "\(sums(l).map(\.text).joined(separator: " and ")) across \(l.count) files, on \(niceDate(day)).", from: l)
