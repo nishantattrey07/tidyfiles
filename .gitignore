@@ -1,0 +1,9 @@
+node_modules/
+app/mac-check-files/
+app/dist/models/
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+app/mac/Vendor/tesseract/
+app/mac/Vendor/leptonica/
