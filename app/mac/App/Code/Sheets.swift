@@ -113,16 +113,18 @@ struct WhySheet: View {
 
 struct ViewerState: Equatable { var cards: [Card]; var at: Int; var moment: Double? = nil; var card: Card { cards[min(at, cards.count - 1)] } }
 struct ViewerSheet: View {
-    @Environment(AppModel.self) var m; @State private var sum: [String] = []; @State private var busy = false; @State private var translated = ""; @State private var config: TranslationSession.Configuration?; @State private var source = ""; @State private var player: AVPlayer?; @FocusState private var focus: Bool
+    @Environment(AppModel.self) var m; @State private var sum: [String] = []; @State private var busy = false; @State private var translated = ""; @State private var config: TranslationSession.Configuration?; @State private var source = ""; @State private var player: AVPlayer?; @State private var words = false; @FocusState private var focus: Bool
     var body: some View {
         if let v = m.viewer {
             let c = v.card
-            HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                top(c, v); Tint.cardEdge.frame(height: 1)
+                HStack(spacing: 0) {
                 Group { if ["audio", "video"].contains(c.group) { if let p = player { PlayerView(player: p) } else { Color.clear } } else { QuickLook(path: c.path) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Tint.well)
-                ScrollView { side(c) }.frame(width: 270)
+                Tint.cardEdge.frame(width: 1); ScrollView { side(c) }.frame(width: 272)
+                }
             }
-            .background(Tint.marble).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Tint.cardEdge)).shadow(color: .black.opacity(0.3), radius: 40, y: 18).padding(.horizontal, 60).padding(.vertical, 46)
-            .overlay(alignment: .topTrailing) { Button { m.viewer = nil } label: { Image(systemName: "xmark") }.buttonStyle(RoundButton(size: 30)).padding(56).keyboardShortcut(.cancelAction).say(String(localized: "Close")) }
+            .background(Tint.marble).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Tint.cardEdge)).shadow(color: .black.opacity(0.3), radius: 40, y: 18).frame(maxWidth: 1240).padding(.horizontal, 44).padding(.vertical, 40).frame(maxWidth: .infinity, maxHeight: .infinity)
             .focusable().focusEffectDisabled().focused($focus).onAppear { focus = true; load(c, v.moment) }.onChange(of: c.path) { load(m.viewer?.card ?? c, m.viewer?.moment) }.onDisappear { player?.pause() }
             .onKeyPress(.leftArrow) { go(-1) }.onKeyPress(.rightArrow) { go(1) }.onKeyPress(.upArrow) { go(-1) }.onKeyPress(.downArrow) { go(1) }.onKeyPress(.space) { m.viewer = nil; return .handled }
             .translationTask(config) { s in let t = source; if let r = try? await s.translate(t) { translated = r.targetText } else { translated = String(localized: "macOS could not translate this. The language may still need a download in System Settings.") }; busy = false }
@@ -131,12 +133,31 @@ struct ViewerSheet: View {
     }
     private func go(_ d: Int) -> KeyPress.Result { guard let v = m.viewer, v.cards.count > 1 else { return .ignored }; m.viewer = ViewerState(cards: v.cards, at: (v.at + d + v.cards.count) % v.cards.count); return .handled }
     private func load(_ c: Card, _ t: Double?) { sum = []; translated = ""; config = nil; player?.pause(); player = nil; if ["audio", "video"].contains(c.group) { let p = AVPlayer(url: URL(fileURLWithPath: c.path)); if let t { p.seek(to: CMTime(seconds: max(0, t - 0.5), preferredTimescale: 600)); p.play() }; player = p } }
+    /// The name and everything you can do with the file, in one row. Nothing lies over the page itself.
+    private func top(_ c: Card, _ v: ViewerState) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: c.name).type(14.5, .semibold).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle).help(Text(verbatim: c.name)); Spacer(minLength: 12)
+            if v.cards.count > 1 {
+                Button { _ = go(-1) } label: { Image(systemName: "chevron.left") }.buttonStyle(RoundButton()).say(String(localized: "The file before (←)"))
+                Text("\(v.at + 1) of \(v.cards.count)").type(12).monospacedDigit().foregroundStyle(Tint.soft).fixedSize()
+                Button { _ = go(1) } label: { Image(systemName: "chevron.right") }.buttonStyle(RoundButton()).say(String(localized: "The next file (→)")).padding(.trailing, 6)
+            }
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: c.path)]) }.buttonStyle(QuietButton()).fixedSize()
+            Button("Open") { NSWorkspace.shared.open(URL(fileURLWithPath: c.path)) }.buttonStyle(QuietButton(tint: Tint.green)).fixedSize()
+            Button { m.viewer = nil } label: { Image(systemName: "xmark") }.buttonStyle(RoundButton()).keyboardShortcut(.cancelAction).say(String(localized: "Close")).padding(.leading, 6)
+        }.padding(.leading, 18).padding(.trailing, 12).frame(height: 52)
+    }
+    /// Where the file is, or where Sort will put it.
+    @ViewBuilder private func place(_ c: Card) -> some View {
+        if !c.folder.isEmpty { FolderPill(folder: c.folder) }
+        else if let i = m.desks[c.root]?.items.first(where: { $0.card.path == c.path }), i.on || i.waits { HStack(spacing: 6) { StoneShape().fill(i.waits ? Tint.gold : Tint.stone(i.folder)).frame(width: 9, height: 9); (i.waits ? Text("To check") : Text("Goes to \(i.folder.replacingOccurrences(of: "/", with: " › "))")).type(11.5, .medium).lineLimit(1) }.foregroundStyle(Tint.soft).padding(.horizontal, 9).frame(height: 22).background(Capsule().fill(Tint.well)) }
+        else { FolderPill(folder: String(localized: "Loose")) }
+    }
     @ViewBuilder private func side(_ c: Card) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: c.name).type(16, .semibold).foregroundStyle(Tint.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).padding(.trailing, 30); FolderPill(folder: c.folder)
+            place(c)
             VStack(alignment: .leading, spacing: 6) { fact("Kind", c.label); fact("From", c.sender); fact("Date", niceDate(c.day)); fact("Amount", c.amount?.text); fact("Shows", c.about); fact("Calendar", c.event); fact("Camera", c.camera); fact("Size", sizeText(c.size)); fact("Length", c.duration.map(clock)) }
-            VStack(alignment: .leading, spacing: 8) {
-                Button("Open") { NSWorkspace.shared.open(URL(fileURLWithPath: c.path)) }.buttonStyle(QuietButton(tint: Tint.green)); Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: c.path)]) }.buttonStyle(QuietButton())
+            Flow(spacing: 8) {
                 if c.text.count > 200 { Button("Sum It Up") { Task { await sumUp(c) } }.buttonStyle(QuietButton()).disabled(busy) }
                 if c.text.count > 20 { Menu("Translate") { ForEach(["en", "hi", "es", "de", "fr", "ja"], id: \.self) { l in Button { source = String(c.text.prefix(3000)); busy = true; translated = ""; let t = Locale.Language(identifier: l); if config?.target == t { config?.invalidate() } else { config = .init(target: t) } } label: { Text(verbatim: Locale(identifier: l).localizedString(forLanguageCode: l)?.capitalizedFirst ?? l) } } }.menuStyle(.button).buttonStyle(QuietButton()).fixedSize() }
             }
@@ -144,7 +165,12 @@ struct ViewerSheet: View {
             if !sum.isEmpty { block("In short") { ForEach(sum, id: \.self) { s in HStack(alignment: .firstTextBaseline, spacing: 7) { StoneShape().fill(Tint.green).frame(width: 6, height: 6); Text(verbatim: s).type(12).foregroundStyle(Tint.ink).fixedSize(horizontal: false, vertical: true) } } } }
             if !translated.isEmpty { block("Translated") { Text(verbatim: translated).type(12).foregroundStyle(Tint.ink).textSelection(.enabled) } }
             if !c.segments.isEmpty { block("What is said") { ForEach(Array(c.segments.enumerated()), id: \.offset) { _, s in Button { player?.seek(to: CMTime(seconds: s.at, preferredTimescale: 600)); player?.play() } label: { HStack(alignment: .firstTextBaseline, spacing: 8) { Text(verbatim: clock(s.at)).type(11, .semibold).monospacedDigit().foregroundStyle(Tint.green); Text(verbatim: s.text).type(12).foregroundStyle(Tint.ink).multilineTextAlignment(.leading) } }.buttonStyle(.plain) } } }
-            else if !c.text.isEmpty { block("What I read") { Text(verbatim: String(c.text.prefix(1500))).type(11).foregroundStyle(Tint.soft).textSelection(.enabled) } }
+            else if !c.text.isEmpty { // the page beside it says the same, so this opens only when you want to check the reading
+                VStack(alignment: .leading, spacing: 7) {
+                    Button { withAnimation(.snappy) { words.toggle() } } label: { HStack(spacing: 5) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(words ? 90 : 0)); Text("What I read").type(11.5, .semibold) }.foregroundStyle(Tint.faint).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityValue(words ? Text("Open") : Text("Closed"))
+                    if words { Text(verbatim: String(c.text.prefix(1500))).type(11).foregroundStyle(Tint.soft).textSelection(.enabled) }
+                }
+            }
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
     }
     @ViewBuilder private func fact(_ k: LocalizedStringKey, _ v: String?) -> some View { if let v, !v.isEmpty { HStack(alignment: .firstTextBaseline) { Text(k).type(11.5).foregroundStyle(Tint.faint).frame(width: 62, alignment: .leading); Text(verbatim: v).type(12, .medium).foregroundStyle(Tint.ink).textSelection(.enabled) } } }

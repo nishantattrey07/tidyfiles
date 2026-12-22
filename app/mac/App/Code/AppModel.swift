@@ -84,6 +84,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
         // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
         if (settings.readers ?? 1) < 2 { shelf = Shelf(shelf.all.map { var c = $0; c.readAt = 0; return c }); saveCards(); settings.readers = 2 }
+        // Kinds and senders in the saved list were found by older rules: they are found again from the saved text, without reading a file.
+        if (settings.labels ?? 1) < 2 { settings.labels = 2; if !shelf.cards.isEmpty { contextChanged(labels: true) } }
         if let b = store.load([String: [UInt64]].self, "baseline.json") { baseline = b.mapValues(Set.init) }
         if fixed > 0 { toast = Toast(text: String(localized: "TidyFiles had stopped in the middle of a sort"), detail: String(localized: "I checked every file. Nothing is lost, and History shows where each one is.")) }
         if settings.sources.isEmpty { welcome = true } else { page = .folder(settings.sources[0].path); watch(); Task { await indexAll(); await learnFromFinder() } }

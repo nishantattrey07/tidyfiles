@@ -229,7 +229,10 @@ public func findSender(_ text: String) -> Sender? {
     let bytes = Array(fold(String(text.prefix(6000))).utf8)
     // A labelled seller beats a brand that is only mentioned (the bank that paid, the app that sent it).
     var brands: [(String, Int)] = []
-    for (name, keys) in SENDER_KEYS { let at = keys.map { wordFind(bytes, $0) }.filter { $0 >= 0 }.min(); if let at { brands.append((name, at)) } }
+    // "Bank Name: …" says where to pay, not who wrote. Only on a statement is that bank the sender.
+    func payHere(_ at: Int) -> Bool { rxPayHere.test(String(decoding: bytes[max(0, at - 70)..<at], as: UTF8.self)) }
+    let ofBank = rxStatement.test(String(decoding: bytes.prefix(1500), as: UTF8.self))
+    for (name, keys) in SENDER_KEYS { let at = keys.map { wordFind(bytes, $0) }.filter { $0 >= 0 }.min(); if let at, ofBank || !payHere(at) { brands.append((name, at)) } }
     brands.sort { $0.1 < $1.1 }
     if let lab = rxLabel.first(asciiDigits(text)) {
         if let b = brands.first(where: { fold(lab[1]).contains($0.0.lowercased()) }) { return Sender(name: b.0, how: "label") }
@@ -239,11 +242,15 @@ public func findSender(_ text: String) -> Sender? {
     if let b = brands.first, b.1 < 1200 { return Sender(name: b.0, how: "brand") }
     // Letterhead: one of the first lines, short, starts with a capital, not a title word.
     let lines = text.split(separator: "\n").map { squash(String(squash(String($0)).split(separator: ",").first ?? "")) }.filter { !$0.isEmpty }.prefix(4)
-    for l in lines where l.count <= 44 && l.count >= 3 && !NOT_SENDER.test(l) && !Rx.threeDigits.test(l) && rxLetterhead.test(l) { return Sender(name: cleanOrg(l), how: "letterhead") }
+    // A firm that is registered for GST may have any name, so there two to four words in capitals are enough. What follows "To" is the customer.
+    let firm = rxGST.test(String(text.prefix(1500)))
+    for l in lines.prefix(while: { !rxTo.test($0) }) where l.count <= 44 && l.count >= 3 && !NOT_SENDER.test(l) && !Rx.threeDigits.test(l) && (rxLetterhead.test(l) || firm && rxCapsLine.test(l) && rxShopName.test(l) && !rxPaperName.test(l)) { return Sender(name: cleanOrg(l), how: "letterhead") }
     // A slip from a shop starts with its name, whatever the shop sells: two to four words with capitals, and a receipt or a total below.
     if let l = lines.first, rxShopName.test(l), !NOT_SENDER.test(l), !rxPaperName.test(l), rxSlip.test(asciiDigits(String(text.prefix(1500)))) { return Sender(name: cleanOrg(l), how: "letterhead") }
     return nil
 }
+private let rxGST = Rx(any: #"\bgst(in)?\b"#), rxTo = Rx(any: #"^to\b"#)
+private let rxPayHere = Rx(#"\b(bank name|name of (the )?bank|bank details|bank a/?c|beneficiary bank|our bank|drawn on)\b[^\n]*\n?[^\n]*$"#), rxStatement = Rx(#"\b(statement|passbook)\b"#)
 private let rxShopName = Rx(#"^[A-Z][\p{L}'&.]*( (&|and|of|[A-Z][\p{L}'&.]*)){1,3}$"#), rxPaperName = Rx(any: #"\b(pass|agreement|certificate|card|slip|form|policy|report|notes?|plan|payment|paid|delivery|services?|sales?|cash|credit|debit|memo|successful|transaction|transfer|booking|reservation|letter|application|list|budget|government|department|republic|quotation|estimate|purchase)\b"#)
 private let rxSlip = Rx(any: #"\b(receipt no|receipt number|bill no|bill number|cash memo|invoice no|gstin)\b[\s\S]*\btotal\b"#)
 extension Rx { static let threeDigits = Rx(#"\d{3}"#) }

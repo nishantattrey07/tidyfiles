@@ -53,6 +53,7 @@ private let SUBTYPE: [String: [(Rx, String)]] = [
     "medical": [(Rx("prescription|पर्चा|処方箋"), "Prescription"), (Rx("discharge"), "Discharge summary"), (Rx("report|रिपोर्ट"), "Lab report")],
     "ticket": [(Rx("boarding pass|boarding time|bordkarte|搭乗券"), "boarding pass"), (Rx("train|irctc|coach|ट्रेन|乗車券"), "train ticket"), (Rx("flight|airline"), "flight ticket"), (Rx(#"\bbus\b"#), "bus ticket")],
     "bill": [(Rx("electric|बिजली|kwh|वीज|電気"), "electricity bill"), (Rx("broadband"), "broadband bill"), (Rx("postpaid|mobile"), "mobile bill"), (Rx(#"\bgas\b"#), "gas bill"), (Rx("water|पानी"), "water bill")],
+    "invoice": [(Rx(#"^((?!invoice)[\s\S]){0,2000}?\bquotation\b"#), "Quotation")],
     "statement": [(Rx("credit card"), "credit card statement")],
 ]
 public func subtype(_ kind: String, _ text: String) -> String? {

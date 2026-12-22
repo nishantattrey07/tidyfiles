@@ -69,6 +69,13 @@ final class FindTests: XCTestCase {
         let none = ask("how much did I pay to Asha Example?", not); XCTAssertFalse(none.text.contains("₹"), none.text); XCTAssertEqual(none.from.count, 5)
         XCTAssertTrue(ask("how much money came from Asha Example", [not[0]]).text.hasPrefix("₹900"), "a question about money that came in still finds it")
     }
+    /// The bank in the payment details did not send the paper.
+    func testTheBankInThePaymentDetailsIsNotTheSender() {
+        let offer = "GST NO.: 00ABCDE0000F0Z0 MOB. NO.: 0000000000\nTT WORKSHOP\nUnit 7, Mill Lane, Pune\nDate: 14/10/2026\nTo,\nLantern Drinks Limited\nSubject: Quotation for copper kettles\nKettle 3 400 1,200\nBANK DETAILS\nBank Name: Bank of Baroda\nIFSC: XXXX0000000\nTotal 1,200"
+        XCTAssertEqual(findSender(offer)?.name, "TT Workshop"); XCTAssertNil(findSender("GSTIN 00ABCDE0000F0Z0\nTo,\nCOPPER KETTLES\nTotal 5"), "the customer"); XCTAssertNil(findSender("quotation for kettles\nbank details: hdfc bank, pune")?.name)
+        XCTAssertEqual(findSender("HDFC Bank\nStatement of account\nBank Name: HDFC Bank")?.name, "HDFC Bank"); XCTAssertEqual(findSender("Account statement\nBank Name: HDFC Bank\nOpening balance 10")?.name, "HDFC Bank")
+        XCTAssertEqual(subtype("invoice", offer), "Quotation"); XCTAssertNil(subtype("invoice", "Tax invoice no 5, as in our quotation no 2"))
+    }
     /// Two equal payments on one day are two when their numbers or times differ, and one when it is the same payment saved twice.
     func testEqualPaymentsOnOneDay() {
         func sum(_ a: String, _ b: String) -> String { let l = [pay("a.png", "Paid to Juniper Bakery\n₹120\nCompleted\n\(a)", "2026-12-03"), pay("b.png", "Paid to Juniper Bakery\n₹120\nCompleted\n\(b)", "2026-12-03")], q = "how much did I pay to Juniper Bakery"; return answer(q, search(WordIndex(l), q, now: NOW), now: NOW).text }
