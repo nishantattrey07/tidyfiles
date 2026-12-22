@@ -1,0 +1,129 @@
+import Foundation
+
+public let SURE = 0.7
+
+/// A loose file on disk.
+public struct FileInfo: Codable, Hashable, Sendable {
+    public var name: String; public var ext: String; public var group: String; public var path: String; public var folder = ""; public var size: Int64 = 0; public var mtime = 0.0; public var birth = 0.0; public var inode: UInt64 = 0
+    public init(path: String, folder: String = "") { self.path = path; name = baseOf(path); ext = extOf(name); group = groupOf(name); self.folder = folder }
+}
+public struct Segment: Codable, Hashable, Sendable { public var at: Double; public var text: String; public init(at: Double, text: String) { self.at = at; self.text = text } }
+/// How a picture looks, in a few numbers: enough to find near-copies and pick the sharpest.
+public struct Look: Codable, Hashable, Sendable { public var mark: UInt64; public var sharp: Double; public var pixels: Int; public var w: Int; public var h: Int; public init(mark: UInt64, sharp: Double, pixels: Int, w: Int, h: Int) { self.mark = mark; self.sharp = sharp; self.pixels = pixels; self.w = w; self.h = h } }
+
+/// What was read inside a file.
+public struct Reading: Codable, Hashable, Sendable {
+    public var text = ""; public var title: String? = nil; public var pages = 0; public var how: String? = nil; public var takenDate: String? = nil; public var takenTime: String? = nil; public var place: String? = nil
+    public var locked = false; public var problem: String? = nil; public var about: String? = nil; public var labels: [String] = []; public var photoGroup: String? = nil; public var segments: [Segment] = []; public var duration: Double? = nil; public var look: Look? = nil; public var camera: String? = nil
+    public init() {}
+}
+/// What the on-device language model said. Nil when there is no such model on this Mac.
+public struct ModelSays: Codable, Hashable, Sendable { public var kind: String? = nil; public var title: String? = nil; public var sender: String? = nil; public init(kind: String? = nil, title: String? = nil, sender: String? = nil) { self.kind = kind; self.title = title; self.sender = sender } }
+
+public enum RenameWhich: String, Codable, CaseIterable, Sendable { case unclear, all, never }
+
+public struct Suggestion: Codable, Hashable, Sendable {
+    public var kind: String; public var label: String; public var conf: Double; public var sure: Bool; public var folder: String; public var stem: String; public var renamed: Bool; public var why: [String]
+    public var date: String? = nil; public var amount: Money? = nil; public var sender: String? = nil; public var title: String? = nil; public var alt: String? = nil; public var rule: String? = nil; public var leave = false
+}
+public struct Context: Sendable {
+    public var bayes: Bayes? = nil; public var rules: [Rule] = []; public var learned = Memory(); public var folderNames: [String: String] = [:]; public var rename: RenameWhich = .unclear; public var dateAt: DateAt = .start; public var photoGroups = true; public var fyStart = 4; public var today: String? = nil
+    public init() {}
+}
+
+private let rxShot = Rx(any: #"^(screen ?shot|simulator screen|स्क्रीनशॉट|bildschirmfoto|captura de pantalla|capture d['’]écran|スクリーンショット)|\bscreenshot\b"#)
+private let rxScreenRec = Rx(any: #"^(screen ?recording|screen-?rec|bildschirmaufnahme|grabación de pantalla|画面収録)"#)
+private let rxCamera = Rx(any: #"^(img|dsc|dscn|dscf|pxl|mvimg|p\d{7}|dji|gopr|image from ios|fullsizerender|whatsapp image|photo)[ _-]?"#)
+private let PLAIN: [String: String] = ["pptx": "presentation", "odp": "presentation", "key": "presentation", "ppt": "presentation", "xlsx": "spreadsheet", "ods": "spreadsheet", "csv": "spreadsheet", "tsv": "spreadsheet", "xls": "spreadsheet", "numbers": "spreadsheet"]
+public let HOW: [String: String] = ["ocr": "Your Mac read the text in the picture", "speech": "The name comes from what is said in it", "describe": "Your Mac looked at the picture", "event": "Your calendar had something at that time"]
+
+/// One file in, one suggestion out: kind, name, folder, how sure, and why.
+public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context = Context(), model: ModelSays? = nil) -> Suggestion {
+    let text = read.text
+    var why: [String] = [], kind = "note", conf = 0.2, hits: [String] = [], alt: String?
+    let g = file.group
+    func fixed(_ k: String, _ c: Double, _ r: String) { kind = k; conf = c; why.append(r) }
+    func paper() -> Verdict { let j = judge(text, bayes: ctx.bayes, pages: read.pages, ext: file.ext); hits = j.hits; alt = j.alt; return j }
+    let none = Verdict(kind: nil, conf: 0, hits: [], alt: nil, agree: false)
+    let enough = text.count > (hasNonASCII(text) ? 12 : 25)
+
+    switch g {
+    case "installer": fixed("installer", 0.96, ".\(file.ext) files install apps")
+    case "archive": fixed("archive", 0.93, ".\(file.ext) files are packed archives")
+    case "code": fixed("code", 0.88, ".\(file.ext) is a code or data file")
+    case "font": fixed("font", 0.9, "A font file")
+    case "design": fixed("design", 0.88, "A drawing or design file")
+    case "audio": fixed("audio", 0.93, "A sound file")
+    case "video": rxScreenRec.test(file.name) ? fixed("screenrec", 0.95, "A screen recording") : fixed("video", 0.93, "A video file")
+    case "book": fixed("book", 0.95, ".\(file.ext) files are e-books")
+    case "image":
+        let shot = rxShot.test(file.name)
+        let j = enough ? paper() : none
+        // A photo or a screenshot of a paper is treated as that paper.
+        if let k = j.kind, j.conf >= (shot ? 0.78 : 0.6), !["letter", "book", "study", "resume", "paper"].contains(k) { kind = k; conf = j.conf }
+        else if shot { hits = []; fixed("screenshot", 0.95, "The Mac or phone named it a screenshot") }
+        else if read.takenDate != nil || rxCamera.test(file.name) {
+            hits = []
+            fixed("photo", text.count > 120 ? 0.6 : 0.9, read.takenDate != nil ? "It has a camera date inside" : "The name comes from a camera or phone")
+            if text.count > 120 { why.append("It has a lot of text, so it may be a photo of a paper") }
+        } else { hits = []; fixed("photo", text.count > 120 ? 0.5 : 0.72, "A picture") }
+    case "pdf", "office", "oldoffice", "text":
+        let j = enough ? paper() : none
+        if let p = PLAIN[file.ext], j.conf < 0.8 { hits = []; fixed(p, 0.88, ".\(file.ext) files are \(KINDS[p]!.plural)") }
+        else if let k = j.kind { kind = k; conf = j.conf }
+        else if g == "text" { fixed("note", 0.72, "A plain text file") }
+        else { fixed("note", read.locked || read.problem != nil ? 0.2 : 0.35, read.locked ? "Locked with a password, so I could not read inside" : read.problem.map { "I could not read inside: \($0)" } ?? "I could not find enough readable text inside") }
+        if g == "text", conf < 0.45 { kind = "note"; conf = 0.72; hits = []; why.append("Plain text, with no sign of a special kind") }
+    default: fixed("note", 0.2, file.ext.isEmpty ? "The file has no ending, so its type is unclear" : "I don’t know .\(file.ext) files")
+    }
+    if !hits.isEmpty { why.append("The text says " + hits.prefix(4).map { "“\($0)”" }.joined(separator: ", ")) }
+
+    // Reader 3: the on-device model, only asked when the first two are not sure.
+    if let m = model?.kind, let mk = KINDS[m] {
+        if m == kind { conf = max(conf, 0.82); why.append("Apple’s on-device model agrees") }
+        else if conf < 0.4 || (kind == "photo" && mk.isPaper) { alt = kind; kind = m; conf = 0.72; why.append("Apple’s on-device model read it as \(mk.label.lowercased())") }
+        else if conf < SURE { alt = m; conf = min(conf, 0.6); why.append("Apple’s on-device model thinks it is \(mk.label.lowercased()), so please check") }
+    }
+
+    let K = KINDS[kind]!, isPaper = K.isPaper || kind == "note"
+    let dateHit = isPaper ? bestDate(text, today: ctx.today ?? isoLocal(Date())) : nil
+    let date = dateHit?.iso ?? (isPaper ? dateInName(file.name) : nil)
+    let amount = K.money ? bestAmount(text) : nil
+    let quiet = ["identity", "resume", "book", "paper", "study", "note", "letter"].contains(kind)
+    let sender = (isPaper && !quiet ? findSender(text)?.name : nil) ?? (isPaper && !quiet ? model?.sender : nil)
+    let title = read.about ?? model?.title ?? read.title
+
+    // Folder: your rule first, then what you taught it, then the drawer for the kind.
+    func named(_ f: String) -> String { ctx.folderNames[f] ?? f }
+    var folder = named(K.folder), by: SplitBy?
+    let rule = ctx.rules.first { $0.on && matches($0.when, kind: kind, ext: file.ext, name: file.name, text: text, sender: sender ?? "") }
+    if let r = rule, r.then.leave { return Suggestion(kind: kind, label: K.label, conf: 1, sure: true, folder: "", stem: stemOf(file.name), renamed: false, why: ["Your rule: \(r.text)"], rule: r.id, leave: true) }
+    if let r = rule, let f = r.then.folder { folder = named(f); by = r.then.by; conf = max(conf, 0.97); why.insert("Your rule: \(r.text)", at: 0) }
+    else {
+        let s = sender.flatMap { ctx.learned.sender[$0.lowercased()] }
+        if let L = s ?? ctx.learned.kind[kind], L.n >= 2 { folder = L.folder; conf = max(conf, 0.85); why.append("You put the last \(L.n) \(s != nil ? "from \(sender!)" : K.plural) in \(L.folder)") }
+        else if kind == "photo", ctx.photoGroups, let p = read.photoGroup { folder += "/\(p)" }
+    }
+    let day = date ?? read.takenDate ?? dateInName(file.name) ?? (file.birth > 0 ? isoLocal(ms: file.birth) : nil)
+    var sub: String?
+    switch by {
+    case .year: sub = day?.head(4); case .month: sub = day.map { "\($0.head(4))/\($0.head(7))" }; case .fy: sub = day.map { financialYear($0, startMonth: ctx.fyStart) }
+    case .sender: sub = sender?.replacingOccurrences(of: "/", with: "-"); case .kind: sub = K.label; case nil: break
+    }
+    if let sub { folder += "/\(sub)" }
+
+    // Name
+    let clear = !isUnclear(file.name)
+    var stem = stemOf(file.name), renamed = false
+    if ctx.rename != .never, !clear || ctx.rename == .all {
+        let made = composeName(NameParts(kind: kind, text: text, title: title, date: date, sender: sender, amount: amount, name: file.name, ext: file.ext, birth: file.birth > 0 ? file.birth : nil, takenDate: read.takenDate, takenTime: read.takenTime, modelTitle: model?.title), dateAt: ctx.dateAt)
+        if let made, !made.isEmpty { if made != stem { stem = made; renamed = true } }
+        else if !clear { why.append("I kept the name because I found nothing better inside") }
+    } else if clear { why.append("The name is already clear, so I kept it") }
+    if renamed {
+        let used = [dateHit.map { "date \($0.iso)" }, amount.map { "total \($0.text)" }, sender.map { "from \($0)" }].compactMap { $0 }
+        if !used.isEmpty { why.append("Name made from: \(used.joined(separator: ", "))") }
+    }
+    if let h = read.how { why.append(HOW[h] ?? h) }
+    return Suggestion(kind: kind, label: cap1(subtype(kind, text) ?? K.label), conf: (conf * 100).rounded() / 100, sure: conf >= SURE, folder: folder, stem: stem, renamed: renamed, why: why, date: date, amount: amount, sender: sender, title: title.map { squash($0).head(160) }, alt: alt, rule: rule?.id)
+}
