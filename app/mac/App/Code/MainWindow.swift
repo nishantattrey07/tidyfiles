@@ -124,8 +124,13 @@ struct AutoCard: View {
     }
 }
 
+/// How long a message stays. Each message has a line of its own: it is as wide as that message and only shrinks, whatever stood there before.
+private struct TimeLine: View {
+    var seconds: Double; var tint: Color; @State private var left = 1.0
+    var body: some View { Capsule().fill(tint).frame(height: 2).scaleEffect(x: left, anchor: .leading).onAppear { withAnimation(.linear(duration: seconds)) { left = 0 } }.accessibilityHidden(true) }
+}
 struct ToastView: View {
-    @Environment(AppModel.self) var m; @State private var left = 1.0
+    @Environment(AppModel.self) var m
     var body: some View {
         if let t = m.toast {
             HStack(spacing: 12) {
@@ -135,9 +140,9 @@ struct ToastView: View {
                 if let r = t.root, t.run != nil { Button("Show in Finder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: r) }.buttonStyle(QuietButton()) }
                 Button { m.toast = nil } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Tint.faint).frame(width: 22, height: 22).contentShape(Rectangle()) }.buttonStyle(.plain).say(String(localized: "Close"))
             }.padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 11).background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tint.card).shadow(color: .black.opacity(0.2), radius: 22, y: 8)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Tint.cardEdge))
-                .overlay(alignment: .bottomLeading) { GeometryReader { g in Capsule().fill(t.bad ? Tint.red : Tint.green).frame(width: max(0, (g.size.width - 32) * left), height: 2).offset(x: 16, y: g.size.height - 3) } }
+                .overlay(alignment: .bottom) { TimeLine(seconds: t.run != nil ? 12 : 7, tint: t.bad ? Tint.red : Tint.green).id(t.id).padding(.horizontal, 16).padding(.bottom, 1) }
                 .padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity)).accessibilityElement(children: .contain)
-                .task(id: t.id) { left = 1; AccessibilityNotification.Announcement(t.text).post(); withAnimation(.linear(duration: t.run != nil ? 12 : 7)) { left = 0 }; try? await Task.sleep(for: .seconds(t.run != nil ? 12 : 7)); if m.toast?.id == t.id { withAnimation { m.toast = nil } } }
+                .task(id: t.id) { AccessibilityNotification.Announcement(t.text).post(); try? await Task.sleep(for: .seconds(t.run != nil ? 12 : 7)); if m.toast?.id == t.id { withAnimation { m.toast = nil } } }
         }
     }
 }
