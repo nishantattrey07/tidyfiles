@@ -17,7 +17,7 @@ struct SortPage: View {
                 }.padding(.horizontal, margin).padding(.top, 4).padding(.bottom, 28).frame(maxWidth: 1500).frame(maxWidth: .infinity)
                     .overlayPreferenceValue(SlotKey.self) { a in GeometryReader { g in let f = a.mapValues { g[$0] }; PiecesLayer(items: shown, frames: f, desk: desk, motion: m.settings.motion).onChange(of: f, initial: true) { frames = f } } }
             }.scrollContentBackground(.hidden).blur(radius: open == nil ? 0 : 5).allowsHitTesting(open == nil).accessibilityHidden(open != nil)
-            if let f = open { Color.black.opacity(0.3).ignoresSafeArea().onTapGesture { open = nil }; Sheet(width: 640) { FolderSheet(desk: desk, folder: f) { open = nil } }.onExitCommand { open = nil } }
+            if let f = open { Color.black.opacity(0.3).padding(.top, -44).ignoresSafeArea().onTapGesture { open = nil }; Sheet(width: 640) { FolderSheet(desk: desk, folder: f) { open = nil } }.onExitCommand { open = nil } }
         }.animation(.snappy(duration: 0.25), value: open).onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onChange(of: m.page) { open = nil }
         .onReceive(NotificationCenter.default.publisher(for: .init("TidyOpenCard"))) { n in open = n.object as? String }
@@ -81,11 +81,11 @@ struct SortPage: View {
         let room = min(size.width, 1500) - margin * 2 - pile - between - gap, columns = max(2, Int(room / (150 * max(1, k) + gap))), rows = max(2, (g.count + columns - 1) / columns)
         let low = 88 + 24 * k, tall = min(196, max(low, ((size.height - 118 - 48 * k - gap) / CGFloat(rows) - gap).rounded(.down)))
         return HStack(alignment: .top, spacing: between) {
-            PileCard(desk: desk) { open = "?" }.frame(width: pile, height: max(380, CGFloat(rows) * (tall + gap) + gap))
+            PileCard(desk: desk) { open = "?" }.frame(width: pile, height: max(380, min(size.height - 118 - 48 * k, CGFloat(rows) * (tall + gap) + gap)))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns), spacing: gap) {
                 ForEach(g, id: \.0) { f, i in FolderHole(folder: f, items: i, desk: desk) { open = f }.frame(height: tall) }
                 ForEach(0..<max(0, rows * columns - g.count), id: \.self) { _ in Hole().clipShape(RoundedRectangle(cornerRadius: 2)).frame(height: tall) }
-            }.framed(gap)
+            }.framed(gap).frame(width: room + gap)
         }
     }
 }

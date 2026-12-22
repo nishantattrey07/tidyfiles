@@ -151,7 +151,7 @@ private struct LanguageCard: View {
                 }.environment(\.colorScheme, .dark)
             }.frame(height: 34).background(Tint.hole).clipShape(RoundedRectangle(cornerRadius: 2)).framed(6).accessibilityHidden(true)
             VStack(spacing: 2) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 270), spacing: 18)], spacing: 0) { ForEach(shown) { x in row(x, p) } }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18)], spacing: 0) { ForEach(shown) { x in row(x, p) } }
                 HStack(spacing: 7) { Text("Git history").type(12).foregroundStyle(Tint.soft); Text(verbatim: sizeText(p.history)).type(12, .medium).monospacedDigit().foregroundStyle(Tint.ink); Text("Other files").type(12).foregroundStyle(Tint.soft).padding(.leading, 12); Text(verbatim: sizeText(p.other)).type(12, .medium).monospacedDigit().foregroundStyle(Tint.ink); Spacer(); if l.count > 6 { Button(all ? "Show Fewer" : "Show All \(l.count)") { withAnimation(.snappy(duration: 0.2)) { all.toggle() } }.buttonStyle(LinkButton()) } }.padding(.horizontal, 6).frame(height: 26)
             }
         }

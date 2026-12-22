@@ -28,7 +28,7 @@ struct FolderSheet: View {
             }.padding(20)
             Rectangle().fill(Tint.line).frame(height: 1)
             if items.isEmpty { Text("Nothing here any more.").type(13).foregroundStyle(Tint.soft).padding(50) }
-            ScrollViewReader { sc in ScrollView { LazyVStack(spacing: 0) { ForEach(items) { it in ItemRow(desk: desk, item: it, folders: folders, cleared: waitingOnes && !it.waits, on: at == it.id, editing: $editing, done: desk.phase == .sorted).id(it.id).onTapGesture { at = it.id; focus = true } } }.padding(8) }.frame(maxHeight: 460).onChange(of: at) { if let at { withAnimation { sc.scrollTo(at) } } } }
+            ScrollViewReader { sc in ScrollView { LazyVStack(spacing: 0) { ForEach(items) { it in ItemRow(desk: desk, item: it, folders: folders, cleared: waitingOnes && !it.waits, on: at == it.id, editing: $editing, done: desk.phase == .sorted).id(it.id).onTapGesture { at = it.id; focus = true } } }.padding(8) }.frame(maxHeight: min(460, CGFloat(items.count) * 64 + 18)).onChange(of: at) { if let at { withAnimation { sc.scrollTo(at) } } } }
             Rectangle().fill(Tint.line).frame(height: 1)
             HStack(spacing: 14) { hint("↑↓", "choose"); hint("space", "look"); if desk.phase != .sorted { hint("R", "new name"); hint("⌫", "leave out") }; hint("Y", "why"); Spacer() }.padding(.horizontal, 20).padding(.vertical, 11)
         }

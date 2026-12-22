@@ -7,7 +7,7 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("General", systemImage: "gearshape", value: "general") { GeneralTab() }; Tab("Folders", systemImage: "folder", value: "folders") { FoldersTab() }; Tab("Names", systemImage: "character.cursor.ibeam", value: "names") { NamesTab() }; Tab("Reading", systemImage: "text.viewfinder", value: "reading") { ReadingTab() }; Tab("New files", systemImage: "bolt", value: "arrivals") { ArrivalsTab() }; Tab("Privacy", systemImage: "hand.raised", value: "privacy") { PrivacyTab() }; Tab("About", systemImage: "info.circle", value: "about") { AboutTab() }
-        }.frame(width: 640, height: 520).tint(Tint.mark).onReceive(NotificationCenter.default.publisher(for: .init("TidySettingsTab"))) { if let t = $0.object as? String { tab = t } }
+        }.frame(width: 640, height: 520).tint(Tint.accent).onReceive(NotificationCenter.default.publisher(for: .init("TidySettingsTab"))) { if let t = $0.object as? String { tab = t } }
     }
 }
 private func note(_ t: LocalizedStringKey) -> some View { Text(t).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }

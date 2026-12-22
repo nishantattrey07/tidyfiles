@@ -145,7 +145,7 @@ private struct MapWall: View {
         }.contentShape(Rectangle())
             .onContinuousHover { p in if case .active(let q) = p { let hit: (Card, CGRect)? = l.first { $0.hole.contains(q) }?.letters.min { hypot($0.1.midX - q.x, $0.1.midY - q.y) < hypot($1.1.midX - q.x, $1.1.midY - q.y) }.flatMap { x -> (Card, CGRect)? in hypot(x.1.midX - q.x, x.1.midY - q.y) < 24 ? x : nil }; if hit?.0.path != over?.0.path { over = hit } } else { over = nil } }
             .onTapGesture { if let o = over?.0 { m.viewer = ViewerState(cards: [o], at: 0) } }.contextMenu { if let o = over?.0 { FileMenu(card: o) { m.viewer = ViewerState(cards: [o], at: 0) } } }
-            .onChange(of: cards.count) { over = nil }.onChange(of: size) { over = nil }
+            .onChange(of: cards.count) { over = nil }.onChange(of: size) { over = nil }.onReceive(NotificationCenter.default.publisher(for: .init("TidyPoint"))) { _ in over = l.first?.letters.last }
     }
     private func note(_ c: Card, _ r: CGRect) -> some View {
         let w: CGFloat = 280, h: CGFloat = 82, above = r.minY > h + 14
@@ -161,7 +161,7 @@ private struct MapWall: View {
         for n in 1...max(1, min(9, g.count)) { // so many rows that the letters are as large as they can be
             let rows = split(g.map { weight($0.1) / all + 0.012 }, n); var widths: [CGFloat] = [], ok = true
             for r in rows { let room = size.width - gap * CGFloat(r.count + 1), need = least[r].reduce(0, +); if need > room, r.count > 1 { ok = false; break }; let sum = max(0.001, r.reduce(CGFloat(0)) { $0 + weight(g[$1].1) }); for i in r { widths.append(need > room ? room : least[i] + (room - need) * weight(g[i].1) / sum) } }
-            guard ok else { continue }; let free = size.height - gap * CGFloat(rows.count + 1) - low * CGFloat(rows.count); var u: CGFloat = 34
+            guard ok else { continue }; let free = size.height - gap * CGFloat(rows.count + 1) - low * CGFloat(rows.count); var u: CGFloat = 84
             while u > 3 { let need = rows.reduce(CGFloat(0)) { $0 + CGFloat(lines(g, $1, widths, u)) * u * 0.8 + 14 }; if need <= free { break }; u *= 0.94 }
             if best == nil || u > best!.letter { best = (u, rows, widths) }
         }

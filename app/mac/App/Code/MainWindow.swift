@@ -8,7 +8,7 @@ struct RootView: View {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 0) {
                 if m.sidebar { Sidebar().frame(width: 218).transition(.move(edge: .leading)) }
-                VStack(spacing: 0) { ToolRow().padding(.leading, m.sidebar ? 26 : 92).padding(.trailing, 26).frame(height: 44); PageView().frame(maxWidth: .infinity, maxHeight: .infinity).clipped() }
+                VStack(spacing: 0) { ToolRow().padding(.leading, m.sidebar ? 26 : 92).padding(.trailing, 26).frame(height: 44); PageView().frame(maxWidth: .infinity, maxHeight: .infinity) }
             }.blur(radius: covered ? 5 : 0).allowsHitTesting(!covered).accessibilityHidden(covered)
             if covered { Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { close() } }
             if let w = m.why { Sheet { WhySheet(state: w) } }
