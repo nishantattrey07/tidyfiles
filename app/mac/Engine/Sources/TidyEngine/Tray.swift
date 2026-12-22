@@ -11,12 +11,13 @@ public struct TrayItem: Identifiable, Hashable, Sendable {
     public var on = true
     public var copyOf: String? = nil // the file it is an exact copy of
     public var byHand = false        // you changed the folder or the name yourself
+    public var barred = false        // its folder is private, so it waits for another one
     public var still = false         // already right where it is
     public var id: String { card.path }
     public init(card: Card, plan: Suggestion, folder: String, stem: String) { self.card = card; self.plan = plan; self.folder = folder; self.stem = stem }
     public var top: String { String(folder.split(separator: "/").first ?? "") }
     public var renamed: Bool { final != card.name }
-    public var waits: Bool { !plan.sure && !byHand && copyOf == nil }
+    public var waits: Bool { barred || !plan.sure && !byHand && copyOf == nil }
 }
 
 /// Puts the list together. Files you left out, and files a rule leaves alone, are not on it.
@@ -30,14 +31,15 @@ public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [],
         var c = c; c.label(s)
         var it = TrayItem(card: c, plan: s, folder: s.folder, stem: s.stem)
         if let k = extra[c.path] { it.copyOf = k; it.folder = ctx.folderNames["Duplicates"] ?? "Duplicates"; it.stem = stemOf(c.name) } else if !s.sure { it.on = false }
-        if let h = hand[c.path] { it.folder = h.folder; it.stem = h.stem; it.byHand = true; it.on = h.on }
+        if let h = hand[c.path] { it.folder = h.folder; it.stem = h.stem; it.byHand = true; it.on = h.on || h.barred }
         return it
     }
 }
 /// Final names for everything that is switched on. Call again after any change.
 public func settle(_ items: [TrayItem], root: String, existing: [String], disk: Disk = Disk()) -> [TrayItem] {
     var out = items, taken: [String: [String]] = [:]
-    for i in out.indices { out[i].folder = matchFolder(cleanFolder(out[i].folder), existing) }
+    var asked: [String: Bool] = [:] // each folder is looked at once, not once for each file
+    for i in out.indices { let f = matchFolder(cleanFolder(out[i].folder), existing), no = asked[f] ?? (!f.isEmpty && disk.walls.coversReally(join(root, f))); asked[f] = no; out[i].folder = f; out[i].barred = no; if out[i].barred { out[i].on = false } }
     for f in Set(out.filter(\.on).map(\.folder)) { taken[f] = (try? disk.list(join(root, f))) ?? [] }
     let on = out.indices.filter { out[$0].on }
     // A file that stays in its folder does not clash with its own old name.

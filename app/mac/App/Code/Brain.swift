@@ -92,7 +92,7 @@ enum Voice {
         }
     }
     static func listen(_ path: String, lang: String) async -> [Segment] {
-        var url = URL(fileURLWithPath: path); var temp: URL?
+        if PrivateFolders.shared.coversReally(path) { return [] }; var url = URL(fileURLWithPath: path); var temp: URL?
         if groupOf(path) == "video" { // take the sound out of the film first
             let out = FileManager.default.temporaryDirectory.appendingPathComponent("tidy-\(UUID().uuidString).m4a")
             guard let x = AVAssetExportSession(asset: AVURLAsset(url: url), presetName: AVAssetExportPresetAppleM4A) else { return [] }

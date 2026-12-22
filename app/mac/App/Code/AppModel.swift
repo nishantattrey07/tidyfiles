@@ -51,7 +51,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     @ObservationIgnored var shelf = Shelf()
     var runs: [Run] = []; var desks: [String: Desk] = [:]; var sidebar = true
     var page: Page? { didSet { if page != oldValue { onPage() } } }
-    var toast: Toast?; var palette = false; var welcome = false; var viewer: ViewerState?; var why: WhyState?; var rename: [TrayItem] = []; var renameBusy = false
+    var toast: Toast?; var palette = false; var welcome = false; var viewer: ViewerState? { didSet { if let v = viewer, v != oldValue, !v.cards.isEmpty, refusePrivate([v.card.path]) { viewer = nil } } }; var privates: [PrivateFolder] = []; var privatesLost = false; var why: WhyState?; var rename: [TrayItem] = []; var renameBusy = false
     var query = "" { didSet { if query != oldValue { searchSoon() } } }; var found: [Found] = []; var answer: Answer?; var answering = false; var order: Order?
     var clean: [CleanGroup] = []; var cleaning = false; var cleanedAt: Date?; var arrived: [Arrived] = []; var indexing: (Int, Int)?; var camera: CameraPlan?; var cameraBusy: (Int, Int)?
     var modelState = AppleModel.state; var voiceReady = false; var practice = false; var offers: [RuleOffer] = []
@@ -66,7 +66,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     private init() {
         let env = ProcessInfo.processInfo.environment
         let support = env["TIDYFILES_SUPPORT"] ?? join(NSHomeDirectory(), "Library/Application Support/TidyFiles")
-        store = Store(support: support); mover = Mover(support: support); settings = store.load(Prefs.self, "settings.json") ?? Prefs()
+        store = Store(support: support); PrivateFolders.shared.load(support: support); mover = Mover(support: support); settings = store.load(Prefs.self, "settings.json") ?? Prefs()
     }
     var support: String { store.support }
     var sources: [Source] { settings.sources }
@@ -78,7 +78,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     // MARK: Start
 
     func begin() {
-        voiceReady = Voice.ready(settings.speech)
+        voiceReady = Voice.ready(settings.speech); showPrivates()
         settings.memory.dropUnmarked(); bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
         let fixed = mover.recoverAll(); runs = mover.list()
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
@@ -87,6 +87,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         // Kinds and senders in the saved list were found by older rules: they are found again from the saved text, without reading a file.
         if (settings.labels ?? 1) < 2 { settings.labels = 2; if !shelf.cards.isEmpty { contextChanged(labels: true) } }
         if let b = store.load([String: [UInt64]].self, "baseline.json") { baseline = b.mapValues(Set.init) }
+        if privatesLost { toast = Toast(text: String(localized: "I open no folder at the moment"), detail: String(localized: "The list of private folders can’t be read. See Settings, Folders."), bad: true) }
         if fixed > 0 { toast = Toast(text: String(localized: "TidyFiles had stopped in the middle of a sort"), detail: String(localized: "I checked every file. Nothing is lost, and History shows where each one is.")) }
         if settings.sources.isEmpty { welcome = true } else { page = .folder(settings.sources[0].path); watch(); Task { await indexAll(); await learnFromFinder() } }
         applyLook()
@@ -96,7 +97,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     }
     private func save() { store.save(settings, "settings.json") }
     /// One after the other, so an older copy never lands on a newer one.
-    private func saveCards() { let l = shelf, s = store, before = saving; unsaved = false; savedAt = .now; saving = Task.detached(priority: .utility) { await before?.value; s.save(l.all, "cards.json") } }
+    func saveCards() { let l = shelf, s = store, before = saving; unsaved = false; savedAt = .now; saving = Task.detached(priority: .utility) { await before?.value; s.save(l.all, "cards.json") } }
     /// While much is read, what is new is written down now and then: the whole list is one file, so not after each step.
     private func saveSometimes() { if unsaved, ContinuousClock.now - savedAt > .seconds(30) { saveCards() } }
     /// False once you took the folder away, even when a job for it still runs.
@@ -120,6 +121,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         let path = (raw as NSString).resolvingSymlinksInPath
         if Shots.on, !path.hasPrefix((support as NSString).resolvingSymlinksInPath + "/") { return false } // a test window looks like the app: a click in it must not reach your own folders
         if let why = badRoot(path, home: NSHomeDirectory()) { toast = Toast(text: String(localized: "I left this folder alone"), detail: why, bad: true); return false }
+        if refusePrivate([path]) { return false }
         if let o = settings.sources.first(where: { path == $0.path || path.hasPrefix($0.path + "/") }), o.path != path { toast = Toast(text: String(localized: "“\(baseOf(path))” is inside “\(o.name)”"), detail: String(localized: "It is covered already."), bad: true); return false }
         if !settings.sources.contains(where: { $0.path == path }) { settings.sources.append(Source(path, note: note)); rebase(path) }
         if open { page = .folder(path) }; watch(); return true
@@ -249,7 +251,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func setName(_ d: Desk, _ id: String, _ raw: String) { let ext = d.items.first { $0.id == id }?.card.ext ?? "", s = cleanStem(raw.hasSuffix(".\(ext)") ? String(raw.dropLast(ext.count + 1)) : raw, ext: ext); if !s.isEmpty { change(d, id) { $0.stem = s; $0.byHand = true; $0.on = true } } }
     /// "It's something else": file it there, and remember for next time.
     func setFolder(_ d: Desk, _ id: String, _ folder: String, remember: Bool = true) {
-        guard let it = d.items.first(where: { $0.id == id }) else { return }; let f = cleanFolder(folder); guard !f.isEmpty else { return }
+        guard let it = d.items.first(where: { $0.id == id }) else { return }; let f = cleanFolder(folder); guard !f.isEmpty, !refusePrivate([join(d.root, matchFolder(f, d.existing))]) else { return }
         change(d, id) { $0.folder = f; $0.byHand = true; $0.on = true; $0.copyOf = nil }
         if remember { settings.memory.learn([Taught(sender: it.plan.sender, kind: it.card.kind, folder: f, was: it.plan.folder)]); offers = settings.memory.offers() }
     }
@@ -363,6 +365,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         }
         touch(); if unsaved { saveCards() }
     }
+    /// The words of files that are private now leave the search too.
+    func searchAgain() { index = nil; touch(); if !query.isEmpty { searchSoon() } }
     func ready() async -> WordIndex { if let i = index, indexStamp == stamp { return i }; let c = cards, s = stamp; let i = await Task.detached(priority: .userInitiated) { WordIndex(c) }.value; index = i; indexStamp = s; return i }
     private func searchSoon() {
         searchTask?.cancel(); let q = query.trimmingCharacters(in: .whitespaces); answer = nil; order = nil
@@ -420,7 +424,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     // MARK: Rename in place, from Finder or from the window
 
     func startRename(_ paths: [String]) async {
-        renameBusy = true; rename = []; defer { renameBusy = false }
+        _ = refusePrivate(paths); let paths = paths.filter { !Self.isPrivate($0) }; renameBusy = true; rename = []; defer { renameBusy = false }
         let files = paths.compactMap { p -> FileInfo? in guard let s = try? disk.stat(p), s.isFile, !s.cloudOnly else { return nil }; return withStat(FileInfo(path: p), s) }.prefix(300)
         for f in files { if let c = shelf.known(f, root: dirOf(f.path)), c.readAt > 1 { addRename(c) } else if Self.needsNoReading(f) { addRename(card(f, Reading(), root: dirOf(f.path))) } }
         let have = Set(rename.map(\.id)); await pool.read(files.filter { !have.contains($0.path) }) { f, r in
@@ -509,8 +513,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     struct WidgetFacts: Codable { var waiting: Int; var sortedToday: Int; var last: [String]; var folders: [String]; var at: Double }
     func publishWidget() {
         let t = isoLocal(Date()), today = filings.filter { isoLocal($0.date) == t }
-        let last = filings.lazy.flatMap(\.done).prefix(4); let w = WidgetFacts(waiting: desks.values.reduce(0) { $0 + $1.items.count }, sortedToday: today.reduce(0) { $0 + $1.done.count }, last: last.map { baseOf($0.to) }, folders: last.map { $0.note?.folder ?? "" }, at: Date().timeIntervalSince1970)
-        store.save(w, "widget.json"); store.save(runs.prefix(60).flatMap(\.done).filter { $0.act == .move }.map(\.to), "marks.json"); WidgetPing.reload()
+        let last = filings.lazy.flatMap(\.done).filter { !PrivateFolders.shared.covers($0.to) }.prefix(4); let w = WidgetFacts(waiting: desks.values.reduce(0) { $0 + $1.items.count }, sortedToday: today.reduce(0) { $0 + $1.done.count }, last: last.map { baseOf($0.to) }, folders: last.map { $0.note?.folder ?? "" }, at: Date().timeIntervalSince1970)
+        store.save(w, "widget.json"); store.save(runs.prefix(60).flatMap(\.done).filter { $0.act == .move && !PrivateFolders.shared.covers($0.to) }.map(\.to), "marks.json"); WidgetPing.reload()
     }
 }
 extension Card { var sayable: Bool { text.count > 20 && unasked }

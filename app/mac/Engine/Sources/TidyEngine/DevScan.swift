@@ -65,6 +65,7 @@ public final class DevScan: @unchecked Sendable {
 
     /// Calls `see` for everything under `top`, without following links or leaving the disk. False leaves a folder out.
     func walk(_ top: String, _ see: (_ path: String, _ s: Stat?, _ isDir: Bool) -> Bool) {
+        let walls = disk.walls, anyPrivate = !walls.isEmpty; if anyPrivate, walls.coversReally(top) { _ = see(top, nil, true); return }
         #if canImport(Darwin)
         var a: [UnsafeMutablePointer<CChar>?] = [strdup(top), nil]; defer { free(a[0]) }
         guard let f = fts_open(&a, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { _ = see(top, nil, true); return }; defer { fts_close(f) }
@@ -72,7 +73,9 @@ public final class DevScan: @unchecked Sendable {
             let k = Int32(e.pointee.fts_info); if k == FTS_DP { continue }
             let p = String(cString: e.pointee.fts_path)
             if [FTS_DNR, FTS_ERR, FTS_NS, FTS_DC].contains(k) { _ = see(p, nil, k == FTS_DNR); continue }
-            if !see(p, Stat(e.pointee.fts_statp.pointee), k == FTS_D), k == FTS_D { _ = fts_set(f, e, FTS_SKIP) }
+            let s = Stat(e.pointee.fts_statp.pointee)
+            if anyPrivate, walls.covers(p) || walls.isOne(s) { _ = see(p, nil, true); if k == FTS_D { _ = fts_set(f, e, FTS_SKIP) }; continue } // counts as not read, so nothing around it is ever called ready
+            if !see(p, s, k == FTS_D), k == FTS_D { _ = fts_set(f, e, FTS_SKIP) }
         }
         #else
         guard let s = try? disk.stat(top) else { _ = see(top, nil, true); return }
@@ -180,7 +183,7 @@ public final class DevScan: @unchecked Sendable {
         let at = b ?? loose, trees = at.trees, known = b == nil ? [:] : matches(dir, names); up.append(names)
         for n in names {
             if stopped() { return }
-            let p = join(dir, n); guard let s = try? disk.stat(p) else { at.p.unreadable += 1; continue }
+            let p = join(dir, n); if disk.walls.covers(p) { continue }; guard let s = try? disk.stat(p) else { at.p.unreadable += 1; continue }; if disk.walls.isOne(s) { continue }
             if !s.isDir {
                 if s.isLink, let r = known[p] { at.found.append((p, r, up)) }
                 if s.links > 1, !seen.insert(s.inode).inserted { continue }
@@ -211,7 +214,7 @@ public final class DevScan: @unchecked Sendable {
     /// The rest of a folder in which one part was found already.
     private func visitRest(_ dir: String, _ names: [String], _ at: Build, _ loose: Build, _ up: [[String]], _ out: Set<String>, _ seen: inout Set<UInt64>, _ done: inout Set<String>, _ running: [(name: String, folder: String)], _ stopped: () -> Bool, _ give: (DevProject) -> Void) {
         for n in names where !out.contains(join(dir, n)) {
-            let p = join(dir, n); guard let s = try? disk.stat(p) else { at.p.unreadable += 1; continue }
+            let p = join(dir, n); if disk.walls.covers(p) { continue }; guard let s = try? disk.stat(p) else { at.p.unreadable += 1; continue }; if disk.walls.isOne(s) { continue }
             if s.isDir, !n.hasPrefix("."), let l = try? disk.list(p) { at.p.other += s.blocks * 512; visit(p, l, at, loose, up, &seen, &done, running, stopped, give) } else if s.isDir { at.p.other += weigh(p, look: false, seen: &seen, stopped: stopped).counted }
             else if let l = DevLanguages.of(n) { at.p.own[l, default: 0] += s.blocks * 512 } else { at.p.other += s.blocks * 512 }
         }

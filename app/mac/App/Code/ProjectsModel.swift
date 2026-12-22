@@ -26,7 +26,7 @@ import UserNotifications
         p.directoryURL = URL(fileURLWithPath: AppModel.home); if p.runModal() == .OK { for u in p.urls { add(u.path) } }
     }
     func add(_ raw: String) {
-        let path = realPath(raw) ?? raw
+        let path = realPath(raw) ?? raw; if m.refusePrivate([path]) { return }
         if let why = DevScan.refuse(path, roots: roots, home: NSHomeDirectory()) { m.toast = Toast(text: String(localized: "I left this folder alone"), detail: Bundle.main.localizedString(forKey: why, value: why, table: nil), bad: true); return }
         m.settings.devRoots = (roots.filter { !$0.hasPrefix(path + "/") } + [path]).sorted(); read()
     }
@@ -46,6 +46,8 @@ import UserNotifications
             await readTrees(); guard !Task.isCancelled else { return }; await readMore(); guard !Task.isCancelled else { return }; reading = false; readAt = Date()
         }
     }
+    /// What was read before may be in a folder that is private now, or was left out.
+    func privacyChanged() { let had = reading || readAt != nil, l = roots.filter { !PrivateFolders.shared.covers($0) }; if l != roots { m.settings.devRoots = l }; caches = nil; if had { read() } }
     func stop() { job?.cancel(); reading = false }
     private func readTrees() async {
         guard let git else { return }; let all = Dictionary(list.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a }), roots = roots, disk = m.disk

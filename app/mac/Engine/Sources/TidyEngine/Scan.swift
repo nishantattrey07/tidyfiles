@@ -49,9 +49,11 @@ public func scan(_ root: String, disk: Disk = Disk(), settle: Double = 5000, now
     for n in names {
         if n.hasPrefix(".") { if n != ".DS_Store" && n != ".localized" { skip(n, "Hidden file", "hidden") }; continue }
         let p = join(root, n)
+        if disk.walls.covers(p) { skip(n, "A private folder: I never open it", "private"); continue }
         let s: Stat
         do { guard let x = try disk.stat(p) else { skip(n, "It went away while I was looking", "other"); continue }; s = x } catch { skip(n, "macOS did not let me look at it", "other"); continue }
         if s.isLink { skip(n, "A link to something else", "link"); continue }
+        if disk.walls.isOne(s) { skip(n, "A private folder: I never open it", "private"); continue }
         if s.isDir {
             if isBundle(n) { let l = n.lowercased(); skip(n, l.hasSuffix(".download") ? "Still downloading" : l.hasSuffix(".app") ? "An app" : "A package that an app uses", l.hasSuffix(".app") ? "app" : "bundle"); continue }
             out.folders.append(n)

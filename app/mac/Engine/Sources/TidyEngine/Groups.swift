@@ -79,7 +79,7 @@ public func makePack(_ cards: [Card], to path: String, by: PackBy, startMonth: I
     let z = try ZipWriter(new: path, disk: disk); var used = Set<String>(), missed: [String] = [], n = 0
     try z.add("Summary.csv", Data(csv(cards, startMonth: startMonth).utf8))
     for c in cards.sorted(by: { $0.day < $1.day }) {
-        guard c.size < 400_000_000, let d = FileManager.default.contents(atPath: c.path) else { missed.append(c.name); continue }
+        guard c.size < 400_000_000, !disk.walls.coversReally(c.path), let d = FileManager.default.contents(atPath: c.path) else { missed.append(c.name); continue }
         let f = by == .month ? c.day.head(7) : financialYear(c.day, startMonth: startMonth) + "/" + (KINDS[c.kind]?.plural.capitalized ?? "Papers"); var name = "\(f)/\(c.name)", k = 2
         while !used.insert(nameKey(name)).inserted { name = "\(f)/\(stemOf(c.name)) \(k).\(c.ext)"; k += 1 }
         try z.add(name, d, date: Date(timeIntervalSince1970: c.mtime / 1000)); n += 1

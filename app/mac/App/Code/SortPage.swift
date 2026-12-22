@@ -65,9 +65,11 @@ struct SortPage: View {
     }
     private var denied: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if m.privatesLost { Text("I open no folder at the moment").type(19, .medium, .serif).foregroundStyle(Tint.ink); Text("The list of private folders can’t be read. Open Settings, Folders, and start a new list.").type(13).foregroundStyle(Tint.soft); Button("Try Again") { Task { await m.read(desk.root) } }.buttonStyle(QuietButton()) } else {
             Text("macOS has not let me look in this folder yet").type(19, .medium, .serif).foregroundStyle(Tint.ink)
             Text("Open System Settings, Privacy & Security, Files and Folders, and switch on this folder for TidyFiles. Then press Try Again.").type(13).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true)
             HStack { Button("Open System Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!) }.buttonStyle(MainButton()); Button("Try Again") { Task { await m.read(desk.root) } }.buttonStyle(QuietButton()) }
+            }
         }.padding(24).frame(maxWidth: .infinity, alignment: .leading).panel()
     }
 

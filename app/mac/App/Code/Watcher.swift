@@ -10,7 +10,7 @@ final class Watcher: @unchecked Sendable {
         var c = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
         let call: FSEventStreamCallback = { _, info, n, paths, _, _ in
             let me = Unmanaged<Watcher>.fromOpaque(info!).takeUnretainedValue(), l = Unmanaged<CFArray>.fromOpaque(paths).takeUnretainedValue() as! [String]
-            var hit = Set<String>(); for p in l.prefix(n) { let q = p.hasSuffix("/") ? String(p.dropLast()) : p; if let r = me.roots.first(where: { q == $0 || q.hasPrefix($0 + "/") }) { hit.insert(r) } }
+            var hit = Set<String>(); for p in l.prefix(n) { let q = p.hasSuffix("/") ? String(p.dropLast()) : p; if PrivateFolders.shared.covers(q) { continue }; if let r = me.roots.first(where: { q == $0 || q.hasPrefix($0 + "/") }) { hit.insert(r) } }
             if !hit.isEmpty { me.tell(hit) }
         }
         stream = FSEventStreamCreate(nil, call, &c, self.roots as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 2.0, FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagIgnoreSelf | kFSEventStreamCreateFlagWatchRoot))

@@ -14,7 +14,7 @@ private func keepFirst(_ set: [FileInfo]) -> CopySet {
 /// Exact copies: same size first, then every byte is compared.
 public func copies(_ files: [FileInfo], disk: Disk = Disk(), stop: () -> Bool = { false }) -> [CopySet] {
     var out: [CopySet] = []
-    for (_, g) in Dictionary(grouping: files.filter { $0.size > 0 }, by: \.size) where g.count > 1 {
+    for (_, g) in Dictionary(grouping: files.filter { $0.size > 0 && !disk.walls.covers($0.path) }, by: \.size) where g.count > 1 {
         var sets: [[FileInfo]] = []
         // The start of each file splits the group first, so that only likely copies are compared byte by byte.
         for (_, h) in Dictionary(grouping: g, by: { headOf($0.path) }) where h.count > 1 {

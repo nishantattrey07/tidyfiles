@@ -38,10 +38,11 @@ public final class Store: @unchecked Sendable {
 /// What was read, by file. A file that moved keeps its card, because the disk number stays the same.
 public struct Shelf: Sendable {
     public private(set) var cards: [String: Card] = [:]
-    private var byInode: [UInt64: String] = [:]
-    public init(_ l: [Card] = []) { for c in l { put(c) } }
+    private var byInode: [UInt64: String] = [:]; private let walls: PrivateFolders
+    public init(_ l: [Card] = [], walls: PrivateFolders = .shared) { self.walls = walls; for c in l { put(c) } }
     public var all: [Card] { cards.values.sorted { $0.path < $1.path } }
-    public mutating func put(_ c: Card) { cards[c.path] = c; if c.inode != 0 { byInode[c.inode] = c.path } }
+    /// Nothing about a file in a private folder is kept.
+    public mutating func put(_ c: Card) { if walls.covers(c.path) { return }; cards[c.path] = c; if c.inode != 0 { byInode[c.inode] = c.path } }
     /// Changes the card at this path if it is there and nothing a decision depends on changed since. Never adds a card.
     @discardableResult public mutating func update(_ path: String, ifSame i: DecisionInput, _ change: (inout Card) -> Void) -> Bool { guard var c = cards[path], DecisionInput(c) == i else { return false }; change(&c); cards[path] = c; return true }
     public mutating func drop(_ path: String) { if let c = cards.removeValue(forKey: path), byInode[c.inode] == path { byInode[c.inode] = nil } }

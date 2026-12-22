@@ -15,11 +15,12 @@ import TidyEngine
     func picture(_ c: Card) -> Picture { let k = key(c); if let p = got[k] { return p }; let p = Picture(); got[k] = p; return p }
     func image(_ c: Card) -> NSImage? { got[key(c)]?.image }
     func want(_ c: Card, _ side: CGFloat = 96) {
-        let k = key(c); guard asked.insert(k).inserted else { return }
+        if PrivateFolders.shared.coversReally(c.path) { return }; let k = key(c); guard asked.insert(k).inserted else { return }
         let paper = Self.papers.contains(c.ext), side = paper ? max(side, 170) : side
         let r = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: c.path), size: CGSize(width: side, height: side), scale: 2, representationTypes: [.thumbnail, .icon]); r.iconMode = false
-        QLThumbnailGenerator.shared.generateBestRepresentation(for: r) { rep, _ in let i = paper && rep?.type == .thumbnail ? rep.flatMap { Self.topOf($0.cgImage) } ?? rep?.nsImage : rep?.nsImage; let n = (rep?.cgImage).map { min($0.width, 208) * min($0.height, 208) * 4 } ?? 160_000; Task { @MainActor in guard let i else { self.asked.remove(k); return }; self.keep(k, i, n) } }
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: r) { rep, _ in let i = paper && rep?.type == .thumbnail ? rep.flatMap { Self.topOf($0.cgImage) } ?? rep?.nsImage : rep?.nsImage; let n = (rep?.cgImage).map { min($0.width, 208) * min($0.height, 208) * 4 } ?? 160_000; Task { @MainActor in guard let i, !PrivateFolders.shared.covers(c.path) else { self.asked.remove(k); return }; self.keep(k, i, n) } }
     }
+    func forget() { got = [:]; bytes = 0; asked = []; order = []; turn += 1 }
     private func keep(_ k: String, _ i: NSImage, _ n: Int) {
         let p = got[k] ?? Picture(); got[k] = p; p.image = i; p.bytes = n; bytes += n; order.append(k)
         while bytes > most, order.count > 1 { let o = order.removeFirst(); if let x = got.removeValue(forKey: o) { bytes -= x.bytes }; asked.remove(o) } // asked for again when its row comes back

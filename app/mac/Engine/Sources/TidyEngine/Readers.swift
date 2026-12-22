@@ -44,11 +44,12 @@ actor Helper {
 
 /// Two helpers side by side: one for each kind of core on a small Mac. Every job in the app shares them.
 public final class ReaderPool: Sendable {
-    private let helpers: [Helper], users = Users()
-    public init(_ program: URL, _ arguments: [String], limit: @escaping @Sendable (FileInfo) -> Double = { $0.group == "pdf" || $0.group == "image" ? 40 : 20 }) { helpers = (0..<2).map { _ in Helper(program, arguments, limit: limit) } }
+    private let helpers: [Helper], users = Users(), walls: PrivateFolders
+    public init(_ program: URL, _ arguments: [String], walls: PrivateFolders = .shared, limit: @escaping @Sendable (FileInfo) -> Double = { $0.group == "pdf" || $0.group == "image" ? 40 : 20 }) { self.walls = walls; helpers = (0..<2).map { _ in Helper(program, arguments, limit: limit) } }
+    /// A file in a private folder is passed over without a word, also when its folder became private while it was read.
     public func read(_ files: [FileInfo], each: @escaping @Sendable (FileInfo, Reading) async -> Void) async {
-        await users.add(1); let q = Queue(files)
-        await withTaskGroup(of: Void.self) { g in for h in helpers { g.addTask { while !Task.isCancelled, let f = await q.next() { await each(f, await h.read(f)) } } } }
+        await users.add(1); let q = Queue(files), walls = walls
+        await withTaskGroup(of: Void.self) { g in for h in helpers { g.addTask { while !Task.isCancelled, let f = await q.next() { if walls.coversReally(f.path) { continue }; let r = await h.read(f); if !walls.coversReally(f.path) { await each(f, r) } } } } }
         await users.add(-1)
     }
     /// Gives the memory of the helpers back, unless another job still reads. That job calls this when it is done.

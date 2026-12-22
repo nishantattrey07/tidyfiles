@@ -49,10 +49,14 @@ public struct Stat: Equatable, Sendable {
 }
 
 open class Disk: @unchecked Sendable {
-    public init() {}
+    /// The folders this disk never opens. An error, never "nothing is there": a file in a private folder is not a lost file.
+    public let walls: PrivateFolders
+    public init(walls: PrivateFolders = .shared) { self.walls = walls }
+    private func ask(_ paths: String...) throws { if !walls.isEmpty, paths.contains(where: walls.coversReally) { throw PrivateFolders.error } }
 
     /// Nil when nothing has that name. Never follows a link.
     public func stat(_ path: String) throws -> Stat? {
+        if walls.covers(path) { throw PrivateFolders.error }
         #if canImport(Darwin)
         var s = Darwin.stat()
         #else
@@ -62,7 +66,7 @@ open class Disk: @unchecked Sendable {
         return Stat(s)
     }
     public func list(_ dir: String) throws -> [String] {
-        guard let d = opendir(dir) else { throw DiskError(errno) }
+        try ask(dir); guard let d = opendir(dir) else { throw DiskError(errno) }
         defer { closedir(d) }
         var out: [String] = []
         while let e = readdir(d) {
@@ -74,6 +78,7 @@ open class Disk: @unchecked Sendable {
 
     /// Give a file a new name in one step. The system refuses if the name is taken, so nothing is ever overwritten.
     open func renameExclusive(_ from: String, _ to: String) throws {
+        try ask(from, to)
         #if canImport(Darwin)
         if renamex_np(from, to, UInt32(RENAME_EXCL)) != 0 { throw DiskError(errno) }
         #else
@@ -81,8 +86,9 @@ open class Disk: @unchecked Sendable {
         #endif
     }
     /// Only for a change of capitals in the same file's name, where both names are one file.
-    open func renameSame(_ from: String, _ to: String) throws { if rename(from, to) != 0 { throw DiskError(errno) } }
+    open func renameSame(_ from: String, _ to: String) throws { try ask(from, to); if rename(from, to) != 0 { throw DiskError(errno) } }
     open func link(_ from: String, _ to: String) throws {
+        try ask(from, to)
         #if canImport(Darwin)
         let r = Darwin.link(from, to)
         #else
@@ -91,8 +97,9 @@ open class Disk: @unchecked Sendable {
         if r != 0 { throw DiskError(errno) }
     }
     /// Drops one of two names of the same file. Callers check that the other name exists first.
-    open func dropName(_ path: String) throws { if unlink(path) != 0 { throw DiskError(errno) } }
+    open func dropName(_ path: String) throws { try ask(path); if unlink(path) != 0 { throw DiskError(errno) } }
     open func mkdir(_ path: String) throws {
+        try ask(path)
         #if canImport(Darwin)
         let r = Darwin.mkdir(path, 0o755)
         #else
@@ -116,7 +123,7 @@ open class Disk: @unchecked Sendable {
     open func append(_ path: String, _ data: Data) throws { try write(path, data, flags: O_WRONLY | O_APPEND) }
     open func writeNew(_ path: String, _ data: Data) throws { try write(path, data, flags: O_WRONLY | O_CREAT | O_EXCL); try flush(path) }
     private func write(_ path: String, _ data: Data, flags: Int32) throws {
-        let fd = open(path, flags, 0o600); if fd < 0 { throw DiskError(errno) }
+        try ask(path); let fd = open(path, flags, 0o600); if fd < 0 { throw DiskError(errno) }
         defer { close(fd) }
         try data.withUnsafeBytes { raw in
             var at = 0
@@ -133,7 +140,7 @@ open class Disk: @unchecked Sendable {
     }
     /// Copies to a name that must be free. Keeps the dates.
     open func copyNew(_ from: String, _ to: String) throws {
-        let a = open(from, O_RDONLY); if a < 0 { throw DiskError(errno) }; defer { close(a) }
+        try ask(from, to); let a = open(from, O_RDONLY); if a < 0 { throw DiskError(errno) }; defer { close(a) }
         let b = open(to, O_WRONLY | O_CREAT | O_EXCL, 0o644); if b < 0 { throw DiskError(errno) }; defer { close(b) }
         #if canImport(Darwin)
         if fcopyfile(a, b, nil, copyfile_flags_t(COPYFILE_ALL)) == 0 { _ = fsync(b); return }
@@ -148,7 +155,7 @@ open class Disk: @unchecked Sendable {
         if let s = try stat(from) { try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: s.mtime / 1000)], ofItemAtPath: to) }
     }
     public func sameBytes(_ x: String, _ y: String) throws -> Bool {
-        let a = open(x, O_RDONLY); if a < 0 { throw DiskError(errno) }; defer { close(a) }
+        try ask(x, y); let a = open(x, O_RDONLY); if a < 0 { throw DiskError(errno) }; defer { close(a) }
         let b = open(y, O_RDONLY); if b < 0 { throw DiskError(errno) }; defer { close(b) }
         var p = [UInt8](repeating: 0, count: 1 << 18), q = p
         func fill(_ fd: Int32, _ buf: inout [UInt8]) throws -> Int { var at = 0; while at < buf.count { let n = buf.withUnsafeMutableBytes { read(fd, $0.baseAddress! + at, $0.count - at) }; if n < 0 { throw DiskError(errno) }; if n == 0 { break }; at += n }; return at }
@@ -157,6 +164,7 @@ open class Disk: @unchecked Sendable {
     public func sameFile(_ a: String, _ b: String) throws -> Bool { guard let x = try stat(a), let y = try stat(b) else { return false }; return x.inode == y.inode && x.dev == y.dev }
     /// Moves to the Trash and says where it went. The app never empties the Trash.
     open func trash(_ path: String) throws -> String {
+        try ask(path); if walls.holds(path) { throw PrivateFolders.insideError }
         #if canImport(Darwin)
         var out: NSURL?
         try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: &out)

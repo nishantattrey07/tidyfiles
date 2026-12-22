@@ -43,5 +43,7 @@ public actor ListMaker {
     private func tidy(_ root: String, _ paths: Set<String>) { for (p, k) in kept where k.root == root && !paths.contains(p) { kept[p] = nil } }
     /// Forget everything. Work that is still running keeps nothing either.
     public func forget() { era += 1; kept = [:] }
+    /// Forget the files that match. Work that is still running keeps nothing.
+    public func forget(where gone: @Sendable (String) -> Bool) { era += 1; for p in kept.keys where gone(p) { kept[p] = nil } }
     var count: Int { kept.count }
 }

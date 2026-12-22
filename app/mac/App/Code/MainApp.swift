@@ -52,7 +52,7 @@ enum MenuIcon {
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { let s = AppModel.shared.settings; return !s.menuBar && !s.auto }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { Windows.open("main") }; return true }
-    func applicationDidBecomeActive(_ n: Notification) { let m = AppModel.shared; m.checkDay(); m.modelState = AppleModel.state; m.voiceReady = Voice.ready(m.settings.speech); m.applyLook() }
+    func applicationDidBecomeActive(_ n: Notification) { let m = AppModel.shared; m.checkDay(); m.modelState = AppleModel.state; m.voiceReady = Voice.ready(m.settings.speech); m.applyLook(); m.followPrivates() }
     func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply { // never stop in the middle of a sort
         let m = AppModel.shared; Task { @MainActor in
             while m.desks.values.contains(where: { $0.phase == .sorting }) || m.projects.moving { try? await Task.sleep(for: .milliseconds(100)) }
@@ -70,7 +70,7 @@ enum MenuIcon {
     private func paths(_ b: NSPasteboard) -> [String] { (b.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.map(\.path) ?? [] }
     @objc func sortWithTidyFiles(_ b: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         let m = AppModel.shared, l = paths(b).filter { (try? m.disk.stat($0))?.isDir == true }; Windows.open("main"); for p in l { m.add(p) }
-        if l.isEmpty, let p = paths(b).first { m.add(dirOf(p)) }
+        if m.refusePrivate(paths(b)) { return }; if l.isEmpty, let p = paths(b).first { m.add(dirOf(p)) }
     }
     @objc func renameWithTidyFiles(_ b: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) { rename(paths(b)) }
     private func rename(_ l: [String]) {

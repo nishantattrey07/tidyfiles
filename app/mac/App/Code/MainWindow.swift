@@ -24,7 +24,7 @@ struct RootView: View {
         .onAppear { calm() }
         .onChange(of: m.welcome) { calm() }
         .onExitCommand { close() }
-        .dropDestination(for: URL.self) { urls, _ in urls.filter { (try? m.disk.stat($0.path))?.isDir == true }.forEach { m.add($0.path) }; let f = urls.filter { (try? m.disk.stat($0.path))?.isFile == true }.map(\.path); if !f.isEmpty { Windows.open("rename"); Task { await m.startRename(f) } }; return true }
+        .dropDestination(for: URL.self) { urls, _ in _ = m.refusePrivate(urls.map(\.path)); urls.filter { (try? m.disk.stat($0.path))?.isDir == true }.forEach { m.add($0.path) }; let f = urls.filter { (try? m.disk.stat($0.path))?.isFile == true }.map(\.path); if !f.isEmpty { Windows.open("rename"); Task { await m.startRename(f) } }; return true }
     }
     /// No text field takes the keys by itself, so the arrow keys and space work on the page.
     func calm() { Task { try? await Task.sleep(for: .milliseconds(250)); if !m.palette, m.query.isEmpty { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }?.makeFirstResponder(nil) } } }

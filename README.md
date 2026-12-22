@@ -8,6 +8,7 @@ TidyFiles helps you sort a crowded folder on your Mac. Choose a folder, review t
 - Find a file by describing it, even if you forget its name.
 - Group related files and review possible duplicates before cleaning up.
 - Set rules for incoming files and undo moves from History.
+- Keep private folders closed: paste a path in Settings, Folders, and TidyFiles never opens that folder, even inside one it keeps tidy.
 - Clear the folders that build tools can make again from your code projects.
 
 ## Code projects

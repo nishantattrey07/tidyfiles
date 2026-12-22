@@ -29,6 +29,7 @@ import TidyEngine
         if Speed.on { await Speed.run(m, note: note, memory: memory); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "settings" { m.welcome = false; await settings(); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
         await wait(2.6); await snap("01-welcome")
         await m.startPractice(); let r = m.practiceRoot, d = m.desk(r); note("read: \(d.items.count) files, \(d.ready.count) ready, \(d.waiting.count) to check, \(d.copies.count) copies; model: \(m.modelState)")
@@ -63,6 +64,26 @@ import TidyEngine
         func read() -> Int { m.shelf.all.filter { $0.root == r && $0.readAt > 0 }.count }
         m.settings.meaning = false; m.add(r, open: false); let job = Task { await m.indexAll() }; _ = await until(30) { read() >= 48 }; let n = read(); await m.finishSaving(); note("saving: \(n) read when the app was told to stop, \(saved()) written down")
         if let s = m.settings.sources.first(where: { $0.path == r }) { note("saving: folder taken away with \(read()) of 600 read"); m.remove(s) }; await job.value; await m.finishSaving(); note("saving: after the reading ended \(read()) of its files are remembered, \(saved()) written down")
+    }
+    /// Reads a made-up folder, makes it private, and looks for what is left of it anywhere. "zebrawort" is only in the private files.
+    private static func privates(_ m: AppModel) async {
+        let made = join(m.support, "Demo/Downloads"), word = "zebrawort", fm = FileManager.default; try? Disk().mkdirAll(join(made, "Diary/2025")); try? Disk().mkdirAll(join(made, "Recipes")); let r = (made as NSString).resolvingSymlinksInPath, secret = join(r, "Diary")
+        func put(_ n: String, _ t: String) { let p = join(r, n); if fm.fileExists(atPath: p) { return }; try? t.write(toFile: p, atomically: true, encoding: .utf8); try? fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -900)], ofItemAtPath: p) }
+        put("Diary/Monday.txt", "The \(word) grew again near the old gate."); put("Diary/2025/Summer.txt", "A long walk to find \(word) by the river."); put("Recipes/Lemon soup.txt", "Lemon soup with rice and herbs for four people."); put("Packing list.txt", "Packing list for the garden trip: gloves, seeds, rope."); put("Nimbus bill.txt", "Nimbus Broadband\nTax invoice\nInvoice date: 4 December 2026\nTotal: ₹1,178.00")
+        func left() -> [String] { ((try? fm.contentsOfDirectory(atPath: m.support)) ?? []).filter { $0 != "Demo" }.flatMap { n in [n] + (fm.enumerator(atPath: join(m.support, n))?.compactMap { ($0 as? String).map { join(n, $0) } } ?? []) }.filter { (fm.contents(atPath: join(m.support, $0)).map { d in [word, "Monday", "Summer"].contains { d.range(of: Data($0.utf8)) != nil } } ?? false) } }
+        func state(_ t: String) async { await m.look(word); await m.finishSaving(); note("private: \(t): \(m.cards.count) files known, \(m.cards.filter { $0.path.hasPrefix(secret + "/") }.count) of them private, search finds \(m.found.filter { $0.card.path.contains("Diary") }.count), kept in \(left())") }
+        m.settings.meaning = false; m.settings.appleModel = false; m.add(r); _ = await until(20) { m.desk(r).phase == .ready }; await m.indexAll(); _ = await until(20) { m.indexing == nil }; let before = !m.privates.isEmpty; await state(before ? "started with a private folder" : "before")
+        await m.findClean(); m.projects.add(r); _ = await until(20) { !m.projects.reading }; note("private: code projects and clean up have looked"); if before { return }; m.projects.drop(r)
+        m.page = .all; await wait(1); await snap("60-all-before"); m.page = .folder(r); m.query = ""
+        note("private: a wrong path says: \(m.addPrivate(join(r, "Diry")) ?? "nothing")"); note("private: pasted with quotes: \(m.addPrivate("'\(secret)/'") ?? "done"); \(m.toast?.text ?? "") \(m.toast?.detail ?? "")"); await wait(0.6); await snap("61-toast"); _ = await until(20) { m.desk(r).phase == .ready }; await m.indexAll(); await state("after")
+        note("private: left alone says: \(m.desk(r).left.filter { $0.kind == "private" }.map { "\($0.name): \($0.why)" })"); m.query = ""; m.toast = nil; m.page = .all; await wait(1); await snap("62-all-after"); m.page = .folder(r); await settings()
+        note("private: adding it as a folder to tidy: \(m.add(secret)); \(m.toast?.text ?? "")"); m.viewer = ViewerState(cards: [Card(FileInfo(path: join(secret, "Monday.txt")), root: r)], at: 0); note("private: the viewer opened: \(m.viewer != nil)"); await m.startRename([join(secret, "Monday.txt")]); note("private: files to rename: \(m.rename.count)")
+        // The folder where a file would go is private: the file waits. Then a sort and its undo around it.
+        let d = m.desk(r); if let i = d.ready.first { let f = i.top; try? Disk().mkdirAll(join(r, f)); note("private: \(f) too: \(m.addPrivate(join(r, f)) ?? "done")"); _ = await until(20) { d.phase == .ready }; note("private: \(i.card.name) waits: \(d.items.first { $0.id == i.id }?.barred ?? false), ready \(d.ready.count)"); m.toast = nil; await wait(0.8); await snap("63-waits"); if let p = m.privates.last { m.removePrivate(p) }; _ = await until(20) { d.phase == .ready && !d.ready.isEmpty } }
+        await m.sort(r); note("private: sorted \(m.runs.first?.done.count ?? 0)"); if let u = m.runs.first { await m.undo(u.id); note("private: \(m.toast?.text ?? "")") }
+        // A new name in Finder, seen when the app comes to the front.
+        try? fm.moveItem(atPath: secret, toPath: join(r, "Old notes")); await m.read(r); await m.indexAll(); m.followPrivates(); await wait(1.5); await m.look(word); note("private: after a new name: \(m.privates.map { baseOf($0.path) }), search finds \(m.found.filter { $0.card.path.contains("Old notes") }.count), files known there \(m.cards.filter { $0.path.contains("Old notes") }.count)")
+        if let p = m.privates.first { m.removePrivate(p) }; await wait(1); _ = await until(20) { m.indexing == nil && m.desk(r).phase == .ready }; await m.indexAll(); await m.look(word); note("private: open again: search finds \(m.found.filter { $0.card.path.contains("Old notes") }.count)")
     }
     /// Presses the real menu item, as a person would, and takes a picture of the whole screen with the browser on it.
     private static func updates() async {

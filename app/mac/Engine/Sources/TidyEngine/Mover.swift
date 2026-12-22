@@ -125,6 +125,7 @@ public final class Mover: @unchecked Sendable {
                 guard let st = try disk.stat(s.from) else { throw DiskError(ENOENT) }
                 guard st.isDir == s.folder, !s.folder || s.act == .trash else { throw DiskError(EPERM, s.folder ? "It is not a folder any more" : "It is a folder, not a file") }
                 if s.folder ? st.inode != s.inode : st.size != s.size || abs(st.mtime - s.mtime) > 1 { throw DiskError(EBUSY, "It changed after the preview, so I left it") }
+                if s.folder, disk.walls.holds(s.from) { throw PrivateFolders.insideError }
                 try check(s); began = true
                 var kept: String?, to: String?
                 if s.act == .trash { to = try disk.trash(s.from) } else {
@@ -189,10 +190,12 @@ public final class Mover: @unchecked Sendable {
     /// It only ever drops a second name of the same file; it never moves anything new.
     @discardableResult
     public func recover(_ run: Run) throws -> Int {
-        var fixed = 0, ops = run.ops
+        var fixed = 0, ops = run.ops, later = false
+        // Nobody may look in a private folder, so what happened there is settled when it is not private any more.
+        func hidden(_ o: Op) -> Bool { if [o.from, o.to, o.back ?? ""].contains(where: { !$0.isEmpty && disk.walls.coversReally($0) }) { later = true; return true }; return false }
         // A power cut can lose the last lines of the journal although the files did move. The plan itself was flushed, so check it against the disk.
-        if !run.ended { for k in ops.indices where ops[k].state == .planned && ops[k].inode != 0 { if ops[k].act == .move, let s = try disk.stat(ops[k].to), s.inode == ops[k].inode { ops[k].state = .started } else if ops[k].folder, try disk.stat(ops[k].from)?.inode != ops[k].inode, inTrash(ops[k]) != nil { ops[k].state = .started } } }
-        for o in ops where o.state == .started || o.state == .undoing {
+        if !run.ended { for k in ops.indices where ops[k].state == .planned && ops[k].inode != 0 && !hidden(ops[k]) { if ops[k].act == .move, let s = try disk.stat(ops[k].to), s.inode == ops[k].inode { ops[k].state = .started } else if ops[k].folder, try disk.stat(ops[k].from)?.inode != ops[k].inode, inTrash(ops[k]) != nil { ops[k].state = .started } } }
+        for o in ops where (o.state == .started || o.state == .undoing) && !hidden(o) {
             let undoing = o.state == .undoing
             if o.folder { // the old place can hold a rebuilt folder by now, so only the number on the disk counts
                 let back = try disk.stat(o.from)?.inode == o.inode, t = inTrash(o)
@@ -210,7 +213,7 @@ public final class Mover: @unchecked Sendable {
             else { ok ? try log(run.id, "done", o.i) { $0.kept = o.kept } : try log(run.id, "fail", o.i) { $0.why = why } }
             fixed += 1
         }
-        if !run.ended { try log(run.id, "end") { $0.at = Date().timeIntervalSince1970 * 1000; $0.recovered = true } }
+        if !run.ended, !later { try log(run.id, "end") { $0.at = Date().timeIntervalSince1970 * 1000; $0.recovered = true } }
         return fixed
     }
     /// Where a trashed folder is, by its number on the disk. Nil when it is gone or macOS does not let the app look.
@@ -242,6 +245,7 @@ public final class Mover: @unchecked Sendable {
         var out: [StepResult] = []
         for (n, o) in todo.enumerated() {
             do {
+                if [o.from, o.to].contains(where: { !$0.isEmpty && disk.walls.coversReally($0) }) { throw PrivateFolders.error } // the record stays, so it can be undone later
                 if o.folder { try undoFolder(run, o); after(o); out.append(StepResult(i: o.i, state: "undone")); onStep(n + 1, todo.count); continue }
                 if o.act == .trash, try disk.stat(o.to) == nil { throw DiskError(ENOENT, "Open the Trash, right-click the file and choose Put Back") }
                 guard try disk.stat(o.to) != nil else {
@@ -279,7 +283,7 @@ public final class Mover: @unchecked Sendable {
     public func manualMoves(_ runs: [Run], limit: Int = 60) -> [(run: String, i: Int, taught: Taught)] {
         var out: [(String, Int, Taught)] = [], looked = 0
         for r in runs { for o in r.ops where o.state == .done && o.act == .move && o.inode != 0 && o.note != nil && looked < limit {
-            if (try? disk.stat(o.to)) ?? nil != nil { continue }
+            if disk.walls.coversReally(o.to) || (try? disk.stat(o.to)) ?? nil != nil { continue }
             looked += 1
             guard let p = disk.find(inode: o.inode, under: r.root), o.to.hasPrefix(r.root + "/") else { continue }
             let folder = dirOf(String(p.dropFirst(r.root.count + 1))), was = dirOf(String(o.to.dropFirst(r.root.count + 1)))

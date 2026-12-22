@@ -10,8 +10,8 @@ import Glibc
 
 public final class GitReader: @unchecked Sendable {
     public let path: String; public var limit = 20.0, most = 32 << 20
-    private let temp: String
-    public init?(path: String? = GitReader.find()) { guard let path else { return nil }; self.path = path; temp = join(NSTemporaryDirectory(), "tidyfiles-git-\(UUID().uuidString.prefix(8))") }
+    private let temp: String, walls: PrivateFolders
+    public init?(path: String? = GitReader.find(), walls: PrivateFolders = .shared) { guard let path else { return nil }; self.path = path; self.walls = walls; temp = join(NSTemporaryDirectory(), "tidyfiles-git-\(UUID().uuidString.prefix(8))") }
     deinit { try? FileManager.default.removeItem(atPath: temp) }
 
     /// Never /usr/bin/git on a Mac: without developer tools, that one opens an install window.
@@ -27,6 +27,7 @@ public final class GitReader: @unchecked Sendable {
 
     /// Exit codes in `ok` are answers. Everything else, too much text and too much time are not.
     func run(_ dir: String, _ args: [String], input: Data? = nil, env: [String: String] = [:], ok: Set<Int32> = [0]) -> (code: Int32, out: Data)? {
+        if walls.bars(git: dir) { return nil }
         let p = Process(), out = Pipe(), into = Pipe(); p.executableURL = URL(fileURLWithPath: path)
         p.arguments = ["-C", dir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "maintenance.auto=false", "-c", "gc.auto=0"] + args
         var e = ["GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1", "LC_ALL": "C", "HOME": ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory(), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"]
@@ -60,7 +61,7 @@ public final class GitReader: @unchecked Sendable {
         var yes = Set<String>(), no = Set<String>()
         func ask(_ l: [String]) -> Bool { guard let r = run(repo, ["check-ignore", "-z", "--stdin"], input: Data(l.map { $0 + "\0" }.joined().utf8), ok: [0, 1]) else { return false }; let y = Set(split(r.out).map(nameKey)); for p in l { if y.contains(nameKey(p)) { yes.insert(p) } else { no.insert(p) } }; return true }
         for some in paths.chunks(500) where !ask(some) { for p in some { _ = ask([p]) } }
-        for p in no where GitReader.hidesItself(join(repo, p)) { no.remove(p); yes.insert(p) }
+        for p in no where !walls.coversReally(join(repo, p)) && GitReader.hidesItself(join(repo, p)) { no.remove(p); yes.insert(p) }
         return (yes, no)
     }
     static func hidesItself(_ dir: String) -> Bool {

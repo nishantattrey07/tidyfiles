@@ -38,7 +38,7 @@ struct RenameWindow: View {
 struct MenuBarPanel: View {
     @Environment(AppModel.self) var m; @Environment(\.openSettings) var openSettings
     var body: some View {
-        let last = m.filings.flatMap { r in r.done.prefix(6).map { (r, $0) } }.prefix(5)
+        let last = m.filings.flatMap { r in r.done.filter { !PrivateFolders.shared.covers($0.to) }.prefix(6).map { (r, $0) } }.prefix(5)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 9) { StoneShape().fill(Tint.green).frame(width: 18, height: 18); Text(verbatim: "TidyFiles").type(14, .medium, .serif); Spacer(); Toggle("Auto-sort", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })).toggleStyle(.switch).controlSize(.mini) }
             if last.isEmpty { Text("Nothing filed yet.").type(12).foregroundStyle(.secondary) } else {
