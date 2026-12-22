@@ -54,7 +54,7 @@ public final class PrivateFolders: @unchecked Sendable {
         var new: [PrivateFolder] = []; let old = all
         for var f in old {
             let s = Self.look(f.path); if let s, s.inode == f.inode, s.birth == f.birth { new.append(f); continue }
-            if f.inode != 0, let p = Self.path(of: f) { new.append(PrivateFolder(path: p, inode: f.inode, birth: f.birth)); if s != nil { new.append(PrivateFolder(path: f.path, inode: s!.inode, birth: s!.birth)) }; continue }
+            if f.inode != 0, let p = Self.path(of: f), !p.split(separator: "/").contains(where: { $0 == ".Trash" || $0 == ".Trashes" }) { new.append(PrivateFolder(path: p, inode: f.inode, birth: f.birth)); if s != nil { new.append(PrivateFolder(path: f.path, inode: s!.inode, birth: s!.birth)) }; continue }
             if let s { f.inode = s.inode; f.birth = s.birth }; new.append(f) // back from a copy, or not there now: the path stays private
         }
         if new == old { return false }; do { try change { if $0 == old { $0 = new } } } catch { return false }; return true

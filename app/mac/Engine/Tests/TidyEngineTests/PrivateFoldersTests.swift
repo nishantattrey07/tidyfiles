@@ -11,7 +11,7 @@ final class PrivateFoldersTests: XCTestCase {
         put("Bills/plan.txt", "zebrawort"); put("Bills/Old/deep.txt", "zebrawort"); put("Bills2/open.txt", "open"); put("loose.txt", "loose")
         walls = PrivateFolders(); walls.load(support: support); disk = Disk(walls: walls)
     }
-    override func tearDown() { _ = try? fm.trashItem(at: URL(fileURLWithPath: top), resultingItemURL: nil) }
+    override func tearDown() { try? fm.removeItem(atPath: top) }
     private func at(_ n: String) -> String { join(root, n) }
     private func put(_ n: String, _ t: String) { try! t.write(toFile: at(n), atomically: true, encoding: .utf8); try! fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -600)], ofItemAtPath: at(n)) }
     private func refused(_ what: String, _ fn: () throws -> Void, line: UInt = #line) { XCTAssertThrowsError(try fn(), what, line: line) { XCTAssertEqual($0 as? DiskError, PrivateFolders.error, what, line: line) } }
@@ -46,9 +46,10 @@ final class PrivateFoldersTests: XCTestCase {
         walls.refresh(); XCTAssertEqual(Set(walls.all.map(\.path)), [at("Secret"), at("Third")])
     }
     func testAFolderThatIsAwayStaysPrivate() throws {
-        try walls.add(at("Bills")); try fm.moveItem(atPath: at("Bills"), toPath: join(support, "away")); try fm.copyItem(atPath: join(support, "away"), toPath: at("copy")); _ = try fm.trashItem(at: URL(fileURLWithPath: join(support, "away")), resultingItemURL: nil)
-        let again = PrivateFolders(); again.load(support: support); XCTAssertFalse(again.all.isEmpty)
-        let gone = PrivateFolders(); gone.load(support: join(top, "Support2")); try fm.createDirectory(atPath: join(top, "Support2"), withIntermediateDirectories: true); try gone.add(at("Never")); XCTAssertFalse(gone.refresh()); XCTAssertTrue(gone.covers(at("Never/x")))
+        try walls.add(at("Bills")); try fm.createDirectory(atPath: join(top, ".Trash"), withIntermediateDirectories: true); try fm.moveItem(atPath: at("Bills"), toPath: join(top, ".Trash/Bills"))
+        let again = PrivateFolders(); again.load(support: support); XCTAssertEqual(again.all.map(\.path), [at("Bills")]); XCTAssertTrue(again.covers(at("Bills/x"))); refused("in the Trash") { _ = try Disk(walls: again).list(join(top, ".Trash/Bills")) }
+        try fm.createDirectory(atPath: at("Bills"), withIntermediateDirectories: true); again.refresh(); XCTAssertTrue(again.covers(at("Bills/x")), "a copy that came back is private too"); refused("both") { _ = try Disk(walls: again).list(at("Bills")) }
+        try walls.add(at("Never")); walls.refresh(); XCTAssertTrue(walls.covers(at("Never/x")), "a folder that is not there yet")
     }
     func testListsAndWalksPassIt() throws {
         XCTAssertTrue(walk(root, disk: disk).contains { $0.name == "plan.txt" }); try walls.add(at("Bills"))
