@@ -5,6 +5,7 @@ import TidyEngine
 struct SortPage: View {
     @Environment(AppModel.self) var m; @Bindable var desk: Desk
     @State private var open: String?; @State private var frames: [String: CGRect] = [:]; @State private var width: CGFloat = 1000
+    private var margin: CGFloat { width < 760 ? 22 : 34 }
     private var moving: Bool { desk.phase == .sorting }
     private var shown: [TrayItem] { desk.phase == .sorting || desk.phase == .sorted ? desk.landing : desk.items.filter { $0.on } }
 
@@ -15,11 +16,12 @@ struct SortPage: View {
                     header
                     if desk.denied { denied } else if let r = desk.refused { Empty(title: "I left this folder alone", text: "\(r)") } else if nothing { Empty(title: "Nothing loose here", text: "Every file in this folder is in a folder already. New files show up here.") } else { board }
                     if !desk.left.isEmpty, desk.phase != .sorting { LeftAloneView(left: desk.left) }
-                }.padding(.horizontal, width < 760 ? 22 : 34).padding(.top, 64).padding(.bottom, 110).frame(maxWidth: 1280).frame(maxWidth: .infinity)
+                }.padding(.horizontal, margin).padding(.top, 64).padding(.bottom, 110).frame(maxWidth: 1280).frame(maxWidth: .infinity)
                     .coordinateSpace(.named("board")).overlayPreferenceValue(SlotKey.self) { a in GeometryReader { g in let f = a.mapValues { g[$0] }; PiecesLayer(items: shown, frames: f, desk: desk, motion: m.settings.motion).onChange(of: f, initial: true) { frames = f } } }
             }.scrollContentBackground(.hidden).blur(radius: open == nil ? 0 : 7).allowsHitTesting(open == nil).accessibilityHidden(open != nil)
             if let f = open { Color.black.opacity(0.1).ignoresSafeArea().onTapGesture { open = nil }; Sheet(width: 640) { FolderSheet(desk: desk, folder: f) { open = nil } }.onExitCommand { open = nil } }
-        }.animation(.snappy(duration: 0.25), value: open).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        }.animation(.snappy(duration: 0.25), value: open).frame(minWidth: 0, maxWidth: .infinity) // the window decides the width, never the columns inside
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onChange(of: m.page) { open = nil }
         .onReceive(NotificationCenter.default.publisher(for: .init("TidyOpenCard"))) { n in open = n.object as? String }
     }
@@ -76,28 +78,32 @@ struct SortPage: View {
         func rank(_ f: String) -> Int { order.firstIndex(of: String(f.split(separator: "/").first ?? "")) ?? 50 }
         return d.sorted { rank($0.key) != rank($1.key) ? rank($0.key) < rank($1.key) : $0.key < $1.key }
     }
+    /// Equal columns. The pile lies over the two in the middle, and the folders fill all of them, so no column ends long before the others.
     private var board: some View {
-        let g = groups, photos = g.filter { $0.0.hasPrefix("Photos") || $0.0.hasPrefix("Screenshots") }, rest = g.filter { x in !photos.contains { $0.0 == x.0 } && !x.0.hasPrefix("Duplicates") }, dup = g.first { $0.0.hasPrefix("Duplicates") }
-        let small = width < 940 // one row of cards beside the pool
-        return HStack(alignment: .top, spacing: small ? 16 : 22) {
-            if !photos.isEmpty, !small { column("Pictures", photos, 1).frame(width: 214) }
-            VStack(spacing: 16) {
+        let g = groups, small = width < 940, left = !small && g.count > 1 ? 1 : 0, right = g.isEmpty ? 0 : small || g.count < 5 ? 1 : 2, n = left + 2 + right
+        let gap: CGFloat = small ? 12 : 16, one = max(120, (min(width, 1280) - margin * 2 - gap * CGFloat(n - 1)) / CGFloat(n)), offer = desk.phase == .ready ? m.offers.first : nil, c = columns(g, left: left, n: n, wide: one)
+        func stack(_ k: Int) -> some View { VStack(spacing: gap) { ForEach(c[k], id: \.0) { f, i in FolderCard(folder: f, items: i, desk: desk) { open = f } } }.frame(width: one) }
+        return HStack(alignment: .top, spacing: gap) {
+            if left > 0 { stack(0) }
+            VStack(spacing: gap) {
                 Pool(desk: desk).frame(height: 380)
-                if !desk.waiting.isEmpty, desk.phase != .sorting { WaitCard(desk: desk) { open = "?" } }
-                if let d = dup { FolderCard(folder: d.0, items: d.1, desk: desk) { open = d.0 } }
-                if desk.phase == .ready, let o = m.offers.first { OfferCard(offer: o) }
-            }.frame(minWidth: 280, maxWidth: .infinity)
-            if small, !(photos + rest).isEmpty { column("Folders", photos + rest, 1).frame(width: max(190, min(260, width * 0.34))) } else if !rest.isEmpty { column(photos.isEmpty ? "Folders" : "Everything else", rest, 2).frame(minWidth: 300, maxWidth: 460) }
+                if !desk.waiting.isEmpty { WaitCard(desk: desk) { open = "?" }.opacity(desk.phase == .sorting ? 0 : 1).disabled(desk.phase == .sorting) } // keeps its room, so nothing jumps when the sort starts
+                HStack(alignment: .top, spacing: gap) { stack(left); stack(left + 1) }
+                if let offer { OfferCard(offer: offer) } // last, so no folder moves when it comes or goes
+            }.frame(width: one * 2 + gap)
+            ForEach(0..<right, id: \.self) { stack(left + 2 + $0) }
         }
     }
-    private func column(_ t: LocalizedStringKey, _ l: [(String, [TrayItem])], _ n: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(t).type(12, .semibold).foregroundStyle(Tint.faint).padding(.leading, 4).accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: 12) { ForEach(0..<n, id: \.self) { k in VStack(spacing: 12) { ForEach(balanced(l, n)[k], id: \.0) { f, i in FolderCard(folder: f, items: i, desk: desk) { open = f } } }.frame(maxWidth: .infinity) } }
+    /// Each folder goes into the column that is shortest so far, in order. Pictures begin on the left and the others on the right.
+    private func columns(_ g: [(String, [TrayItem])], left: Int, n: Int, wide: CGFloat) -> [[(String, [TrayItem])]] {
+        var out = [[(String, [TrayItem])]](repeating: [], count: n), high = (0..<n).map { $0 == left || $0 == left + 1 ? CGFloat(desk.waiting.isEmpty ? 396 : 483) : 0 }; let middle = [left, left + 1], sides = Array((left + 2)..<max(left + 2, n))
+        func pictures(_ f: String) -> Bool { f.hasPrefix("Photos") || f.hasPrefix("Screenshots") }
+        for x in g.filter({ pictures($0.0) }) + g.filter({ !pictures($0.0) }) {
+            let may = pictures(x.0) && left > 0 ? [0] + middle : sides + middle + (left > 0 ? [0] : []), k = may.min { high[$0] < high[$1] } ?? left
+            out[k].append(x); high[k] += 74 + Slots.height(x.1.count, wide - 22)
         }
+        return out
     }
-    /// Fills the shorter column first, in order.
-    private func balanced(_ l: [(String, [TrayItem])], _ n: Int) -> [[(String, [TrayItem])]] { var out = [[(String, [TrayItem])]](repeating: [], count: n); var h = [Int](repeating: 0, count: n); for x in l { let k = h.indices.min { h[$0] < h[$1] }!; out[k].append(x); h[k] += 2 + min(3, (x.1.count + 4) / 5) }; return out }
 }
 
 // MARK: Cards
@@ -233,7 +239,7 @@ struct LeftAloneView: View {
         if !l.isEmpty || folders > 0 {
             VStack(alignment: .leading, spacing: 8) {
                 Button { withAnimation(.snappy) { open.toggle() } } label: { HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)); Text("Left alone: \(l.count) items and \(folders) folders").type(12, .medium) }.foregroundStyle(Tint.soft).contentShape(Rectangle()) }.buttonStyle(.plain)
-                if open { VStack(alignment: .leading, spacing: 5) { ForEach(l.prefix(40), id: \.name) { x in HStack(alignment: .firstTextBaseline, spacing: 10) { Text(verbatim: x.name).type(12, .medium).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Text(verbatim: x.why).type(11.5).foregroundStyle(Tint.soft) } }; if l.isEmpty { Text("Only folders. I sort loose files and never open up a folder you made.").type(12).foregroundStyle(Tint.soft) } }.padding(14).frame(maxWidth: .infinity, alignment: .leading).panel(12) }
+                if open { VStack(alignment: .leading, spacing: 5) { LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 20, alignment: .topLeading)], alignment: .leading, spacing: 12) { ForEach(l.prefix(40), id: \.name) { x in VStack(alignment: .leading, spacing: 1) { Text(verbatim: x.name).type(12, .medium).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle).help(Text(verbatim: x.name)); Text(verbatim: x.why).type(11.5).foregroundStyle(Tint.soft).lineLimit(2) } } }; if l.isEmpty { Text("Only folders. I sort loose files and never open up a folder you made.").type(12).foregroundStyle(Tint.soft) } }.padding(14).frame(maxWidth: .infinity, alignment: .leading).panel(12) }
             }
         }
     }
