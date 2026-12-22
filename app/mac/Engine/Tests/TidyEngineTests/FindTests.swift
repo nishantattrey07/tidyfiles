@@ -115,7 +115,7 @@ final class FindTests: XCTestCase {
     }
     func testTheModelIsASecondOpinion() {
         var r = Reading(); r.text = "Remember the blue one for Saturday, and ask about the second key at the desk."; let f = FileInfo(path: "/r/scan1.pdf")
-        let s = decide(f, r, model: ModelSays(kind: "letter", title: "Second key at the desk")); XCTAssertEqual(s.kind, "letter"); XCTAssertTrue(s.sure); XCTAssertTrue(s.stem.contains("Second key"))
+        let s = decide(f, r, model: ModelSays(kind: "letter", title: "Second key at the desk")); XCTAssertEqual(s.kind, "letter"); XCTAssertFalse(s.sure, "alone it is a hint"); XCTAssertTrue(s.stem.contains("Second key"))
         var i = Reading(); i.text = "Tax invoice\nInvoice number 3\nGSTIN 07\nTotal ₹500"; var c = Context(); c.bayes = Bayes(); XCTAssertEqual(decide(f, i, c, model: ModelSays(kind: "receipt")).kind, "invoice", "a sure first answer is not changed by the model")
     }
     func testPhotosAndMedia() {

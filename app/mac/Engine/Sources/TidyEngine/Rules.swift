@@ -24,7 +24,7 @@ private let KIND_WORDS: [(String, String)] = [
     ("certificate", "certificates|marksheets|certificate"), ("resume", "resumes|resume|cvs|cv"), ("medical", "medical papers|medical reports|lab reports|prescriptions"), ("letter", "letters|letter"),
     ("study", "study notes|lecture notes|notes|assignments|study material"), ("paper", "research papers|papers|arxiv papers"), ("book", "books|ebooks|book"), ("presentation", "presentations|slides|decks"), ("spreadsheet", "spreadsheets|sheets|excel files"),
     ("screenshot", "screenshots|screenshot|screen shots"), ("photo", "photos|photo|pictures|images"), ("audio", "recordings|voice notes|voice memos|audio files|audio|music"), ("screenrec", "screen recordings"), ("video", "videos|video|movies"),
-    ("installer", "installers|installer|disk images|dmgs|apps"), ("archive", "archives|zip files|zips"), ("code", "code files|code|scripts"), ("design", "design files|designs"), ("note", "documents|text files"),
+    ("installer", "installers|installer|disk images|dmgs|apps"), ("archive", "archives|zip files|zips"), ("code", "code files|code|scripts"), ("design", "design files|designs|diagrams"), ("meeting", "meeting notes|meeting minutes|minutes of meetings|minutes"), ("plan", "work documents|project plans|proposals|specifications|specs"), ("report", "reports"), ("log", "log files|logs"), ("subtitle", "subtitles"), ("note", "documents|text files"),
 ]
 private let ALL_WORDS: [(Rx, String)] = KIND_WORDS.flatMap { k, l in l.split(separator: "|").map { (String($0), k) } }.sorted { $0.0.count > $1.0.count }.map { (Rx("(?<![\\p{L}\\p{N}])\(Rx.esc($0.0))(?![\\p{L}\\p{N}])"), $0.1) }
 private let KNOWN_EXT = Set(EXT.flatMap { $0.1 })
@@ -97,11 +97,12 @@ public func explain(_ when: Rule.When) -> String {
 /// Say back what was understood, so a wrong reading is seen before it is saved.
 public func explain(_ r: Rule) -> String { "\(explain(r.when)) → \(r.then.leave ? "left alone" : (r.then.folder ?? "") + (r.then.by.map { ", \($0.text)" } ?? ""))" }
 
+private let rxNameGap = Rx(#"[_\-.]+"#)
 public func matches(_ w: Rule.When, kind: String, ext: String, name: String, text: String = "", sender: String = "") -> Bool {
     if let k = w.kinds, !k.contains(kind) { return false }
     if let e = w.exts, !e.contains(ext) { return false }
     if let n = w.nameHas, !fold(name).contains(fold(n)) { return false }
-    if let s = w.sender { let x = fold(s); if !fold(sender).contains(x) && !fold(String(text.prefix(4000))).contains(x) && !fold(name).contains(x) { return false } }
+    if let s = w.sender { let x = fold(s); if ![sender, String(text.prefix(4000)), rxNameGap.sub(name, " ")].contains(where: { wordFind(Array(fold($0).utf8), Array(x.utf8)) >= 0 }) { return false } }
     if let t = w.textHas { let x = fold(t); if !fold(text).contains(x) && !fold(name).contains(x) { return false } }
     return true
 }

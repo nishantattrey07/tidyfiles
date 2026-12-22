@@ -170,7 +170,7 @@ public func formatMoney(_ sign: String, _ value: Double) -> String {
 }
 public func bestAmount(_ text: String) -> Money? {
     let all = findAmounts(text)
-    guard let top = all.sorted(by: { $0.score != $1.score ? $0.score > $1.score : $0.money.value > $1.money.value }).first, top.score >= 0 else { return nil }
+    guard let top = all.sorted(by: { $0.score != $1.score ? $0.score > $1.score : $0.money.value > $1.money.value }).first, top.score > 0 || top.score == 0 && Set(all.filter { $0.score >= 0 }.map(\.money.value)).count == 1 else { return nil } // no label: only when there is nothing to choose
     // One currency can hide in a bill with no sign on the total line: borrow the sign seen elsewhere.
     if top.money.sign.isEmpty {
         if let sign = all.first(where: { !$0.money.sign.isEmpty })?.money.sign { return Money(sign: sign, value: top.money.value) }

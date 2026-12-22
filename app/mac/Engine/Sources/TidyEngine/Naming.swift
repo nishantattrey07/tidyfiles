@@ -112,7 +112,7 @@ public func composeName(_ p: NameParts, dateAt: DateAt = .start) -> String? {
     } else if K.title || kind == "study" {
         guard let t = title else { return nil }
         main = t; facts = 2
-        if kind != "note" { when = nil } // a paper or a book is known by its title
+        if !["note", "meeting", "report"].contains(kind) { when = nil } // a paper or a book is known by its title
     } else if kind == "identity" { main = what; facts = sub != nil ? 2 : 0; when = nil } else if kind == "ticket" {
         let r = route(p.text)
         main = squash("\(p.sender ?? "") \(sub ?? "ticket") \(r.map { "\($0.from) to \($0.to)" } ?? "")")

@@ -22,7 +22,7 @@ enum Tint {
     static func stone(_ folder: String) -> Color {
         switch folder.split(separator: "/").first.map(String.init) ?? folder {
         case "Finance": Color(0x0C6B50, 0x3BB88F); case "Travel": Color(0x24458F, 0x6D8FE6); case "IDs": Color(0x8A2C49, 0xD9738F); case "Documents": Color(0x4A6170, 0x8FA9B8)
-        case "Study": Color(0x634A94, 0xA48BDB); case "Books": Color(0x96602F, 0xD09A67); case "Screenshots": Color(0x1D7F92, 0x50B7CA); case "Photos": Color(0xB5402A, 0xE57A62)
+        case "Work": Color(0x9A5B1E, 0xE0A15F); case "Study": Color(0x634A94, 0xA48BDB); case "Books": Color(0x96602F, 0xD09A67); case "Screenshots": Color(0x1D7F92, 0x50B7CA); case "Photos": Color(0xB5402A, 0xE57A62)
         case "Audio": Color(0xC48A1E, 0xEDBB5A); case "Video": Color(0x3C4450, 0x9AA5B4); case "Screen recordings": Color(0x2C6A6F, 0x6FB3B8); case "Design": Color(0xB04C78, 0xE08DB2)
         case "Installers": Color(0x757C84, 0xA7AFB6); case "Archives": Color(0x79683A, 0xC0AD78); case "Code": Color(0x558538, 0x93C873); case "Duplicates": Color(0x87918C, 0x8B9791); case HOLDING: Color(0x87918C, 0x8B9791)
         default: { let c: [Color] = [Color(0x0C6B50, 0x3BB88F), Color(0x24458F, 0x6D8FE6), Color(0xB5402A, 0xE57A62), Color(0xC48A1E, 0xEDBB5A), Color(0x634A94, 0xA48BDB), Color(0x1D7F92, 0x50B7CA)]; return c[folder.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % c.count] }()
@@ -30,7 +30,7 @@ enum Tint {
     }
     static func symbol(_ folder: String) -> String {
         let last = folder.split(separator: "/").last.map(String.init) ?? folder
-        let s: [String: String] = ["Finance": "indianrupeesign.circle", "Travel": "airplane", "IDs": "person.text.rectangle", "Documents": "doc.text", "Study": "graduationcap", "Books": "book.closed", "Screenshots": "camera.viewfinder", "Photos": "photo", "Audio": "waveform", "Video": "film", "Screen recordings": "record.circle", "Design": "paintbrush.pointed", "Installers": "shippingbox", "Archives": "archivebox", "Code": "chevron.left.forwardslash.chevron.right", "Duplicates": "square.on.square", HOLDING: "tray.and.arrow.down", "Food and drink": "fork.knife", "Places": "mountain.2", "People": "person.2", "Animals and plants": "leaf", "Work and desk": "desktopcomputer", "Text and notes": "text.alignleft", "Things": "cube"]
+        let s: [String: String] = ["Finance": "indianrupeesign.circle", "Travel": "airplane", "IDs": "person.text.rectangle", "Documents": "doc.text", "Work": "briefcase", "Study": "graduationcap", "Books": "book.closed", "Screenshots": "camera.viewfinder", "Photos": "photo", "Audio": "waveform", "Video": "film", "Screen recordings": "record.circle", "Design": "paintbrush.pointed", "Installers": "shippingbox", "Archives": "archivebox", "Code": "chevron.left.forwardslash.chevron.right", "Duplicates": "square.on.square", HOLDING: "tray.and.arrow.down", "Food and drink": "fork.knife", "Places": "mountain.2", "People": "person.2", "Animals and plants": "leaf", "Work and desk": "desktopcomputer", "Text and notes": "text.alignleft", "Things": "cube"]
         return s[last] ?? s[folder.split(separator: "/").first.map(String.init) ?? ""] ?? "folder"
     }
 }

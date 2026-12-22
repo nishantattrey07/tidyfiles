@@ -18,13 +18,22 @@ public struct Reading: Codable, Hashable, Sendable {
     public init() {}
 }
 /// What the on-device language model said. Nil when there is no such model on this Mac.
-public struct ModelSays: Codable, Hashable, Sendable { public var kind: String? = nil; public var title: String? = nil; public var sender: String? = nil; public init(kind: String? = nil, title: String? = nil, sender: String? = nil) { self.kind = kind; self.title = title; self.sender = sender } }
+public struct ModelSays: Codable, Hashable, Sendable {
+    public var kind: String? = nil; public var title: String? = nil; public var sender: String? = nil
+    /// Which list of types it could choose from. Answers to an older list have an older number, or none.
+    public var list: Int? = nil
+    public init(kind: String? = nil, title: String? = nil, sender: String? = nil, list: Int? = ModelSays.list) { self.kind = kind; self.title = title; self.sender = sender; self.list = list }
+    public static let list = 2
+    public static let kinds = PAPER_KINDS + ["note", "other"]
+}
 
 public enum RenameWhich: String, Codable, CaseIterable, Sendable { case unclear, all, never }
 
 public struct Suggestion: Codable, Hashable, Sendable {
     public var kind: String; public var label: String; public var conf: Double; public var sure: Bool; public var folder: String; public var stem: String; public var renamed: Bool; public var why: [String]
     public var date: String? = nil; public var amount: Money? = nil; public var sender: String? = nil; public var title: String? = nil; public var alt: String? = nil; public var rule: String? = nil; public var leave = false
+    /// The words or the name showed the type. A rule, a habit or the model alone does not.
+    public var proved = false
 }
 public struct Context: Sendable {
     public var bayes: Bayes? = nil; public var rules: [Rule] = []; public var learned = Memory(); public var folderNames: [String: String] = [:]; public var rename: RenameWhich = .unclear; public var dateAt: DateAt = .start; public var photoGroups = true; public var fyStart = 4; public var today: String? = nil
@@ -35,17 +44,21 @@ private let rxShot = Rx(any: #"^(screen ?shot|simulator screen|स्क्र�
 private let rxScreenRec = Rx(any: #"^(screen ?recording|screen-?rec|bildschirmaufnahme|grabación de pantalla|画面収録)"#)
 private let rxCamera = Rx(any: #"^(img|dsc|dscn|dscf|pxl|mvimg|p\d{7}|dji|gopr|image from ios|fullsizerender|whatsapp image|photo)[ _-]?"#)
 private let PLAIN: [String: String] = ["pptx": "presentation", "odp": "presentation", "key": "presentation", "ppt": "presentation", "xlsx": "spreadsheet", "ods": "spreadsheet", "csv": "spreadsheet", "tsv": "spreadsheet", "xls": "spreadsheet", "numbers": "spreadsheet"]
+private let ENDING: [String: String] = ["log": "log", "srt": "subtitle", "vtt": "subtitle"]
+/// Types that a picture is not turned into: a photo of a page of notes is still a photo.
+private let LOOSE: Set<String> = ["letter", "book", "study", "resume", "paper", "meeting", "plan", "report", "note"]
 public let HOW: [String: String] = ["ocr": "Your Mac read the text in the picture", "speech": "The name comes from what is said in it", "describe": "Your Mac looked at the picture", "event": "Your calendar had something at that time"]
 
 /// One file in, one suggestion out: kind, name, folder, how sure, and why.
 public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context = Context(), model: ModelSays? = nil) -> Suggestion {
     let text = read.text
-    var why: [String] = [], kind = "note", conf = 0.2, hits: [String] = [], alt: String?
+    var why: [String] = [], kind = "note", conf = 0.2, hits: [String] = [], alt: String?, words: String?
     let g = file.group
+    var weak: String?
     func fixed(_ k: String, _ c: Double, _ r: String) { kind = k; conf = c; why.append(r) }
-    func paper() -> Verdict { let j = judge(text, bayes: ctx.bayes, pages: read.pages, ext: file.ext); hits = j.hits; alt = j.alt; return j }
+    func paper() -> Verdict { let j = judge(enough ? text : "", bayes: ctx.bayes, pages: read.pages, ext: file.ext, name: file.name); hits = j.hits; alt = j.alt; return j }
     let none = Verdict(kind: nil, conf: 0, hits: [], alt: nil, agree: false)
-    let enough = text.count > (hasNonASCII(text) ? 12 : 25)
+    let speaks = !byName(file.name).isEmpty, enough = text.count > (hasNonASCII(text) ? 12 : 25)
 
     switch g {
     case "installer": fixed("installer", 0.96, ".\(file.ext) files install apps")
@@ -58,9 +71,9 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     case "book": fixed("book", 0.95, ".\(file.ext) files are e-books")
     case "image":
         let shot = rxShot.test(file.name)
-        let j = enough ? paper() : none
+        let j = enough ? paper() : none; weak = j.kind
         // A photo or a screenshot of a paper is treated as that paper.
-        if let k = j.kind, j.conf >= (shot ? 0.78 : 0.6), !["letter", "book", "study", "resume", "paper"].contains(k) { kind = k; conf = j.conf }
+        if let k = j.kind, j.conf >= (shot ? 0.78 : 0.6), !LOOSE.contains(k) { kind = k; conf = j.conf; words = k }
         else if shot { hits = []; fixed("screenshot", 0.95, "The Mac or phone named it a screenshot") }
         else if read.takenDate != nil || rxCamera.test(file.name) {
             hits = []
@@ -68,28 +81,55 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
             if text.count > 120 { why.append("It has a lot of text, so it may be a photo of a paper") }
         } else { hits = []; fixed("photo", text.count > 120 ? 0.5 : 0.72, "A picture") }
     case "pdf", "office", "oldoffice", "text":
-        let j = enough ? paper() : none
-        if let p = PLAIN[file.ext], j.conf < 0.8 { hits = []; fixed(p, 0.88, ".\(file.ext) files are \(KINDS[p]!.plural)") }
-        else if let k = j.kind { kind = k; conf = j.conf }
+        let j = enough || speaks ? paper() : none; words = j.kind
+        if let e = ENDING[file.ext] { hits = []; words = nil; fixed(e, 0.93, ".\(file.ext) files are \(KINDS[e]!.plural)") }
+        else if let p = PLAIN[file.ext], j.conf < 0.8 { hits = []; words = nil; fixed(p, 0.88, ".\(file.ext) files are \(KINDS[p]!.plural)") }
+        else if let k = j.kind {
+            kind = k; conf = j.conf
+            if hits.isEmpty { why.append("The name says it is \(KINDS[k]!.label.lowercased())") }
+            if read.locked { why.append("Locked with a password, so I could not read inside") } else if let p = read.problem { why.append("I could not read inside: \(p)") }
+        }
         else if g == "text" { fixed("note", 0.72, "A plain text file") }
         else { fixed("note", read.locked || read.problem != nil ? 0.2 : 0.35, read.locked ? "Locked with a password, so I could not read inside" : read.problem.map { "I could not read inside: \($0)" } ?? "I could not find enough readable text inside") }
-        if g == "text", conf < 0.45 { kind = "note"; conf = 0.72; hits = []; why.append("Plain text, with no sign of a special kind") }
+        if g == "text", conf < 0.45, !speaks { kind = "note"; conf = 0.72; hits = []; words = nil; why.append("Plain text, with no sign of a special kind") }
     default: fixed("note", 0.2, file.ext.isEmpty ? "The file has no ending, so its type is unclear" : "I don’t know .\(file.ext) files")
     }
     if !hits.isEmpty { why.append("The text says " + hits.prefix(4).map { "“\($0)”" }.joined(separator: ", ")) }
 
+    var twoTypes = false
+    /// Where a type goes with your rules and habits, or nil when a rule about the type decides.
+    func home(_ k: String) -> String? {
+        if ctx.rules.contains(where: { $0.on && $0.when.kinds != nil }) { return nil }
+        if let h = ctx.learned.kind[k], h.n >= 2 { return h.folder }; return KINDS[k]?.folder
+    }
     // Reader 3: the on-device model, only asked when the first two are not sure.
     if let m = model?.kind, let mk = KINDS[m] {
-        if m == kind { conf = max(conf, 0.82); why.append("Apple’s on-device model agrees") }
-        else if conf < 0.4 || (kind == "photo" && mk.isPaper) { alt = kind; kind = m; conf = 0.72; why.append("Apple’s on-device model read it as \(mk.label.lowercased())") }
-        else if conf < SURE { alt = m; conf = min(conf, 0.6); why.append("Apple’s on-device model thinks it is \(mk.label.lowercased()), so please check") }
+        let says = mk.label.lowercased(), byItsName = byName(file.name).first == m && (m != "report" || words == nil || KINDS[words!]!.folder == "Work")
+        if g == "image", kind == "photo" {
+            // It is a picture, whatever is written on it. Two readers must say paper before it leaves the photos.
+            if weak == m, !LOOSE.contains(m) { alt = kind; kind = m; words = m; conf = 0.8; why.append("The words and Apple’s on-device model both say \(says)") }
+            else if mk.isPaper, !LOOSE.contains(m) { alt = kind; kind = m; conf = 0.6; why.append("Apple’s on-device model thinks it is \(says), so please check") }
+            else { conf = max(conf, 0.72) }
+        } else if conf < SURE {
+            // It reads the same words, so alone it is a hint. With the words or the name it is a second witness.
+            if m == words, conf >= 0.25 { conf = 0.82; why.append("Apple’s on-device model agrees") }
+            else if byItsName { alt = kind; kind = m; words = m; conf = 0.8; hits = []; why.append("Its name and Apple’s on-device model both say \(says)") }
+            else if m == kind { conf = max(conf, 0.5) }
+            // They name two types, and both go to the same place: the folder is known, the type is not.
+            else if words == kind, conf >= 0.4, let h = home(m), h == home(kind) { alt = m; conf = 0.74; twoTypes = true; why.append("It is \(KINDS[kind]!.label.lowercased()) or \(says), and both go to the same folder") }
+            else if conf < 0.4 { alt = kind; kind = m; words = nil; conf = 0.6; why.append("Apple’s on-device model thinks it is \(says), so please check") }
+            else { alt = m; conf = min(conf, 0.6); why.append("Apple’s on-device model thinks it is \(says), so please check") }
+        }
+    } else if model?.kind == "other", conf < SURE {
+        if g == "image" { conf = max(conf, 0.72) } else { conf = min(conf, 0.6); why.append("It fits none of the types I know, so please check") }
     }
+    let proved = words == kind && conf >= SURE && !twoTypes
 
     let K = KINDS[kind]!, isPaper = K.isPaper || kind == "note"
     let dateHit = isPaper ? bestDate(text, today: ctx.today ?? isoLocal(Date())) : nil
     let date = dateHit?.iso ?? (isPaper ? dateInName(file.name) : nil)
     let amount = K.money ? bestAmount(text) : nil
-    let quiet = ["identity", "resume", "book", "paper", "study", "note", "letter"].contains(kind)
+    let quiet = ["identity", "resume", "book", "paper", "study", "note", "letter", "meeting", "plan", "report"].contains(kind)
     let sender = (isPaper && !quiet ? findSender(text)?.name : nil) ?? (isPaper && !quiet ? model?.sender : nil)
     let title = read.about ?? model?.title ?? read.title
 
@@ -115,7 +155,8 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     // Name
     let clear = !isUnclear(file.name)
     var stem = stemOf(file.name), renamed = false
-    if ctx.rename != .never, !clear || ctx.rename == .all {
+    if twoTypes, !K.title { why.append("I kept the name, because the type is not certain") }
+    else if ctx.rename != .never, !clear || ctx.rename == .all {
         let made = composeName(NameParts(kind: kind, text: text, title: title, date: date, sender: sender, amount: amount, name: file.name, ext: file.ext, birth: file.birth > 0 ? file.birth : nil, takenDate: read.takenDate, takenTime: read.takenTime, modelTitle: model?.title), dateAt: ctx.dateAt)
         if let made, !made.isEmpty { if made != stem { stem = made; renamed = true } }
         else if !clear { why.append("I kept the name because I found nothing better inside") }
@@ -125,5 +166,5 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
         if !used.isEmpty { why.append("Name made from: \(used.joined(separator: ", "))") }
     }
     if let h = read.how { why.append(HOW[h] ?? h) }
-    return Suggestion(kind: kind, label: cap1(subtype(kind, text) ?? K.label), conf: (conf * 100).rounded() / 100, sure: conf >= SURE, folder: folder, stem: stem, renamed: renamed, why: why, date: date, amount: amount, sender: sender, title: title.map { squash($0).head(160) }, alt: alt, rule: rule?.id)
+    return Suggestion(kind: kind, label: cap1(subtype(kind, text) ?? K.label), conf: (conf * 100).rounded() / 100, sure: conf >= SURE, folder: folder, stem: stem, renamed: renamed, why: why, date: date, amount: amount, sender: sender, title: title.map { squash($0).head(160) }, alt: alt, rule: rule?.id, proved: proved)
 }

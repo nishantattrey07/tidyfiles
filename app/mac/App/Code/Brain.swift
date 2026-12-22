@@ -17,7 +17,7 @@ enum ModelState: Equatable { case ready, off(String)
 
 #if canImport(FoundationModels)
 @available(macOS 26, *) @Generable struct PaperFacts {
-    @Guide(description: "What kind of paper this is", .anyOf(["invoice", "receipt", "upi", "statement", "payslip", "tax", "bill", "insurance", "ticket", "hotel", "identity", "contract", "certificate", "resume", "medical", "letter", "study", "paper", "book", "note"])) var kind: String
+    @Guide(description: "What the file is as a whole, not what it mentions. meeting: minutes or notes of a meeting. plan: a plan, specification, proposal or handoff for work. report: findings or research for work, never the report of a doctor or a school. study: lessons and assignments. paper: an academic research paper. note: a personal note. other: none of these fits well", .anyOf(ModelSays.kinds)) var kind: String
     @Guide(description: "A short, plain title for the file in the paper's own language, 2 to 7 words, with no date and no amount") var title: String
     @Guide(description: "The company, shop, school or office that made the paper, or an empty text when there is none") var sender: String
 }

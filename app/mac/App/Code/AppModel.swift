@@ -79,7 +79,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     func begin() {
         voiceReady = Voice.ready(settings.speech)
-        bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
+        settings.memory.dropUnmarked(); bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
         let fixed = mover.recoverAll(); runs = mover.list()
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
         // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
@@ -220,7 +220,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     /// Second look at what the first readers were not sure about: voice notes, then Apple's model. One file at a time. The next list decides with the answer and renews the label.
     private func lookCloser(_ d: Desk) async {
         let turn = d.turn; func listens(_ c: Card) -> Bool { ["audio", "video"].contains(c.group) && c.segments.isEmpty && c.how != "speech" && voiceReady && (c.duration ?? 0) < 3600 && c.kind != "screenrec" }
-        func asks(_ c: Card, _ it: TrayItem) -> Bool { settings.appleModel && modelState == .ready && c.says == nil && (it.waits || (it.card.kind == "letter" && isUnclear(c.name))) && c.text.count > 20 }
+        func asks(_ c: Card, _ it: TrayItem) -> Bool { settings.appleModel && modelState == .ready && c.unasked && (it.waits || (it.card.kind == "letter" && isUnclear(c.name))) && c.text.count > 20 }
         let todo = d.items.filter { listens($0.card) || asks($0.card, $0) }.map(\.id); guard !todo.isEmpty else { return }
         d.looking = true; d.looked = (0, todo.count); defer { if d.turn == turn { d.looking = false }; if unsaved { saveCards() } }
         for (n, id) in todo.enumerated() {
@@ -272,7 +272,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     private func finish(_ d: Desk, _ go: [TrayItem], _ list: [Step], _ out: (id: String, results: [StepResult])) async {
         let ok = Set(out.results.filter { $0.state == "done" }.map(\.i)); var taught: [Taught] = []
         for (i, it) in go.enumerated() {
-            if ok.contains(i) { follow(it.card.path, to: list[i].to, root: d.root); if !it.byHand, it.copyOf == nil, it.plan.sure { taught.append(Taught(sender: nil, kind: it.card.kind, folder: it.folder, was: it.folder, text: it.card.text, approved: true)) } }
+            if ok.contains(i) { follow(it.card.path, to: list[i].to, root: d.root); if !it.byHand, it.copyOf == nil, it.plan.proved { taught.append(Taught(sender: nil, kind: it.card.kind, folder: it.folder, was: it.folder, text: it.card.text, approved: true, run: out.id, step: i)) } }
             else if let r = out.results.first(where: { $0.i == i }) { d.failures.append((it.card.name, r.why ?? "")) }
         }
         // The words of the papers you approved are collected away from the window, then added to what is remembered now.
@@ -291,6 +291,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         let git = r.kind == "code" ? projects.git : nil
         let out = await Task.detached(priority: .userInitiated) { mover.undo(r, only: only, after: { o in if o.note?.kind == "worktree", let repo = o.note?.label { _ = git?.unlock(repo, o.from) } }) }.value
         for x in out where x.state == "undone" { if let o = r.ops.first(where: { $0.i == x.i }), shelf.cards[o.to] != nil { follow(o.to, to: x.renamed.map { join(dirOf(o.from), $0) } ?? o.from, root: r.root) }; if let o = r.ops.first(where: { $0.i == x.i }) { baseline[r.root, default: []].insert(o.inode) } }
+        settings.memory.unlearn(id, Set(out.filter { $0.state == "undone" }.map(\.i)))
         saveBaseline(); await history(); touch(); saveCards(); arrived.removeAll { $0.run == id }
         let bad = out.filter { $0.state == "failed" }, n = out.count - bad.count; Sound.play("undo", settings)
         toast = Toast(text: String(localized: "Put \(r.kind == "code" ? folders(n) : files(n)) back"), detail: bad.first.map { b in "\(told(b.why) ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
@@ -502,7 +503,9 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         store.save(w, "widget.json"); store.save(runs.prefix(60).flatMap(\.done).filter { $0.act == .move }.map(\.to), "marks.json"); WidgetPing.reload()
     }
 }
-extension Card { var sayable: Bool { text.count > 20 && says == nil }
+extension Card { var sayable: Bool { text.count > 20 && unasked }
+    /// Never asked, or asked when the model had fewer types to choose from.
+    var unasked: Bool { says.map { $0.list != ModelSays.list } ?? true }
     func sameLabel(_ c: Card) -> Bool { kind == c.kind && label == c.label && date == c.date && amount == c.amount && sender == c.sender && title == c.title } }
 extension Desk { var copySets: [CopySet] { get { _sets } set { _sets = newValue } } }
 
@@ -511,4 +514,4 @@ extension Desk { var copySets: [CopySet] { get { _sets } set { _sets = newValue 
     private static var made: [String: NSSound] = [:]
     static func play(_ n: String, _ s: Prefs) { guard s.sounds else { return }; if made[n] == nil, let u = Bundle.main.url(forResource: n, withExtension: "wav") { made[n] = NSSound(contentsOf: u, byReference: true) }; made[n]?.stop(); made[n]?.play() }
 }
-extension AppModel { func forgetReadings() { readingsForgotten(); found = []; answer = nil; for d in desks.values where d.phase != .sorting { d.turnOver(); d.phase = .idle; d.items = []; d.found = [:] }; if case .folder(let r) = page { Task { await read(r) } } } }
+extension AppModel { func forgetReadings() { readingsForgotten(); settings.memory.papers = []; found = []; answer = nil; for d in desks.values where d.phase != .sorting { d.turnOver(); d.phase = .idle; d.items = []; d.found = [:] }; if case .folder(let r) = page { Task { await read(r) } } } }

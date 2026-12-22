@@ -9,8 +9,8 @@ final class ListMakerTests: XCTestCase {
     private func fresh(_ l: [Card], _ c: Context, _ before: [TrayItem] = []) -> [TrayItem] { settle(makeTray(l.sorted { $0.mtime > $1.mtime }, ctx: c, before: before), root: "/r", existing: []) }
 
     func testAFileTheModelClearedIsSorted() {
-        let c = context(); var l = [card(0, vague), card(1, bill)]; var t = makeTray(l, ctx: c); XCTAssertTrue(t[0].waits); XCTAssertFalse(t[0].on)
-        l[0].says = ModelSays(kind: "invoice"); t = makeTray(l, ctx: c, before: t); XCTAssertFalse(t[0].waits); XCTAssertTrue(t[0].on, "it is clear now, so it goes with the others")
+        let c = context(); var l = [card(0, "Cash memo for the kitchen shelf that came on Monday morning."), card(1, bill)]; var t = makeTray(l, ctx: c); XCTAssertTrue(t[0].waits); XCTAssertFalse(t[0].on)
+        l[0].says = ModelSays(kind: "receipt"); t = makeTray(l, ctx: c, before: t); XCTAssertFalse(t[0].waits); XCTAssertTrue(t[0].on, "it is clear now, so it goes with the others")
         t[1].folder = "Mine"; t[1].stem = "My name"; t[1].byHand = true; t[1].on = true; t = makeTray(l, ctx: c, before: t); XCTAssertEqual(t[1].folder, "Mine"); XCTAssertEqual(t[1].stem, "My name"); XCTAssertTrue(t[1].on)
     }
     func testOneDecisionForOneChange() async throws {
