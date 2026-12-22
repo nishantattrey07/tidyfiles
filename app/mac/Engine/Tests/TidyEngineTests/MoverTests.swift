@@ -6,7 +6,8 @@ import Foundation
 final class TestDisk: Disk {
     struct Killed: Error {}
     var before: ((String, String, String) throws -> Void)?
-    var calls: [String] = []
+    var calls: [String] = [], bin = ""
+    override var trashFolder: String { bin }
     private func hook(_ what: String, _ a: String = "", _ b: String = "") throws { calls.append("\(what) \(a)"); try before?(what, a, b) }
     override func renameExclusive(_ f: String, _ t: String) throws { try hook("rename", f, t); try super.renameExclusive(f, t) }
     override func link(_ f: String, _ t: String) throws { try hook("link", f, t); try super.link(f, t) }
@@ -16,7 +17,7 @@ final class TestDisk: Disk {
     override func writeNew(_ p: String, _ d: Data) throws { try hook("write", p); try super.writeNew(p, d) }
     override func copyNew(_ f: String, _ t: String) throws { try hook("copy", f, t); try super.copyNew(f, t) }
     override func trash(_ p: String) throws -> String {
-        try hook("trash", p); let t = join(String(p.components(separatedBy: "/Down loads/")[0]), "Bin"); try mkdirAll(t); let to = join(t, baseOf(p)); try super.renameExclusive(p, to); return to
+        try hook("trash", p); let t = join(String(p.components(separatedBy: "/Down loads/")[0]), "Bin"); try mkdirAll(t); bin = t; let to = join(t, baseOf(p)); try super.renameExclusive(p, to); return to
     }
 }
 
@@ -30,7 +31,7 @@ final class World {
     }
     func put(_ n: String, _ c: String, age: Double = 40 * 86400) {
         let p = join(root, n); try! FileManager.default.createDirectory(atPath: dirOf(p), withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: p, contents: Data(c.utf8)); try! FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -age)], ofItemAtPath: p)
+        FileManager.default.createFile(atPath: p, contents: Data(c.utf8)); try! FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: (Date().timeIntervalSince1970 - age).rounded(.down))], ofItemAtPath: p)
     }
     func text(_ n: String) -> String? { FileManager.default.contents(atPath: join(root, n)).map { String(decoding: $0, as: UTF8.self) } }
     func tree(_ from: String? = nil) -> [String: String] {

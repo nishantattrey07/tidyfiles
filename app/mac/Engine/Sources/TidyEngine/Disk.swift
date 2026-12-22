@@ -59,13 +59,7 @@ open class Disk: @unchecked Sendable {
         var s = Glibc.stat()
         #endif
         if lstat(path, &s) != 0 { if errno == ENOENT || errno == ENOTDIR { return nil }; throw DiskError(errno) }
-        #if canImport(Darwin)
-        let m = Double(s.st_mtimespec.tv_sec) * 1000 + Double(s.st_mtimespec.tv_nsec) / 1e6, b = Double(s.st_birthtimespec.tv_sec) * 1000 + Double(s.st_birthtimespec.tv_nsec) / 1e6
-        return Stat(inode: UInt64(s.st_ino), dev: UInt64(bitPattern: Int64(s.st_dev)), size: Int64(s.st_size), mtime: m, birth: b > 0 ? b : m, mode: UInt32(s.st_mode), blocks: Int64(s.st_blocks), flags: s.st_flags, links: UInt64(s.st_nlink))
-        #else
-        let m = Double(s.st_mtim.tv_sec) * 1000 + Double(s.st_mtim.tv_nsec) / 1e6
-        return Stat(inode: UInt64(s.st_ino), dev: UInt64(s.st_dev), size: Int64(s.st_size), mtime: m, birth: m, mode: UInt32(s.st_mode), blocks: Int64(s.st_blocks), flags: 0, links: UInt64(s.st_nlink))
-        #endif
+        return Stat(s)
     }
     public func list(_ dir: String) throws -> [String] {
         guard let d = opendir(dir) else { throw DiskError(errno) }
@@ -173,6 +167,15 @@ open class Disk: @unchecked Sendable {
         try renameExclusive(path, to); return to
         #endif
     }
+    open var trashFolder: String {
+        #if canImport(Darwin)
+        return join(NSHomeDirectory(), ".Trash")
+        #else
+        return join(NSHomeDirectory(), ".Trash-test")
+        #endif
+    }
+    /// macOS can keep apps out of the Trash, even from what they put there.
+    open var trashReadable: Bool { (try? list(trashFolder)) != nil }
     /// Where a file went, by its number on the disk.
     public func find(inode: UInt64, under root: String, depth: Int = 6, limit: Int = 60000) -> String? {
         var queue = [(root, 0)], seen = 0
@@ -188,6 +191,24 @@ open class Disk: @unchecked Sendable {
         return nil
     }
 }
+#if canImport(Darwin)
+typealias RawStat = Darwin.stat
+#else
+typealias RawStat = Glibc.stat
+#endif
+extension Stat {
+    init(_ s: RawStat) {
+        #if canImport(Darwin)
+        let m = Double(s.st_mtimespec.tv_sec) * 1000 + Double(s.st_mtimespec.tv_nsec) / 1e6, b = Double(s.st_birthtimespec.tv_sec) * 1000 + Double(s.st_birthtimespec.tv_nsec) / 1e6
+        self.init(inode: UInt64(s.st_ino), dev: UInt64(bitPattern: Int64(s.st_dev)), size: Int64(s.st_size), mtime: m, birth: b > 0 ? b : m, mode: UInt32(s.st_mode), blocks: Int64(s.st_blocks), flags: s.st_flags, links: UInt64(s.st_nlink))
+        #else
+        let m = Double(s.st_mtim.tv_sec) * 1000 + Double(s.st_mtim.tv_nsec) / 1e6
+        self.init(inode: UInt64(s.st_ino), dev: UInt64(s.st_dev), size: Int64(s.st_size), mtime: m, birth: m, mode: UInt32(s.st_mode), blocks: Int64(s.st_blocks), flags: 0, links: UInt64(s.st_nlink))
+        #endif
+    }
+}
+/// The path without links in it, as Git gives it. Nil when nothing is there.
+public func realPath(_ p: String) -> String? { guard let r = realpath(p, nil) else { return nil }; defer { free(r) }; return String(cString: r) }
 #if !canImport(Darwin)
 @_silgen_name("renameat2") private func renameNoReplace(_ a: Int32, _ from: UnsafePointer<CChar>, _ b: Int32, _ to: UnsafePointer<CChar>, _ flags: UInt32) -> Int32
 #endif

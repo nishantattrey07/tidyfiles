@@ -16,11 +16,13 @@ public struct Note: Codable, Hashable, Sendable {
 }
 public struct Step: Hashable, Sendable {
     public var act: Act; public var from: String; public var to: String; public var size: Int64; public var mtime: Double; public var inode: UInt64; public var note: Note? = nil
-    public init(_ act: Act = .move, from: String, to: String, size: Int64, mtime: Double, inode: UInt64, note: Note? = nil) { self.act = act; self.from = from; self.to = to; self.size = size; self.mtime = mtime; self.inode = inode; self.note = note }
+    /// A whole folder. It can only go to the Trash, and it is known by its number on the disk: size and date of a folder change for harmless reasons.
+    public var folder = false
+    public init(_ act: Act = .move, from: String, to: String, size: Int64, mtime: Double, inode: UInt64, note: Note? = nil, folder: Bool = false) { self.act = act; self.from = from; self.to = to; self.size = size; self.mtime = mtime; self.inode = inode; self.note = note; self.folder = folder }
 }
 public enum StepState: String, Codable, Sendable { case planned, started, done, failed, undoing, undone }
 public struct Op: Hashable, Identifiable, Sendable {
-    public var i: Int; public var act: Act; public var from: String; public var to: String; public var size: Int64; public var inode: UInt64; public var note: Note? = nil; public var state = StepState.planned; public var why: String? = nil; public var kept: String? = nil; public var back: String? = nil; public var undoWhy: String? = nil
+    public var i: Int; public var act: Act; public var from: String; public var to: String; public var size: Int64; public var inode: UInt64; public var note: Note? = nil; public var state = StepState.planned; public var why: String? = nil; public var kept: String? = nil; public var back: String? = nil; public var undoWhy: String? = nil; public var folder = false
     public var id: Int { i }
 }
 public struct Run: Hashable, Identifiable, Sendable {
@@ -31,7 +33,7 @@ public struct Run: Hashable, Identifiable, Sendable {
 public struct StepResult: Hashable, Sendable { public var i: Int; public var state: String; public var why: String? = nil; public var renamed: String? = nil }
 
 private struct Line: Codable {
-    var t: String, v: Int?, id: String?, root: String?, kind: String?, at: Double?, count: Int?, i: Int?, act: Act?, from: String?, to: String?, size: Int64?, mtime: Double?, inode: UInt64?, note: Note?, path: String?, kept: String?, why: String?, recovered: Bool?
+    var t: String, v: Int?, id: String?, root: String?, kind: String?, at: Double?, count: Int?, i: Int?, act: Act?, from: String?, to: String?, size: Int64?, mtime: Double?, inode: UInt64?, note: Note?, path: String?, kept: String?, why: String?, recovered: Bool?, folder: Bool?
     init(_ t: String) { self.t = t }
 }
 
@@ -99,12 +101,13 @@ public final class Mover: @unchecked Sendable {
     // MARK: A whole run
 
     /// Do an approved list of steps. `roots` are the folders the person chose: nothing may start or land outside them.
-    public func run(root: String, also: [String] = [], steps: [Step], kind: String = "sort", id: String = newID(), stopped: () -> Bool = { false }, onStep: (Int, Int) -> Void = { _, _ in }) throws -> (id: String, results: [StepResult]) {
+    /// `check` looks once more just before each step and throws to leave it. `after` hears how each step that passed the check ended.
+    public func run(root: String, also: [String] = [], steps: [Step], kind: String = "sort", id: String = newID(), stopped: () -> Bool = { false }, pause: Double = 0, check: (Step) throws -> Void = { _ in }, after: (Step, Bool) -> Void = { _, _ in }, onStep: (Int, Int) -> Void = { _, _ in }) throws -> (id: String, results: [StepResult]) {
         try disk.mkdirAll(runs)
         var body = Data(), head = Line("run")
         head.v = 2; head.id = id; head.root = root; head.kind = kind; head.at = Date().timeIntervalSince1970 * 1000; head.count = steps.count
         body.append(data(head))
-        for (i, s) in steps.enumerated() { var l = Line("plan"); l.i = i; l.act = s.act == .move ? nil : s.act; l.from = s.from; l.to = s.to; l.size = s.size; l.mtime = s.mtime; l.inode = s.inode; l.note = s.note; body.append(data(l)) }
+        for (i, s) in steps.enumerated() { var l = Line("plan"); l.i = i; l.act = s.act == .move ? nil : s.act; l.from = s.from; l.to = s.to; l.size = s.size; l.mtime = s.mtime; l.inode = s.inode; l.note = s.note; l.folder = s.folder ? true : nil; body.append(data(l)) }
         body.append(data(Line("planned")))
         try disk.writeNew(file(id), body)
         guard let back = FileManager.default.contents(atPath: file(id)), back == body else { throw DiskError(EIO, "The undo record could not be saved, so nothing was moved.") }
@@ -113,19 +116,23 @@ public final class Mover: @unchecked Sendable {
         var results: [StepResult] = [], dirs = Set<String>()
         for (i, s) in steps.enumerated() {
             if stopped() { results.append(StepResult(i: i, state: "stopped")); continue }
-            try log(id, "start", i)
+            if i > 0, pause > 0, s.folder { Thread.sleep(forTimeInterval: pause) }
+            try log(id, "start", i); var began = false
             do {
                 guard s.act == .copy || rootOf(s.from) != nil, s.act == .trash || rootOf(s.to) != nil else { throw DiskError(EPERM, "It is outside the folder you chose") }
                 guard let st = try disk.stat(s.from) else { throw DiskError(ENOENT) }
-                if st.size != s.size || abs(st.mtime - s.mtime) > 1 { throw DiskError(EBUSY, "It changed after the preview, so I left it") }
+                guard st.isDir == s.folder, !s.folder || s.act == .trash else { throw DiskError(EPERM, s.folder ? "It is not a folder any more" : "It is a folder, not a file") }
+                if s.folder ? st.inode != s.inode : st.size != s.size || abs(st.mtime - s.mtime) > 1 { throw DiskError(EBUSY, "It changed after the preview, so I left it") }
+                try check(s); began = true
                 var kept: String?, to: String?
                 if s.act == .trash { to = try disk.trash(s.from) } else {
                     for d in try ensureDir(rootOf(s.to)!, dirOf(s.to)) where dirs.insert(d).inserted { try log(id, "dir") { $0.path = d } }
                     if s.act == .copy { try copyChecked(s.from, s.to) } else { kept = try safeMove(s.from, s.to) }
                 }
                 try log(id, "done", i) { $0.kept = kept; $0.to = to }
-                results.append(StepResult(i: i, state: "done"))
+                results.append(StepResult(i: i, state: "done")); after(s, true)
             } catch {
+                if began { after(s, false) }
                 let why = plainError(error)
                 try? log(id, "fail", i) { $0.why = why }
                 results.append(StepResult(i: i, state: "failed", why: why))
@@ -145,7 +152,7 @@ public final class Mover: @unchecked Sendable {
             guard let l = try? dec.decode(Line.self, from: Data(raw)) else { continue }
             switch l.t {
             case "run": run = Run(id: l.id ?? "", root: l.root ?? "", kind: l.kind ?? "sort", at: l.at ?? 0, count: l.count ?? 0)
-            case "plan": if let i = l.i { ops[i] = Op(i: i, act: l.act ?? .move, from: l.from ?? "", to: l.to ?? "", size: l.size ?? 0, inode: l.inode ?? 0, note: l.note) }
+            case "plan": if let i = l.i { ops[i] = Op(i: i, act: l.act ?? .move, from: l.from ?? "", to: l.to ?? "", size: l.size ?? 0, inode: l.inode ?? 0, note: l.note, folder: l.folder ?? false) }
             case "planned": run?.planned = true
             case "dir": if let p = l.path { run?.dirs.append(p) }
             case "end": run?.ended = true
@@ -179,9 +186,15 @@ public final class Mover: @unchecked Sendable {
     public func recover(_ run: Run) throws -> Int {
         var fixed = 0, ops = run.ops
         // A power cut can lose the last lines of the journal although the files did move. The plan itself was flushed, so check it against the disk.
-        if !run.ended { for k in ops.indices where ops[k].state == .planned && ops[k].inode != 0 { if ops[k].act == .move, let s = try disk.stat(ops[k].to), s.inode == ops[k].inode { ops[k].state = .started } } }
+        if !run.ended { for k in ops.indices where ops[k].state == .planned && ops[k].inode != 0 { if ops[k].act == .move, let s = try disk.stat(ops[k].to), s.inode == ops[k].inode { ops[k].state = .started } else if ops[k].folder, try disk.stat(ops[k].from)?.inode != ops[k].inode, inTrash(ops[k]) != nil { ops[k].state = .started } } }
         for o in ops where o.state == .started || o.state == .undoing {
             let undoing = o.state == .undoing
+            if o.folder { // the old place can hold a rebuilt folder by now, so only the number on the disk counts
+                let back = try disk.stat(o.from)?.inode == o.inode, t = inTrash(o)
+                if undoing { back ? try log(run.id, "undone", o.i) { $0.to = o.from } : try log(run.id, "undo-fail", o.i) { $0.why = "TidyFiles stopped before moving it" } }
+                else if back { try log(run.id, "fail", o.i) { $0.why = "TidyFiles stopped before moving it" } } else { try log(run.id, "done", o.i) { $0.to = t } }
+                fixed += 1; continue
+            }
             let a = undoing ? o.to : o.from, b = undoing ? (o.back ?? o.from) : o.to
             let ea = try disk.stat(a), eb = b.isEmpty ? nil : try disk.stat(b)
             var ok = false, why: String?
@@ -195,15 +208,34 @@ public final class Mover: @unchecked Sendable {
         if !run.ended { try log(run.id, "end") { $0.at = Date().timeIntervalSince1970 * 1000; $0.recovered = true } }
         return fixed
     }
+    /// Where a trashed folder is, by its number on the disk. Nil when it is gone or macOS does not let the app look.
+    private func inTrash(_ o: Op) -> String? {
+        if !o.to.isEmpty, let s = try? disk.stat(o.to), s.inode == o.inode { return o.to }
+        let dir = o.to.isEmpty ? disk.trashFolder : dirOf(o.to); return ((try? disk.list(dir)) ?? []).map { join(dir, $0) }.first { ((try? disk.stat($0)) ?? nil)?.inode == o.inode }
+    }
+    /// Put one folder back. It never makes a folder on the way, and never takes a second name.
+    private func undoFolder(_ run: Run, _ o: Op) throws {
+        if let s = try disk.stat(o.from) {
+            guard s.inode == o.inode else { throw DiskError(EEXIST, "It was rebuilt since. The old one is still in the Trash.") }
+            try log(run.id, "undone", o.i) { $0.to = o.from }; return // put back in Finder already
+        }
+        guard try disk.stat(dirOf(o.from))?.isDir == true else { throw DiskError(ENOENT, "Its project folder is not there any more. Put that back first.") }
+        let byHand = DiskError(EPERM, "macOS did not let TidyFiles take it back. Open the Trash, right-click it and choose Put Back.")
+        guard let t = inTrash(o) else { throw disk.trashReadable ? DiskError(ENOENT, "It is not in the Trash any more.") : byHand }
+        try log(run.id, "undoing", o.i) { $0.to = o.from }
+        do { try disk.renameExclusive(t, o.from) } catch let e as DiskError where [EPERM, EACCES].contains(e.code) { throw byHand }
+        try log(run.id, "undone", o.i) { $0.to = o.from }
+    }
     public func recoverAll() -> Int { list().filter { r in !r.ended || r.ops.contains { $0.state == .started || $0.state == .undoing } }.reduce(0) { $0 + ((try? recover($1)) ?? 0) } }
 
     /// Put files back. `only` limits it to some steps. Newest first.
     @discardableResult
-    public func undo(_ run: Run, only: Set<Int>? = nil, onStep: (Int, Int) -> Void = { _, _ in }) -> [StepResult] {
+    public func undo(_ run: Run, only: Set<Int>? = nil, after: (Op) -> Void = { _ in }, onStep: (Int, Int) -> Void = { _, _ in }) -> [StepResult] {
         let todo = run.ops.filter { $0.state == .done && (only == nil || only!.contains($0.i)) }.reversed()
         var out: [StepResult] = []
         for (n, o) in todo.enumerated() {
             do {
+                if o.folder { try undoFolder(run, o); after(o); out.append(StepResult(i: o.i, state: "undone")); onStep(n + 1, todo.count); continue }
                 if o.act == .trash, try disk.stat(o.to) == nil { throw DiskError(ENOENT, "Open the Trash, right-click the file and choose Put Back") }
                 guard try disk.stat(o.to) != nil else {
                     let f = o.inode != 0 ? disk.find(inode: o.inode, under: run.root) : nil
