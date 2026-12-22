@@ -13,6 +13,7 @@ struct RootView: View {
             }.blur(radius: covered ? 7 : 0).allowsHitTesting(!covered).accessibilityHidden(covered)
             if covered { Color.black.opacity(0.14).ignoresSafeArea().onTapGesture { close() } }
             if let w = m.why { Sheet { WhySheet(state: w) } }
+            if m.projects.preview { Sheet(width: 600) { MoveSheet() } }
             if m.viewer != nil { ViewerSheet() }
             if m.palette { Palette() }
             if m.welcome { Welcome() }
@@ -27,8 +28,8 @@ struct RootView: View {
     }
     /// No text field takes the keys by itself, so the arrow keys and space work on the page.
     func calm() { Task { try? await Task.sleep(for: .milliseconds(250)); if !m.palette, m.query.isEmpty { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }?.makeFirstResponder(nil) } } }
-    var covered: Bool { m.why != nil || m.viewer != nil || m.palette || m.welcome }
-    func close() { if m.why != nil { m.why = nil } else if m.viewer != nil { m.viewer = nil } else if m.palette { m.palette = false } }
+    var covered: Bool { m.projects.preview || m.why != nil || m.viewer != nil || m.palette || m.welcome }
+    func close() { if m.projects.preview { m.projects.preview = false } else if m.why != nil { m.why = nil } else if m.viewer != nil { m.viewer = nil } else if m.palette { m.palette = false } }
 }
 
 /// A card over the page.
@@ -42,7 +43,7 @@ struct PageView: View {
     var body: some View {
         switch m.page {
         case .folder(let r): SortPage(desk: m.desk(r)).id(r)
-        case .search: SearchPage(); case .all: AllFilesPage(); case .together: TogetherPage(); case .map: MapPage(); case .today: TodayPage(); case .history: HistoryPage(); case .clean: CleanPage(); case .rules: RulesPage()
+        case .search: SearchPage(); case .all: AllFilesPage(); case .together: TogetherPage(); case .map: MapPage(); case .projects: ProjectsPage(); case .today: TodayPage(); case .history: HistoryPage(); case .clean: CleanPage(); case .rules: RulesPage()
         case nil: Color.clear
         }
     }
@@ -56,7 +57,7 @@ struct ToolPill: View {
         HStack(spacing: 2) {
             if !m.sidebar { b("sidebar.left", String(localized: "Show the sidebar")) { m.sidebar = true } }
             b("gearshape", String(localized: "Settings")) { openSettings() }
-            b("arrow.clockwise", m.page == .clean ? String(localized: "Look again") : String(localized: "Read again")) { m.refresh() }
+            b("arrow.clockwise", m.page == .clean || m.page == .projects ? String(localized: "Look again") : String(localized: "Read again")) { m.refresh() }
             b("command", String(localized: "Search, or tell it what to do (⌘K)")) { m.palette = true }
         }.padding(3).glass()
     }
@@ -78,7 +79,7 @@ struct Sidebar: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
                     title("Folders"); ForEach(m.sources) { s in SourceRow(source: s) }
-                    title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.map, "square.split.bottomrightquarter", "File Map")
+                    title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
                     title("Activity"); row(.today, "sun.horizon", "Today", today); row(.history, "clock.arrow.circlepath", "History"); row(.clean, "sparkles", "Clean Up", m.clean.reduce(0) { $0 + $1.items.count }); row(.rules, "text.badge.checkmark", "Rules", m.offers.count)
                 }.padding(.top, 6)
             }
@@ -87,7 +88,7 @@ struct Sidebar: View {
             HStack(spacing: 6) { StoneShape().fill(m.modelState == .ready && m.settings.appleModel ? Tint.green : Tint.faint).frame(width: 10, height: 10); Text(m.settings.appleModel ? m.modelState.line : ModelState.off("").line).type(10.5).foregroundStyle(Tint.faint).lineLimit(2) }.padding(.top, 10).padding(.bottom, 14).accessibilityElement(children: .combine)
         }.padding(.horizontal, 14).background(Tint.side.opacity(0.82)).overlay(alignment: .trailing) { Rectangle().fill(Tint.cardEdge).frame(width: 1) }
     }
-    var today: Int { let t = isoLocal(Date()); return m.runs.prefix { isoLocal($0.date) == t }.reduce(0) { $0 + $1.done.count } }
+    var today: Int { let t = isoLocal(Date()); return m.filings.prefix { isoLocal($0.date) == t }.reduce(0) { $0 + $1.done.count } }
     func title(_ t: LocalizedStringKey) -> some View { Text(t).type(11, .semibold).foregroundStyle(Tint.faint).padding(.top, 14).padding(.bottom, 4).padding(.leading, 8).accessibilityAddTraits(.isHeader) }
     func row(_ p: Page, _ icon: String, _ t: LocalizedStringKey, _ n: Int = 0) -> some View { SideRow(on: m.page == p, icon: icon, title: Text(t), count: n) { m.page = p } }
 }

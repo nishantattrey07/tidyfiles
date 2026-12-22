@@ -213,6 +213,8 @@ public final class Mover: @unchecked Sendable {
         if !o.to.isEmpty, let s = try? disk.stat(o.to), s.inode == o.inode { return o.to }
         let dir = o.to.isEmpty ? disk.trashFolder : dirOf(o.to); return ((try? disk.list(dir)) ?? []).map { join(dir, $0) }.first { ((try? disk.stat($0)) ?? nil)?.inode == o.inode }
     }
+    /// Nil when macOS does not let the app look in the Trash.
+    public func stillInTrash(_ o: Op) -> Bool? { inTrash(o) != nil ? true : disk.trashReadable ? false : nil }
     /// Put one folder back. It never makes a folder on the way, and never takes a second name.
     private func undoFolder(_ run: Run, _ o: Op) throws {
         if let s = try disk.stat(o.from) {

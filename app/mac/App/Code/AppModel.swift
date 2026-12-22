@@ -4,7 +4,7 @@ import ServiceManagement
 import SwiftUI
 import TidyEngine
 
-enum Page: Hashable { case folder(String), search, all, together, map, today, history, clean, rules }
+enum Page: Hashable { case folder(String), search, all, together, map, projects, today, history, clean, rules }
 
 /// One folder on the sort page.
 @MainActor @Observable final class Desk: Identifiable {
@@ -41,6 +41,9 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     private var stamp = 0 // counts up when any file's card changed
     @ObservationIgnored private var listed: (Int, [Card]) = (-1, [])
     @ObservationIgnored var arrivals = ArrivalPanel()
+    @ObservationIgnored private(set) lazy var projects = ProjectsModel(self)
+    /// Runs that filed files. Folders cleared from code projects are in History only.
+    var filings: [Run] { runs.filter { $0.kind != "code" } }
 
     private init() {
         let env = ProcessInfo.processInfo.environment
@@ -99,11 +102,12 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         switch page {
         case .folder(let r): let d = desk(r); if d.phase == .idle || (d.phase == .sorted && d.epoch < stamp) { Task { await read(r) } }
         case .clean: if cleanedAt == nil || Date().timeIntervalSince(cleanedAt!) > 120 { Task { await findClean() } }
+        case .projects: projects.readIfOld()
         case .search: if query.isEmpty { found = [] }
         default: break
         }
     }
-    func refresh() { switch page { case .folder(let r): Task { await read(r) }; case .clean: Task { await findClean() }; default: runs = mover.list(); Task { await indexAll() } } }
+    func refresh() { switch page { case .folder(let r): Task { await read(r) }; case .clean: Task { await findClean() }; case .projects: projects.read(); default: runs = mover.list(); Task { await indexAll() } } }
 
     func read(_ root: String) async {
         let d = desk(root); if case .reading = d.phase { return }; if d.phase == .sorting { return }
@@ -206,23 +210,24 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     func undo(_ id: String, only: Set<Int>? = nil) async {
         guard let r = mover.load(id) else { return }; let mover = mover
-        let out = await Task.detached(priority: .userInitiated) { mover.undo(r, only: only) }.value
+        let git = r.kind == "code" ? projects.git : nil
+        let out = await Task.detached(priority: .userInitiated) { mover.undo(r, only: only, after: { o in if o.note?.kind == "worktree", let repo = o.note?.label { _ = git?.unlock(repo, o.from) } }) }.value
         for x in out where x.state == "undone" { if let o = r.ops.first(where: { $0.i == x.i }), let c = shelf.cards[o.to] { follow(c, to: x.renamed.map { join(dirOf(o.from), $0) } ?? o.from, root: r.root) }; if let o = r.ops.first(where: { $0.i == x.i }) { baseline[r.root, default: []].insert(o.inode) } }
         saveBaseline(); runs = mover.list(); touch(); saveCards(); arrived.removeAll { $0.run == id }
         let bad = out.filter { $0.state == "failed" }, n = out.count - bad.count; Sound.play("undo", settings)
-        toast = Toast(text: String(localized: "Put \(files(n)) back"), detail: bad.first.map { b in "\(b.why ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
+        toast = Toast(text: String(localized: "Put \(r.kind == "code" ? folders(n) : files(n)) back"), detail: bad.first.map { b in "\(b.why ?? "")\(bad.count > 1 ? " (+\(bad.count - 1))" : "")" }, bad: !bad.isEmpty)
         for d in desks.values where d.root == r.root || r.root.hasPrefix(d.root) { d.phase = .idle }
-        if page == .folder(r.root) { await read(r.root) } else if page == .clean { await findClean() }
+        if page == .folder(r.root) { await read(r.root) } else if page == .clean { await findClean() } else if r.kind == "code", !projects.roots.isEmpty { projects.read() }
     }
     func forgetHistory(before: Date) { for r in runs where r.date < before { mover.forget(r.id) }; runs = mover.list() }
 
     /// Runs steps made anywhere else (clean up, commands, renames) and remembers them in History.
-    @discardableResult func perform(_ list: [Step], root: String, also: [String] = [], kind: String, say: (Int) -> String) async -> Bool {
+    @discardableResult func perform(_ list: [Step], root: String, also: [String] = [], kind: String, pause: Double = 0, check: @escaping (Step) throws -> Void = { _ in }, after: @escaping (Step, Bool) -> Void = { _, _ in }, say: (Int) -> String) async -> Bool {
         guard !list.isEmpty else { return false }; let mover = mover
         do {
-            let out = try await Task.detached(priority: .userInitiated) { try mover.run(root: root, also: also, steps: list, kind: kind) }.value
+            let out = try await Task.detached(priority: .userInitiated) { try mover.run(root: root, also: also, steps: list, kind: kind, pause: pause, check: check, after: after) }.value
             let done = Set(out.results.filter { $0.state == "done" }.map(\.i)), roots = settings.sources.map(\.path)
-            for (i, s) in list.enumerated() where done.contains(i) { if s.act == .trash { shelf.drop(s.from) } else if let c = shelf.cards[s.from], let r = roots.first(where: { s.to.hasPrefix($0 + "/") }) { follow(c, to: s.to, root: r) } }
+            for (i, s) in list.enumerated() where done.contains(i) { if s.folder { for p in shelf.cards.keys where p.hasPrefix(s.from + "/") { shelf.drop(p) } } else if s.act == .trash { shelf.drop(s.from) } else if let c = shelf.cards[s.from], let r = roots.first(where: { s.to.hasPrefix($0 + "/") }) { follow(c, to: s.to, root: r) } }
             runs = mover.list(); touch(); saveCards(); let bad = out.results.first { $0.state != "done" }
             toast = Toast(text: say(done.count), detail: bad?.why, run: done.isEmpty ? nil : out.id, root: root, bad: done.isEmpty)
             for d in desks.values where d.phase == .sorted || d.phase == .ready { d.phase = .idle }; return !done.isEmpty
@@ -399,8 +404,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     struct WidgetFacts: Codable { var waiting: Int; var sortedToday: Int; var last: [String]; var folders: [String]; var at: Double }
     func publishWidget() {
-        let t = isoLocal(Date()), today = runs.filter { isoLocal($0.date) == t }
-        let last = runs.lazy.flatMap(\.done).prefix(4); let w = WidgetFacts(waiting: desks.values.reduce(0) { $0 + $1.items.count }, sortedToday: today.reduce(0) { $0 + $1.done.count }, last: last.map { baseOf($0.to) }, folders: last.map { $0.note?.folder ?? "" }, at: Date().timeIntervalSince1970)
+        let t = isoLocal(Date()), today = filings.filter { isoLocal($0.date) == t }
+        let last = filings.lazy.flatMap(\.done).prefix(4); let w = WidgetFacts(waiting: desks.values.reduce(0) { $0 + $1.items.count }, sortedToday: today.reduce(0) { $0 + $1.done.count }, last: last.map { baseOf($0.to) }, folders: last.map { $0.note?.folder ?? "" }, at: Date().timeIntervalSince1970)
         store.save(w, "widget.json"); store.save(runs.prefix(60).flatMap(\.done).filter { $0.act == .move }.map(\.to), "marks.json"); WidgetPing.reload()
     }
 }
