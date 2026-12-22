@@ -42,8 +42,8 @@ A few old projects can hold tens of gigabytes of installed packages and build ou
 
 *   No permanent delete, and TidyFiles never empties the Trash.
 *   No scan of the whole disk or the home folder.
-*   No shared caches outside the chosen folders (Xcode DerivedData, the npm cache, Docker). See Future Improvements.
-*   No removal of Git branches, commits or stashes.
+*   No look outside the chosen folders, except at the fixed places in the list of shared caches, and there only after a press.
+*   No loss of Git commits or stashes, and nothing on a remote. A branch is put away, never deleted.
 *   No automatic or scheduled clean-up.
 *   No running of build or install commands. The page shows them; the person runs them.
 
@@ -313,6 +313,47 @@ The state is a word and a shape, not only a colour. All of it works with the key
 
 No code is copied. Mole and TidyBug are GPL; TidyFiles is MIT.
 
+### Shared caches
+
+Tools also keep downloads and build data for all projects together, for example `~/.npm/_cacache` or Xcode's DerivedData. The [folder list](developer-cleanup-folders.md#shared-caches) has 21 of them, each with its page.
+
+*   **Only when asked.** The part says what it will look at. It reads nothing before the person presses **Look**, and that press counts for that time only.
+*   **Only those places.** The paths are fixed. A cache that a tool keeps somewhere else is not found, and the page says so.
+*   **Same labels.** Check first when a program that uses the cache is running, or when the row has a warning (Maven's folder can hold packages that exist nowhere else).
+*   **Two are never moved.** The pages of uv and pnpm say that the tool itself has to clear its store, because other files point into it. The page shows the command to copy.
+*   **Same move.** Trash, one more check, History, Undo. For Mover, the parent folder of each cache is the allowed place, and nothing else is.
+
+### Unfinished work
+
+A list of projects with work that is only on this Mac: files that are not committed, commits that are on no remote (with the names of the branches), stashes, or no remote at all. A worktree has its own row for its files. It is a list to read; each row opens the project in Finder or Terminal. When Git cannot answer for a project, the row says so.
+
+### Old branches
+
+**Which ones.** Local branches whose work is in the main branch. Main is found as for worktrees. Left out: the current branch, main itself, names that teams keep (`develop`, `staging`, `release/*` and so on), any branch that a worktree uses, and any branch in the middle of a rebase or bisect. The page also says how many branches are not in main yet; they cannot be ticked.
+
+| State | Reason |
+| --- | --- |
+| Ready | Every commit of the branch is in main |
+| Check first | It came into main as one squashed commit, so its single commits are only on this branch |
+
+**The way back.** A branch cannot go to the Trash. **Put Away** gives its last commit a second name in the same repository, `refs/tidyfiles/branches/1/<name>`, and takes the branch name away, both in one `git update-ref` transaction. It happens only if the branch is still at the commit that the person saw.
+
+*   **How long it holds:** until the person puts it back. Git clears only commits that have no name, and these have one. The page says "Kept in the repository until you put it back."
+*   **Why not `git branch -D`:** the commits of a squashed branch then have no name. Git keeps those for about two weeks ([`gc.pruneExpire`](https://git-scm.com/docs/git-gc)) and then they can go.
+*   **Put Back** is the same transaction the other way. If a new branch has the name by then, nothing changes and the page says so.
+*   The setting for the branch's remote stays, so a branch that comes back still knows it. Normal pushes do not send these names; `git push --mirror` does.
+*   A remote is never asked and never changed.
+
+`GitReader` therefore writes in one more place: these two names.
+
+### Monthly reminder
+
+Off until the person turns it on, and macOS then asks to allow notifications. When TidyFiles is running and 30 days have passed since the last time, it reads the chosen folders at low priority. If projects that nobody touched for 90 days hold 1 GB or more that can be made again, one notification says "5 projects you have not touched for 90 days hold 12 GB." A press opens the page with those projects. It ticks nothing and moves nothing. When there is less, it stays quiet for another 30 days.
+
+### The page with these parts
+
+The tabs are **Projects**, **Worktrees**, **Unfinished**, **Old Branches** and **Shared Caches**. The bottom bar counts folders. Branches have their own button in their tab, because they do not go to the Trash.
+
 ## Alternatives Considered
 
 ### Alternative A: Decide by folder name only
@@ -361,13 +402,9 @@ No code is copied. Mole and TidyBug are GPL; TidyFiles is MIT.
 
 ### Future Improvements
 
-In the order they should be considered. None is part of this design.
-
-1.  **Shared caches:** Xcode DerivedData, npm, pnpm, Cargo, Gradle, Homebrew. They often hold more than the projects. Each needs its own rule and a fixed path outside the chosen folders. `DevRule` already carries what a row needs; the walk would need a second kind of starting point.
-2.  **Unfinished work:** a list of projects with uncommitted changes, commits on no remote, or no remote at all. `GitReader` already has the answers.
-3.  **Monthly reminder:** "5 projects you have not touched for 90 days hold 12 GB." It only reminds.
-4.  **Pack away a project:** clear it, compress it, and move it to a chosen disk or folder.
-5.  **Old branches:** list branches that are already in main. It changes Git data, so it needs its own undo.
+1.  **Pack away a project:** clear it, compress it, and move it to a chosen disk or folder.
+2.  **More caches:** simulators, Docker and Conda, through their own tools.
+3.  **Rules by age:** "tick build output of projects older than 90 days" as a saved choice.
 
 --------------------------------------------------------------------------------
 
@@ -495,10 +532,32 @@ Phases A to C leave the app as it is today, so each one builds and passes its te
 *   **Type / Scope**: Build
 *   **Proposed Changes**: `developer-cleanup` under `branches`, for as long as the branch exists.
 
+### Phase D: Caches, unfinished work, branches and the reminder
+
+#### 15. `Engine/Sources/TidyEngine/DevCaches.swift` (Create)
+
+*   **Type / Scope**: Swift
+*   **Proposed Changes**: the table of the folder list as `DevCacheRule`, `DevCaches.look(home:scan:)` and `DevCaches.check(_:_:scan:)`.
+
+#### 16. `Engine/Sources/TidyEngine/Branches.swift` (Create)
+
+*   **Type / Scope**: Swift, extension of `GitReader`
+*   **Proposed Changes**: `oldBranches`, `putAway`, `putAwayBranches`, `putBack`, `work(_:)`, and `DevReminder` with `due` and `quiet`.
+
+#### 17. `App/Code/ProjectsModel.swift`, `App/Code/ProjectsPage.swift`, `App/Code/ProjectsMore.swift` (Modify, Create)
+
+*   **Type / Scope**: Swift, SwiftUI
+*   **Proposed Changes**: the three new tabs, the reminder's switch, and its check once an hour while the app runs. `Prefs.devRemind` and `Prefs.devReminded` keep the switch and the last time.
+
+#### 18. `Engine/Tests/TidyEngineTests/ProjectsTests.swift` (Modify)
+
+*   **Type / Scope**: Unit tests
+*   **Proposed Changes**: branches in main, squashed, open, current, in a worktree, in a rebase and with lasting names; put away, `git gc --prune=now`, put back, and a new branch with the same name; a branch that moved since; each kind of unfinished work; caches with links, with running programs and with neighbours that must stay; the limits of the reminder.
+
 ### Verification Plan
 
 *   **Compilation/Build**: `swift build` in `app/mac/Engine` on Linux; the workflow on macOS.
-*   **Unit Tests**: `swift test` in `app/mac/Engine`: the 53 tests of today and the new ones.
+*   **Unit Tests**: `swift test` in `app/mac/Engine`: the 53 tests of before and the new ones.
 *   **E2E/Integration**: the walk-through on GitHub's Mac: move 10 sample folders and one worktree, undo, and compare a hash of the whole tree before and after.
 *   **On a normal Mac**: one sample project, Move to Trash, Undo. This answers the open question.
 *   **Measured**: time and memory for a sample folder of 200,000 files.
