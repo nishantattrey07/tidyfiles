@@ -40,7 +40,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     static let shared = AppModel()
     static var home: String { ProcessInfo.processInfo.environment["TIDYFILES_HOME"] ?? NSHomeDirectory() }
 
-    let store: Store, mover: Mover, disk = Disk(), pool = ReaderPool(), meaning = Meaning()
+    let store: Store, mover: Mover, disk = Disk(), pool = ReaderPool.own(), meaning = Meaning()
     var settings: Prefs { didSet { if settings != oldValue { save(); settingsChanged(oldValue) } } }
     /// Goes up when rules, habits, naming settings, learned words or the day change: every decision depends on them.
     private(set) var number = 0; @ObservationIgnored private(set) var ctx = Context()
@@ -79,6 +79,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
         let fixed = mover.recoverAll(); runs = mover.list()
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
+        // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
+        if (settings.readers ?? 1) < 2 { shelf = Shelf(shelf.all.map { var c = $0; c.readAt = 0; return c }); saveCards(); settings.readers = 2 }
         if let b = store.load([String: [UInt64]].self, "baseline.json") { baseline = b.mapValues(Set.init) }
         if fixed > 0 { toast = Toast(text: String(localized: "TidyFiles had stopped in the middle of a sort"), detail: String(localized: "I checked every file. Nothing is lost, and History shows where each one is.")) }
         if settings.sources.isEmpty { welcome = true } else { page = .folder(settings.sources[0].path); watch(); Task { await indexAll(); await learnFromFinder() } }
@@ -324,7 +326,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             touch(); var n = 0; let total = todo.count; if total > 0 { indexing = (0, total) }
             for part in stride(from: 0, to: total, by: 24) {
                 while Self.saving { try? await Task.sleep(for: .seconds(20)) }
-                await pool.read(Array(todo[part..<min(total, part + 24)])) { f, r in await self.keepRead(f, r, root: root, era: era) }; await label(todo[part..<min(total, part + 24)].compactMap { shelf.cards[$0.path] }); n = min(total, part + 24); indexing = (n, total); touch()
+                while desks.values.contains(where: \.isReading) { try? await Task.sleep(for: .milliseconds(300)) } // the page you look at comes first, and may have read these files
+                await pool.read(Array(todo[part..<min(total, part + 24)]).filter { (shelf.known($0, root: root)?.readAt ?? 0) == 0 }) { f, r in await self.keepRead(f, r, root: root, era: era) }; await label(todo[part..<min(total, part + 24)].compactMap { shelf.cards[$0.path] }); n = min(total, part + 24); indexing = (n, total); touch()
             }
             indexing = nil
         }

@@ -29,8 +29,9 @@ import TidyEngine
         for i in 0..<5000 { var c = Card(FileInfo(path: "/nowhere/Archive/old \(i).pdf"), root: "/nowhere/Archive"), r = Reading(); r.text = page(i, 1500); c.keep(r); c.readAt = 2; m.shelf.put(c) }
         m.welcome = false; m.settings.camera = false; m.settings.motion = false; await wait(1); note("speed: \(start.count) files, 5,000 more remembered, memory \(memory()) MB")
         let d = m.desk(root)
-        await measure("reading", note) { m.add(root); if m.sources.last?.path != root { note("speed: WRONG FOLDER, these numbers mean nothing") }; await until(200) { d.phase == .ready } }
+        await measure("reading", note) { m.add(root); if m.sources.last?.path != root { note("speed: WRONG FOLDER, these numbers mean nothing") }; Task { await m.indexAll() }; await until(200) { d.phase == .ready } }
         note("speed: \(d.ready.count) ready, \(d.waiting.count) to check, memory \(memory()) MB")
+        note("speed: files that could not be read while the search index was made too: \(d.items.filter { $0.card.problem != nil }.count)")
         await measure("opening the list during the second look", note) { open("?"); await wait(1.5) }
         await measure("scrolling the list during the second look", note) { await scroll() }
         open(nil); await wait(0.5)

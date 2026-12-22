@@ -185,38 +185,7 @@ func runReaderHelper() -> Never {
     exit(0)
 }
 
-/// One helper. Reads one file at a time and is replaced when it stops or takes too long.
-actor Helper {
-    private var p: Process?; private var input: FileHandle?; private var output: FileHandle?; private var buffer = Data(); private var served = 0
-    private func start() throws {
-        stop(); let q = Process(); q.executableURL = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0]); q.arguments = ["--reader"]; q.qualityOfService = .utility
-        let i = Pipe(), o = Pipe(); q.standardInput = i; q.standardOutput = o; q.standardError = FileHandle.nullDevice; try q.run(); p = q; input = i.fileHandleForWriting; output = o.fileHandleForReading; served = 0; buffer = Data()
-    }
-    func stop() { try? input?.close(); if p?.isRunning == true { p?.terminate() }; p = nil; input = nil; output = nil }
-    func read(_ f: FileInfo) async -> Reading {
-        var bad = Reading()
-        do {
-            if p?.isRunning != true || served >= 150 { try start() } // a fresh start now and then gives memory back
-            served += 1
-            let q = p!, limit = f.group == "pdf" || f.group == "image" ? 40.0 : 20.0
-            let watch = Task.detached { try await Task.sleep(for: .seconds(limit)); q.terminate() }
-            defer { watch.cancel() }
-            try input!.write(contentsOf: Data((f.path + "\n").utf8))
-            let out = output!
-            let line: Data? = await withCheckedContinuation { c in DispatchQueue.global(qos: .utility).async { var b = Data(); while true { let d = out.availableData; if d.isEmpty { c.resume(returning: nil); return }; b.append(d); if b.last == 10 { c.resume(returning: b); return } } } }
-            if let line, let r = try? JSONDecoder().decode(Reading.self, from: line) { return r }
-            stop(); bad.problem = "it took too long, or it is damaged"
-        } catch { stop(); bad.problem = "the reader did not start" }
-        return bad
-    }
-}
-/// Two helpers side by side: one for each kind of core on a small Mac.
-final class ReaderPool: Sendable {
-    private let a = Helper(), b = Helper()
-    func read(_ files: [FileInfo], each: @escaping @Sendable (FileInfo, Reading) async -> Void, stopped: @escaping @Sendable () -> Bool = { false }) async {
-        let q = Queue(files)
-        await withTaskGroup(of: Void.self) { g in for h in [a, b] { g.addTask { while !stopped(), !Task.isCancelled, let f = await q.next() { await each(f, await h.read(f)) } } } }
-    }
-    func rest() async { await a.stop(); await b.stop() }
-    private actor Queue { var l: ArraySlice<FileInfo>; init(_ x: [FileInfo]) { l = x[...] }; func next() -> FileInfo? { l.popFirst() } }
+extension ReaderPool {
+    /// The readers of this app: the app itself, started with `--reader`.
+    static func own() -> ReaderPool { ReaderPool(Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0]), ["--reader"]) }
 }
