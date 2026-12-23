@@ -15,7 +15,7 @@ extension AppModel {
     /// The ticked files go to one folder. All at once, so the names are settled only once. Whether to do it always is worked out away from the window.
     func answer(_ d: Desk, _ q: GroupQuestion, _ ticked: Set<String>, _ folder: String) {
         let f = cleanFolder(folder), ids = ticked.intersection(d.waiting.map(\.id)); guard !f.isEmpty, !ids.isEmpty, !refusePrivate([join(d.root, matchFolder(f, d.existing))]) else { return }
-        change(d, ids) { $0.folder = f; $0.byHand = true; $0.on = true }
+        change(d, ids) { $0.folder = f; $0.byHand = true; $0.on = true }; follow(d, ids)
         if ids.count < q.files.count { d.oneByOne.insert(q.id) } // the files you left out wait one by one
         let all = d.items, to = all.first { ids.contains($0.id) }?.folder ?? f, memory = settings.memory, names = settings.folderNames, filed = shelf.all.filter { $0.site != nil && $0.site == q.site && $0.root == d.root }
         Task { let o = await Task.detached(priority: .userInitiated) { alwaysOffer(q, ticked: ids, folder: to, all: all, filed: filed, memory: memory, folderNames: names) }.value; if let o { d.ask = o } }

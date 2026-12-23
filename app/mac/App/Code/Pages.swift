@@ -56,7 +56,7 @@ struct CleanPage: View {
         let n = m.clean.reduce(0) { $0 + $1.items.count }, b = m.clean.reduce(Int64(0)) { $0 + $1.bytes }
         Scroll {
             VStack(alignment: .leading, spacing: 7) { Heading(parts: [("Make some ", false), ("room", true)]); Text(m.cleaning && n == 0 ? "Looking through your folders…" : n == 0 ? "Nothing here looks like clutter." : "\(files(n)), \(sizeText(b)), that you may not need. Set them aside in one folder, or move them to the Trash. You can undo both.").type(13).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true) }
-            if m.cleaning { ProgressView().controlSize(.small) } else if n == 0 { Empty(title: "Nothing to clear", text: "I look for installers you have used, exact copies, near-same photos, old screenshots, very large files and files you have not opened for months.") }
+            if m.cleaning { ProgressView().controlSize(.small) } else if n == 0 { Empty(title: "Nothing to clear", text: "I look for installers you have used, exact copies, near-same pictures, old screenshots, very large files and files you have not opened for months.") }
             ForEach(m.clean) { g in
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(alignment: .firstTextBaseline) { Heading(parts: title(g.id), size: 18); Text(verbatim: "\(g.items.count) · \(sizeText(g.bytes))").type(12).foregroundStyle(Tint.faint); Spacer(); Button("Set All Aside") { Task { await m.setAside(g.items) } }.buttonStyle(LinkButton()); Button("Move All to Trash…") { trash = g.items }.buttonStyle(LinkButton(tint: Tint.soft)) }
@@ -66,7 +66,7 @@ struct CleanPage: View {
         }
         .confirmationDialog(Text("Move \(files(trash?.count ?? 0)) to the Trash?"), isPresented: Binding(get: { trash != nil }, set: { if !$0 { trash = nil } })) { Button("Move to Trash", role: .destructive) { let l = trash ?? []; trash = nil; Task { await m.setAside(l, trash: true) } } } message: { Text("They stay in the Trash until you empty it. Undo is in History.") }
     }
-    private func title(_ id: String) -> [(LocalizedStringKey, Bool)] { switch id { case "installers": [("Installers for ", false), ("apps you have", true)]; case "copies": [("Exact ", false), ("copies", true)]; case "alike": [("Nearly the same ", false), ("photo", true)]; case "screenshots": [("Old ", false), ("screenshots", true)]; case "large": [("Very ", false), ("large", true)]; default: [("Not opened for ", false), ("months", true)] } }
+    private func title(_ id: String) -> [(LocalizedStringKey, Bool)] { switch id { case "installers": [("Installers for ", false), ("apps you have", true)]; case "copies": [("Exact ", false), ("copies", true)]; case "alike": [("Nearly the same ", false), ("picture", true)]; case "screenshots": [("Old ", false), ("screenshots", true)]; case "large": [("Very ", false), ("large", true)]; default: [("Not opened for ", false), ("months", true)] } }
 }
 struct CleanRow: View {
     @Environment(AppModel.self) var m; var item: CleanItem; var trash: () -> Void; @State private var over = false

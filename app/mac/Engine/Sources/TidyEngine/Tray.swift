@@ -10,6 +10,7 @@ public struct TrayItem: Identifiable, Hashable, Sendable {
     public var final = ""            // the name after clashes are settled
     public var on = true
     public var copyOf: String? = nil // the file it is an exact copy of
+    public var near: String? = nil   // it has the folder of this picture, which looks almost the same
     public var byHand = false        // you changed the folder or the name yourself
     public var barred = false        // its folder is private, so it waits for another one
     public var still = false         // already right where it is
@@ -21,11 +22,11 @@ public struct TrayItem: Identifiable, Hashable, Sendable {
 }
 
 /// Puts the list together. Files you left out, and files a rule leaves alone, are not on it.
-public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [], leaveOut: Set<String> = [], before: [TrayItem] = [], decide: ((Card) -> Suggestion)? = nil) -> [TrayItem] {
+public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [], alike: [[String]] = [], leaveOut: Set<String> = [], before: [TrayItem] = [], decide: ((Card) -> Suggestion)? = nil) -> [TrayItem] {
     let hand = Dictionary(before.filter(\.byHand) // only what you changed yourself: a file that was off because it was unclear may be clear now
         .map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     var extra: [String: String] = [:]; for s in sets { for e in s.extra { extra[e.path] = s.keep.name } }
-    return cards.compactMap { c in
+    var out: [TrayItem] = cards.compactMap { c in
         if leaveOut.contains(c.path) { return nil }
         let s = decide?(c) ?? c.suggest(ctx); if s.leave { return nil }
         var c = c; c.label(s)
@@ -34,6 +35,7 @@ public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [],
         if let h = hand[c.path] { it.folder = h.folder; it.stem = h.stem; it.byHand = true; it.on = h.on || h.barred }
         return it
     }
+    keepTogether(&out, alike, ctx); return out
 }
 /// Final names for everything that is switched on. Call again after any change.
 public func settle(_ items: [TrayItem], root: String, existing: [String], disk: Disk = Disk()) -> [TrayItem] {

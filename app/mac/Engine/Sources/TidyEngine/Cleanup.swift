@@ -30,19 +30,6 @@ public func copies(_ files: [FileInfo], disk: Disk = Disk(), stop: () -> Bool = 
 private func headOf(_ p: String) -> Data { guard let h = FileHandle(forReadingAtPath: p) else { return Data(p.utf8) }; defer { try? h.close() }; return (try? h.read(upToCount: 4096)) ?? Data() }
 
 public func distance(_ a: UInt64, _ b: UInt64) -> Int { (a ^ b).nonzeroBitCount }
-/// Look-alike pictures. Suggests keeping the sharpest.
-public func lookAlikes(_ pics: [Card]) -> [CopySet] {
-    let left = pics.filter { ($0.look?.mark ?? 0) != 0 }; var used = Set<String>(), out: [CopySet] = []
-    for a in left where !used.contains(a.path) {
-        let la = a.look!, ra = Double(la.w) / Double(max(1, la.h))
-        let g = left.filter { b in b.path != a.path && !used.contains(b.path) && distance(la.mark, b.look!.mark) <= 5 && abs(ra - Double(b.look!.w) / Double(max(1, b.look!.h))) < 0.02 }
-        if g.isEmpty { continue }
-        let all = ([a] + g).sorted { x, y in let p = x.look!, q = y.look!; return p.pixels != q.pixels ? p.pixels > q.pixels : p.sharp != q.sharp ? p.sharp > q.sharp : x.size > y.size }
-        all.forEach { used.insert($0.path) }
-        out.append(CopySet(keep: all[0].info, extra: all.dropFirst().map(\.info)))
-    }
-    return out
-}
 
 /// 64 bits that stay the same when a picture is resized or saved again, and a number for how sharp it is.
 /// `gray` is a 9 by 8 grid of brightness for the mark; `detail` is a larger square one for the sharpness.
@@ -76,7 +63,7 @@ public struct CleanGroup: Identifiable, Hashable, Sendable { public var id: Stri
 public struct CleanOptions: Sendable { public var screenshotDays = 60.0; public var oldDays = 180.0; public var bigMB = 200.0; public var ignore: Set<String> = []; public init() {} }
 
 /// Every list on the Clean up page. A file appears once, under its strongest reason. `opened` is when a file was last opened, in ms.
-public func cleanUp(_ cards: [Card], apps: [String], copies sets: [CopySet], opened: (FileInfo) -> Double? = { _ in nil }, options o: CleanOptions = .init(), now: Double = Date().timeIntervalSince1970 * 1000) -> [CleanGroup] {
+public func cleanUp(_ cards: [Card], apps: [String], copies sets: [CopySet], alike: [[String]] = [], opened: (FileInfo) -> Double? = { _ in nil }, options o: CleanOptions = .init(), now: Double = Date().timeIntervalSince1970 * 1000) -> [CleanGroup] {
     let day = 86_400_000.0; var used = o.ignore, out: [CleanGroup] = []
     func add(_ id: String, _ l: [CleanItem]) { let x = l.filter { used.insert($0.file.path).inserted }; if !x.isEmpty { out.append(CleanGroup(id: id, items: x)) } }
     let files = cards.map(\.info)
@@ -85,7 +72,10 @@ public func cleanUp(_ cards: [Card], apps: [String], copies sets: [CopySet], ope
     func place(_ f: FileInfo) -> String { f.folder.isEmpty ? "" : " · in \(f.folder)" }
     add("installers", usedInstallers(files, apps: apps).map { CleanItem(file: $0.file, reason: "\($0.app) is already installed · \(sizeText($0.file.size))\(place($0.file))") })
     add("copies", sets.flatMap { s in s.extra.map { CleanItem(file: $0, reason: "The same file as \(s.keep.name)\(s.keep.folder.isEmpty ? "" : " in \(s.keep.folder)") · \(sizeText($0.size))", keep: s.keep.path) } })
-    add("alike", lookAlikes(cards.filter { $0.group == "image" && $0.kind == "photo" }).flatMap { s in s.extra.map { CleanItem(file: $0, reason: "Nearly the same as \(s.keep.name), which is sharper or larger · \(sizeText($0.size))", keep: s.keep.path) } })
+    // An exact copy is on the list above. Compared once more here, each of the two would be shown because of the other, and both could go.
+    let extra = Set(sets.flatMap(\.extra).map(\.path)), near = lookAlikes(cards.filter { !extra.contains($0.path) && !used.contains($0.path) }, alike)
+    add("alike", near.flatMap { s in s.extra.map { CleanItem(file: $0, reason: "Nearly the same as \(s.keep.name), which is sharper or larger · \(sizeText($0.size))", keep: s.keep.path) } })
+    used.formUnion(near.map(\.keep.path)) // the one to keep is not clutter for another reason
     add("screenshots", cards.filter { $0.kind == "screenshot" && now - last($0.info) > o.screenshotDays * day }.map { CleanItem(file: $0.info, reason: "Taken \(ago($0.birth)) ago and not opened since · \(sizeText($0.size))") })
     add("large", files.filter { Double($0.size) > o.bigMB * 1e6 }.sorted { $0.size > $1.size }.map { CleanItem(file: $0, reason: "Takes up \(sizeText($0.size))\(place($0))") })
     let keepAlways = Set(["identity", "contract", "certificate", "tax", "insurance", "medical", "payslip", "statement", "photo", "resume"])

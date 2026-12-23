@@ -24,7 +24,7 @@ enum Page: Hashable { case folder(String), search, all, together, spending, deta
     /// A new reading or a sort: whatever still runs for this folder is too late.
     func turnOver() { turn += 1; revision += 1; wanted = false; closer?.cancel(); closer = nil; retry?.cancel(); retry = nil; looking = false }
     var landing: [TrayItem] = [] { didSet { order = Dictionary(landing.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) } } // what the last sort moved, kept so the pieces can fly and stay
-    var started: Date?; var epoch = 0; var _sets: [CopySet] = []; var order: [String: Int] = [:]
+    var started: Date?; var epoch = 0; var _sets: [CopySet] = []; @ObservationIgnored var alike: [[String]] = [];  var order: [String: Int] = [:]
     nonisolated var id: String { root }
     var name: String { baseOf(root) }
     /// Questions about several waiting files at once, those you want to answer one by one, and what may become a rule.
@@ -60,6 +60,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     /// How many files are ready for search by meaning, of how many. Nothing when there is no work.
     private(set) var prepared: (Int, Int)?
     @ObservationIgnored var shelf = Shelf()
+    @ObservationIgnored private let prints = PrintShelf()
     var runs: [Run] = []; var desks: [String: Desk] = [:]; var sidebar = true
     var page: Page? { didSet { if page != oldValue { onPage() } } }
     var toast: Toast?; var palette = false; var welcome = false; var viewer: ViewerState? { didSet { if let v = viewer, v != oldValue, !v.cards.isEmpty, refusePrivate([v.card.path]) { viewer = nil } } }; var privates: [PrivateFolder] = []; var privatesLost = false; var privatesOpen = false; var why: WhyState?; var rename: [TrayItem] = []; var renameBusy = false
@@ -175,14 +176,16 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         d.found = found; d.phase = .reading(found.count, s.files.count); plan(d, rush: true)
         await pool.read(slow, each: { f, r in await self.took(f, r, desk: d, turn: turn, total: s.files.count) }); await pool.rest()
         guard d.turn == turn else { return }
-        let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value
+        let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value, alike = await alikeNow(Array(d.found.values), anyShape: true)
         guard d.turn == turn else { return }
-        d.copySets = sets; repeat { plan(d, rush: true); await d.run?.value; guard d.turn == turn else { return } } while d.wanted
+        d.copySets = sets; d.alike = alike; repeat { plan(d, rush: true); await d.run?.value; guard d.turn == turn else { return } } while d.wanted
         d.phase = .ready; if d.madeFrom != number { plan(d, rush: true) }; touch(); d.epoch = stamp; saveCards()
         let closer = Task { await lookCloser(d) }; d.closer = closer; await closer.value
         // Files saved a moment ago were left out. Look once more when they have settled, unless you are at work on the list.
         if d.turn == turn, s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }) { Task { try? await Task.sleep(for: .seconds(6)); if case .folder(root) = self.page, d.phase == .ready, !d.items.contains(where: { $0.byHand }), self.why == nil, self.viewer == nil { await self.read(root) } } }
     }
+    /// Sets of pictures that look almost the same, worked out away from the window.
+    private func alikeNow(_ l: [Card], anyShape: Bool = false) async -> [[String]] { let p = prints, d = disk; return await Task.detached(priority: .userInitiated) { alikeSets(l, anyShape: anyShape) { p.print($0, disk: d) } }.value }
     static func needsNoReading(_ f: FileInfo) -> Bool { ["installer", "archive", "code", "font", "design", "other"].contains(f.group) || f.ext == "mobi" || f.ext == "azw3" }
     private actor Bag { var all: [Card]; init(_ c: [Card]) { all = c }; func add(_ c: Card) -> Int { all.append(c); return all.count } }
     private func took(_ f: FileInfo, _ r: Reading, desk d: Desk, turn: Int, total: Int) {
@@ -206,7 +209,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             while !d.rush, ContinuousClock.now - d.shownAt < .milliseconds(500) { try? await Task.sleep(for: .milliseconds(40)) }
             guard desks[d.root] === d, d.phase == .ready || d.isReading else { return }
             d.wanted = false; d.rush = false; let revision = d.revision, turn = d.turn, n = number
-            let o = ListMaker.Order(root: d.root, cards: Array(d.found.values), context: ctx, number: n, copies: d.copySets, leaveOut: Set(settings.leaveOut), before: d.items, existing: d.existing), inputs = d.found
+            let o = ListMaker.Order(root: d.root, cards: Array(d.found.values), context: ctx, number: n, copies: d.copySets, alike: d.alike, leaveOut: Set(settings.leaveOut), before: d.items, existing: d.existing), inputs = d.found
             guard let made = try? await maker.list(o, disk: disk) else { return }
             guard desks[d.root] === d, d.phase == .ready || d.isReading else { return }
             guard d.turn == turn, d.revision == revision else { d.wanted = true; d.rush = true; continue }
@@ -276,9 +279,11 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     /// "It's something else": file it there, and count it. After two of the same kind the app asks whether to do it always. A type that was only a guess is not counted.
     func setFolder(_ d: Desk, _ id: String, _ folder: String, remember: Bool = true) {
         guard let it = d.items.first(where: { $0.id == id }) else { return }; let f = cleanFolder(folder); guard !f.isEmpty, !refusePrivate([join(d.root, matchFolder(f, d.existing))]) else { return }
-        change(d, id) { $0.folder = f; $0.byHand = true; $0.on = true; $0.copyOf = nil }
+        change(d, id) { $0.folder = f; $0.byHand = true; $0.on = true; $0.copyOf = nil }; follow(d, [id])
         if remember { settings.memory.learn([Taught(sender: it.plan.sender, kind: it.plan.sure ? it.card.kind : nil, folder: f, was: it.plan.folder)]); offers = settings.memory.offers() }
     }
+    /// Pictures that look almost the same go where you put one of them.
+    func follow(_ d: Desk, _ ids: Set<String>) { if d.alike.contains(where: { !ids.isDisjoint(with: $0) }) { plan(d, rush: true) } }
     func leaveOut(_ d: Desk, _ id: String) { settings.leaveOut.append(id); drop(d, id); Task { await countHeld([d.root]) } }
     private func drop(_ d: Desk, _ id: String) { d.found[id] = nil; d.items.removeAll { $0.id == id }; d.revision += 1 }
     func accept(_ o: RuleOffer) { settings.rules = adding(o.rule, to: settings.rules); settings.memory.answered(o, yes: true); offers = settings.memory.offers() }
@@ -305,7 +310,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     private func finish(_ d: Desk, _ go: [TrayItem], _ list: [Step], _ out: (id: String, results: [StepResult])) async {
         let ok = Set(out.results.filter { $0.state == "done" }.map(\.i)); var taught: [Taught] = []
         for (i, it) in go.enumerated() {
-            if ok.contains(i) { follow(it.card.path, to: list[i].to, root: d.root); if !it.byHand, it.copyOf == nil, it.plan.proved { taught.append(Taught(sender: nil, kind: it.card.kind, folder: it.folder, was: it.folder, text: it.card.text, approved: true, run: out.id, step: i)) } }
+            if ok.contains(i) { follow(it.card.path, to: list[i].to, root: d.root); if !it.byHand, it.copyOf == nil, it.near == nil, it.plan.proved { taught.append(Taught(sender: nil, kind: it.card.kind, folder: it.folder, was: it.folder, text: it.card.text, approved: true, run: out.id, step: i)) } }
             else if let r = out.results.first(where: { $0.i == i }) { d.failures.append((it.card.name, r.why ?? "")) }
         }
         // The words of the papers you approved are collected away from the window, then added to what is remembered now.
@@ -417,10 +422,11 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func findClean() async {
         cleaning = true; defer { cleaning = false; cleanedAt = Date() }
         let l = cards, d = disk, home = Self.home; var o = CleanOptions(); o.screenshotDays = settings.clean["screenshots"] ?? 60; o.oldDays = settings.clean["old"] ?? 180; o.bigMB = settings.clean["large"] ?? 200; o.ignore = Set(settings.cleanIgnore); let opt = o
+        let alike = await alikeNow(l)
         clean = await Task.detached(priority: .userInitiated) {
             let live = l.filter { ((try? d.stat($0.path)) ?? nil) != nil && !$0.folder.hasPrefix(HOLDING) }
             let apps = ["/Applications", join(home, "Applications"), "/Applications/Utilities"].flatMap { (try? d.list($0)) ?? [] }.filter { $0.hasSuffix(".app") }
-            return cleanUp(live, apps: apps, copies: copies(live.map(\.info), disk: d), opened: { f in MDItemCreateWithURL(nil, URL(fileURLWithPath: f.path) as CFURL).flatMap { MDItemCopyAttribute($0, kMDItemLastUsedDate) as? Date }.map { $0.timeIntervalSince1970 * 1000 } }, options: opt)
+            return cleanUp(live, apps: apps, copies: copies(live.map(\.info), disk: d), alike: alike, opened: { f in MDItemCreateWithURL(nil, URL(fileURLWithPath: f.path) as CFURL).flatMap { MDItemCopyAttribute($0, kMDItemLastUsedDate) as? Date }.map { $0.timeIntervalSince1970 * 1000 } }, options: opt)
         }.value
     }
     func setAside(_ l: [CleanItem], trash: Bool = false) async {
@@ -461,7 +467,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         await pool.rest()
     }
     private func keep(_ c: Card) { shelf.put(c) }
-    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); let m = maker; Task { await m.forget() }; money.forget(); saveCards() }
+    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); prints.forget(); let m = maker; Task { await m.forget() }; money.forget(); saveCards() }
     private func addRename(_ c: Card) { rename = resettle(rename + renameTray([c], ctx: ctx)) }
     func resettle(_ l: [TrayItem]) -> [TrayItem] { Dictionary(grouping: l, by: { dirOf($0.id) }).flatMap { settle($1, root: $0, existing: [], disk: disk) }.sorted { $0.card.name.localizedStandardCompare($1.card.name) == .orderedAscending } }
     func renameNow() async {
@@ -498,8 +504,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         let here = Set(s.files.map(\.path) + s.left.map { join(root, $0.name) }); for p in d.found.keys where !here.contains(p) { drop(d, p) } // one that is being saved stays for now
         for f in s.files { if let c = d.found[f.path], c.size == f.size, abs(c.mtime - f.mtime) < 1 { continue }; if let c = shelf.known(f, root: root), c.readAt > 0 { d.found[f.path] = c } else if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = Date().timeIntervalSince1970; shelf.put(c); d.found[f.path] = c } else { slow.append(f) } }
         if !slow.isEmpty { await pool.read(slow, each: { f, r in await self.took(f, r, desk: d, turn: turn, total: slow.count) }); await pool.rest() }
-        let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value; guard d.turn == turn, d.phase == .ready else { return }
-        d.copySets = sets; plan(d, rush: true); await d.run?.value; guard d.turn == turn, d.phase == .ready else { return }; touch(); d.epoch = stamp; saveCards()
+        let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value, alike = await alikeNow(Array(d.found.values), anyShape: true); guard d.turn == turn, d.phase == .ready else { return }
+        d.copySets = sets; d.alike = alike; plan(d, rush: true); await d.run?.value; guard d.turn == turn, d.phase == .ready else { return }; touch(); d.epoch = stamp; saveCards()
         let before = d.closer; d.closer = Task { await before?.value; if !Task.isCancelled, d.turn == turn { await lookCloser(d) } }
         // A file saved a moment ago is not finished for sure: look once more when it has settled.
         if s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }), settling.insert(root).inserted { Task { try? await Task.sleep(for: .seconds(6)); self.settling.remove(root); if case .folder(root) = self.page { await self.changed([root]) } } }

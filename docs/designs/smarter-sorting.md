@@ -199,3 +199,11 @@ A sentence is read by fixed patterns, not by a model. **Every word is used, or n
 - "Passports" are a part of a type, so the rule also asks for the word in the file.
 - Rules from an older version keep working as they were saved, except that a word in a name must now stand alone. When the sentence is read differently today, the rule says what is different.
 - The command list uses the same reader. A command with a part that is not understood is not offered.
+
+## Pictures that look almost the same
+
+- They share one folder on the Sort page. A rule or a folder you chose wins and the others follow. Without one, the folder that most of them have wins, and in a tie the folder of the largest and sharpest picture.
+- Only the folder changes. A file that waits still waits, and nothing is learned from it.
+- IDs, payments and other papers do not follow and do not count. Other numbers in the text are always another picture.
+- They are never called duplicates and never trashed by themselves. The Clean up page shows them with stricter limits, and never both pictures of a pair.
+- The limits and how they were measured: `docs/testing/similar-pictures.md`.

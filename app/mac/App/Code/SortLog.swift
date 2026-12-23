@@ -79,8 +79,9 @@ private func follow(_ root: String, _ support: String, _ out: String, _ saved: S
     for l in (try? String(contentsOfFile: notesFile, encoding: .utf8))?.split(separator: "\n") ?? [] { if let n = try? JSONDecoder().decode(ReadNotes.self, from: Data(l.utf8)) { notes[n.path] = n } }
     try? FileManager.default.removeItem(atPath: notesFile)
 
+    let alike = alikeSets(Array(cards.values), anyShape: true) { picturePrint($0.path, disk: disk) }
     let sets = copies(cards.values.map(\.info).sorted { $0.path < $1.path }, disk: disk)
-    func list() async throws -> ListMaker.Made { try await maker.list(ListMaker.Order(root: root, cards: Array(cards.values), context: ctx, number: 1, copies: sets, leaveOut: Set(prefs.leaveOut), existing: s.folders), disk: disk) }
+    func list() async throws -> ListMaker.Made { try await maker.list(ListMaker.Order(root: root, cards: Array(cards.values), context: ctx, number: 1, copies: sets, alike: alike, leaveOut: Set(prefs.leaveOut), existing: s.folders), disk: disk) }
     let made1 = try await list(), before = Dictionary(uniqueKeysWithValues: made1.items.map { ($0.id, $0) })
 
     // The second look, with the same conditions as on the Sort page.
@@ -119,7 +120,7 @@ private func follow(_ root: String, _ support: String, _ out: String, _ saved: S
         for p in t.parts where ["sender", "amount", "title"].contains(p.what) { let v = p.what == "amount" ? p.value.filter { $0.isNumber } : fold(p.value); if v.count > 1, let l = c.text.split(separator: "\n").first(where: { let y = p.what == "amount" ? $0.filter { $0.isNumber } : fold(String($0)); return y.contains(v) }) { x.near.append(.init(part: p.what, line: String(squash(String(l)).prefix(140)))) } }
         func answer(_ i: TrayItem) -> FileLog.Answer { .init(kind: i.copyOf != nil ? "duplicate" : i.plan.kind, folder: i.folder, name: i.final, ready: !i.waits, conf: i.plan.conf) }
         if let it = items[f.path] {
-            x.answer = answer(it); x.copyOf = it.copyOf; x.barred = it.barred; x.bumped = it.stem + (f.ext.isEmpty ? "" : "." + f.ext) != it.final && it.on && stemOf(it.final) != it.stem
+            x.answer = answer(it); if it.near != nil { x.why = it.plan.why }; x.copyOf = it.copyOf; x.barred = it.barred; x.bumped = it.stem + (f.ext.isEmpty ? "" : "." + f.ext) != it.final && it.on && stemOf(it.final) != it.stem
             if todo.contains(f.path), let b = before[f.path] { x.before = answer(b) }
         } else { x.skipped = d.leave ? "Your rule says: leave it alone (\(t.folderWhy ?? ""))" : "You told TidyFiles to leave this file out"; x.skipKind = d.leave ? "rule" : "leftout"; x.reason = "skipped"; logs.append(x); continue }
         (x.decider, x.reason) = explain(x, t)

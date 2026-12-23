@@ -94,7 +94,7 @@ final class FindTests: XCTestCase {
     func testCleanUpLists() {
         XCTAssertEqual(usedInstallers([info("Zed-aarch64.dmg"), info("Unknown Thing.dmg"), info("VisualStudioCode_1.99.dmg"), info("notes.pdf")], apps: ["Zed.app", "Visual Studio Code.app", "Notes.app"]).map(\.app), ["Zed", "Visual Studio Code"])
         let m: UInt64 = 0xAAAA_AAAA_AAAA_AAAA; func L(_ m: UInt64, _ s: Double) -> Look { Look(mark: m, sharp: s, pixels: 100, w: 4, h: 3) }
-        let g = lookAlikes([card("a.jpg", "photo", "", look: L(m, 5)), card("b.jpg", "photo", "", look: L(m ^ 3, 9)), card("c.jpg", "photo", "", look: L(~m, 9))]); XCTAssertEqual(g.count, 1); XCTAssertEqual(g[0].keep.name, "b.jpg")
+        let near = [card("a.jpg", "photo", "", look: L(m, 5)), card("b.jpg", "photo", "", look: L(m ^ 3, 9)), card("c.jpg", "photo", "", look: L(~m, 9))], same = PicturePrint(seen: [1, 0], fine: [1, 0]), g = lookAlikes(near, alikeSets(near) { _ in same }); XCTAssertEqual(g.count, 1); XCTAssertEqual(g[0].keep.name, "b.jpg")
         let all = [card("a.png", "screenshot", "", age: 100), card("b.png", "screenshot", "", age: 1), card("m.mov", "video", "", size: 300_000_000, age: 5), card("passport.pdf", "identity", "", age: 900), card("old.txt", "note", "", age: 900)]
         let c = cleanUp(all, apps: [], copies: [], now: NOWMS); XCTAssertEqual(c.map(\.id), ["screenshots", "large", "old"]); XCTAssertEqual(c[2].items.map(\.file.name), ["old.txt"], "an ID is never called clutter")
         XCTAssertEqual(cleanUp(all, apps: [], copies: [], opened: { _ in NOWMS }, now: NOWMS).map(\.id), ["large"], "opened today")

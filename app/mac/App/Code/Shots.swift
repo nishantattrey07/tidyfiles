@@ -36,6 +36,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "cards" { m.welcome = false; await cards(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "board" { m.welcome = false; await board(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "alike" { m.welcome = false; await alike(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "rules" { m.welcome = false; await rules(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
@@ -72,6 +73,26 @@ import TidyEngine
         await updates()
     }
     static var frames: [String: CGRect] = [:]
+    /// Pictures that look almost the same, and pictures that only have the same layout. All drawn here.
+    private static func alike(_ m: AppModel) async {
+        let made = join(m.support, "Practice/Pictures"); try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath, old = Date(timeIntervalSinceNow: -86400)
+        func draw(_ n: String, _ w: Int, _ h: Int, _ lines: [String], _ hue: Double, dots: Int = 0) {
+            guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+            NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep); let W = CGFloat(w), H = CGFloat(h); NSColor(hue: hue, saturation: 0.6, brightness: 0.3, alpha: 1).setFill(); NSRect(x: 0, y: 0, width: W, height: H).fill()
+            for k in 0..<dots { NSColor(hue: hue + 0.1, saturation: 0.5, brightness: 0.7, alpha: 1).setFill(); NSBezierPath(ovalIn: NSRect(x: W * CGFloat((k * 37) % 90) / 100, y: H * CGFloat((k * 53) % 80) / 100, width: W / 8, height: W / 8)).fill() }
+            for (k, t) in lines.enumerated() { (t as NSString).draw(at: NSPoint(x: W * 0.1, y: H * (0.68 - CGFloat(k) * 0.12)), withAttributes: [.font: NSFont.boldSystemFont(ofSize: W / 24), .foregroundColor: NSColor.white]) }
+            NSGraphicsContext.restoreGraphicsState(); let p = join(r, n); try? rep.representation(using: n.hasSuffix("jpg") ? .jpeg : .png, properties: [:])?.write(to: URL(fileURLWithPath: p)); try? FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: p)
+        }
+        let poster = ["The quiet half of every garden", "Orchid Farm opens in the spring", "Come early and bring a friend"]
+        draw("Screenshot 2026-12-04 at 10.00.00.png", 1200, 630, poster, 0.6); draw("Screenshot 2026-12-04 at 10.05.00.png", 1100, 578, poster, 0.6); draw("garden poster.png", 1200, 630, poster, 0.6); draw("garden wide.png", 1400, 1048, poster, 0.6)
+        draw("lake.png", 1200, 900, [], 0.5, dots: 9); draw("lake small.jpg", 800, 600, [], 0.5, dots: 9); draw("hill.png", 1200, 900, [], 0.3, dots: 4)
+        for (n, a, id) in [("pay one.png", "450.00", "551020"), ("pay two.png", "1,450.00", "551077")] { draw(n, 1000, 1400, ["Payment successful", "Paid to Lake House", "Amount paid ₹\(a)", "UPI transaction ID \(id)"], 0.4) }
+        m.settings.appleModel = false; m.add(r); let d = m.desk(r); _ = await until(60) { d.phase == .ready && !d.items.isEmpty }; await wait(1)
+        func tell(_ s: String) { note("alike: \(s): \(d.items.map { "\($0.card.name) -> \($0.folder)\($0.waits ? " (waits)" : "")\($0.near != nil ? " (follows)" : "")" }.sorted())") }
+        tell("read"); await snap("50-alike-sort"); if let i = d.items.first(where: { $0.near != nil }) { m.why = WhyState(item: i); await wait(0.6); await snap("51-alike-why"); m.why = nil }
+        if let i = d.items.first(where: { $0.card.name == "garden poster.png" }) { m.setFolder(d, i.id, "Garden", remember: false); await wait(1); tell("the poster put in Garden by hand") }
+        m.page = .clean; await wait(1); _ = await until(20) { !m.cleaning }; await wait(0.5); note("alike: clean up: \(m.clean.map { "\($0.id): \($0.items.map { "\($0.file.name) like \(baseOf($0.keep ?? ""))" })" })"); await snap("52-alike-clean"); if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) { w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true); await wait(1); await snap("53-alike-clean-small") }
+    }
     /// The middle of the Sort page: with and without copies, waiting files and questions. No folder may move when a sort starts. Made-up files only.
     private static func board(_ m: AppModel) async {
         let old = Date(timeIntervalSinceNow: -86400), main = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
