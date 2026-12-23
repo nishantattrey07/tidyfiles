@@ -21,7 +21,13 @@ public final class PaperReader: @unchecked Sendable {
         guard text.count >= 60 else { return nil }; lock.lock(); defer { lock.unlock() }
         return model.predictedLabelHypotheses(for: String(text.prefix(Self.letters)), maximumCount: 1).first.map { ($0.key == "quotation" ? "invoice" : $0.key, $0.value) }
     }
+    /// Its best few answers, for the log. `guess` decides with the first one only.
+    public func top(_ text: String, _ n: Int) -> [(kind: String, p: Double)] {
+        guard text.count >= 60 else { return [] }; lock.lock(); defer { lock.unlock() }
+        return model.predictedLabelHypotheses(for: String(text.prefix(Self.letters)), maximumCount: n).map { ($0.key, $0.value) }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }
+    }
     #else
+    public func top(_ text: String, _ n: Int) -> [(kind: String, p: Double)] { [] }
     public init?(_ url: URL) { return nil }
     public func guess(_ text: String) -> (kind: String, p: Double)? { nil }
     #endif

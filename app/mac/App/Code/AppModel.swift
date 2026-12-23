@@ -85,7 +85,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
         if (settings.readers ?? 1) < 2 { shelf = Shelf(shelf.all.map { var c = $0; c.readAt = 0; return c }); saveCards(); settings.readers = 2 }
         // Kinds and senders in the saved list were found by older rules: they are found again from the saved text, without reading a file.
-        if (settings.labels ?? 1) < 3 { settings.labels = 3; if !shelf.cards.isEmpty { contextChanged(labels: true) } }
+        if (settings.labels ?? 1) < 4 { settings.labels = 4; if !shelf.cards.isEmpty { contextChanged(labels: true) } }
         if let b = store.load([String: [UInt64]].self, "baseline.json") { baseline = b.mapValues(Set.init) }
         if privatesLost { toast = Toast(text: String(localized: "I open no folder at the moment"), detail: String(localized: "The list of private folders can’t be read. See Settings, Folders."), bad: true) }
         if fixed > 0 { toast = Toast(text: String(localized: "TidyFiles had stopped in the middle of a sort"), detail: String(localized: "I checked every file. Nothing is lost, and History shows where each one is.")) }

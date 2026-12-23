@@ -26,7 +26,7 @@ enum Reader {
     private static func text(_ f: FileInfo) -> Reading {
         guard let h = FileHandle(forReadingAtPath: f.path) else { var r = Reading(); r.problem = "macOS did not let me open it"; return r }
         defer { try? h.close() }
-        var r = readText((try? h.read(upToCount: 400_000)) ?? Data(), ext: f.ext)
+        var r = readText((try? h.read(upToCount: WEB_ENDINGS.contains(f.ext) ? WEB_CAP : 400_000)) ?? Data(), ext: f.ext)
         if ["csv", "tsv"].contains(f.ext), r.title == nil { r.title = csvTitle(r.text) }
         return r
     }
@@ -54,6 +54,7 @@ enum Reader {
             var o = ""; for i in 0..<min(d.pageCount, 3) { if let p = d.page(at: i), let img = render(p) { o += ocr(img) + "\n"; if i == 0 { r.look = look(img, w: img.width, h: img.height) } } }
             let s = o.trimmingCharacters(in: .whitespacesAndNewlines); if s.count > r.text.count { r.text = s; r.how = "ocr" }
         }
+        notes?.titleFrom = r.how == "ocr" ? "line" : r.title != nil ? "pdf" : bigLine(d) != nil ? "big" : "line"
         if r.title == nil || r.how == "ocr" { r.title = (r.how == "ocr" ? nil : bigLine(d)) ?? headline(r.text) ?? r.title }
         return r
     }
@@ -99,15 +100,18 @@ enum Reader {
         let q = VNRecognizeTextRequest(); q.recognitionLevel = .accurate; q.usesLanguageCorrection = true; q.automaticallyDetectsLanguage = true
         do { try VNImageRequestHandler(cgImage: img).perform([q]) } catch { return "" }
         let l = (q.results ?? []).compactMap { o in o.topCandidates(1).first.map { (o.boundingBox, $0) } }
+        notes?.lines += l.count; notes?.sureness += l.reduce(0) { $0 + Double($1.1.confidence) }; notes?.unsure += l.filter { $0.1.confidence < 0.55 }.count
         if trace { for (b, c) in l { print("  \(c.confidence)  \(c.string)  \(String(format: "%.2f %.2f", b.minX, 1 - b.maxY))") } }
         let odd = l.filter { $0.1.confidence < 0.55 || $0.1.string.unicodeScalars.contains { (0x0370...0x058F).contains($0.value) || (0x0590...0x08FF).contains($0.value) || (0x0E00...0x0FFF).contains($0.value) } }.count
-        if hindi || (l.count > 2 && Double(odd) / Double(l.count) >= 0.2), let h = Hindi.words(img) {
+        if hindi || (l.count > 2 && Double(odd) / Double(l.count) >= 0.2), notes?.wantsHindi() ?? true, let h = Hindi.words(img) {
             let mac = l.flatMap { b, c -> [SeenWord] in c.string.split(separator: " ").map { p in let r = (try? c.boundingBox(for: p.startIndex..<p.endIndex))?.boundingBox ?? b; return SeenWord(String(p), x: r.minX, y: 1 - r.maxY, w: r.width, h: r.height, sure: Double(c.confidence)) } }
             if let t = joinReadings(mac: mac, hindi: h) { return t }
         }
         return linesOf(l.filter { $0.1.confidence > 0.28 }.map { b, c in SeenWord(c.string, x: b.minX, y: 1 - b.maxY, w: b.width, h: b.height, sure: Double(c.confidence)) })
     }
     nonisolated(unsafe) static var trace = false
+    /// What the reader noticed about the file it reads now, for the log. Nil in normal use.
+    nonisolated(unsafe) static var notes: ReadNotes?
     private static let GROUPS: [(String, [String])] = [
         ("Food and drink", ["food", "drink", "meal", "fruit", "vegetable", "dessert", "pizza", "bread", "cake", "coffee", "tea", "beverage", "plate", "bowl", "cuisine", "salad", "noodle", "rice", "soup", "sandwich", "burger", "snack", "wine", "beer", "cocktail"]),
         ("People", ["people", "person", "adult", "child", "baby", "portrait", "selfie", "crowd", "wedding", "bride", "groom"]),
@@ -170,6 +174,7 @@ enum Hindi {
 
 /// `TidyFiles --read <file> …`: prints what the reader finds in a file and the name it would give. Changes nothing.
 func readAndPrint(_ paths: [String]) -> Never {
+    if paths.first == "--log" { logFolder(Array(paths.dropFirst())) }
     Reader.trace = true
     for p in paths { print("== \(baseOf(p))"); guard let s = try? Disk().stat(p) else { print("  not found"); continue }; let f = withStat(FileInfo(path: p), s), r = Reader.read(f); var c = Context(); c.bayes = Bayes(); let plain = decide(f, r, c); c.trained = .shared; let d = decide(f, r, c), t = c.trained?.guess(r.text); print("  read by: \(r.how ?? "text")\(r.problem.map { ", problem: \($0)" } ?? "")\n  labels: \(r.labels)\n  text: \(r.text.prefix(400).replacingOccurrences(of: "\n", with: " | "))\n  -> \(d.folder)/\(d.stem) [\(d.kind) \(d.conf)]\(d.sure ? "" : " waits")\n  trained reader: \(t.map { "\($0.kind) \(($0.p * 100).rounded() / 100)" } ?? "nothing"); without it: \(plain.folder) [\(plain.kind) \(plain.conf)]\(plain.sure ? "" : " waits")") }
     exit(0)
@@ -178,8 +183,11 @@ func readAndPrint(_ paths: [String]) -> Never {
 /// `TidyFiles --reader`: takes one path on each line, gives one line of JSON back.
 func runReaderHelper() -> Never {
     setvbuf(stdout, nil, _IONBF, 0)
+    let a = CommandLine.arguments, notes = a.firstIndex(of: "--notes").flatMap { $0 + 1 < a.count ? FileHandle(forWritingAtPath: a[$0 + 1]) : nil }
     while let p = readLine() {
+        if notes != nil { Reader.notes = ReadNotes(path: p) }; let began = Date()
         let r = autoreleasepool { () -> Reading in guard let s = try? Disk().stat(p) else { var r = Reading(); r.problem = "it is no longer there"; return r }; return Reader.read(withStat(FileInfo(path: p), s)) }
+        if let notes, var n = Reader.notes { n.seconds = Date().timeIntervalSince(began); n.letters = r.text.count; if var d = try? JSONEncoder().encode(n) { d.append(10); _ = try? notes.seekToEnd(); try? notes.write(contentsOf: d) } }
         var d = (try? JSONEncoder().encode(r)) ?? Data("{}".utf8); d.append(10); FileHandle.standardOutput.write(d)
     }
     exit(0)

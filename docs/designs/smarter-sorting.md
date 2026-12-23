@@ -43,6 +43,7 @@ What follows from that:
 - It may answer "other".
 - It makes a file sure when the words or the name already point to the same type, or when the words point to another type **in the same folder** and no rule or habit separates the two. Then the folder is known and the type stays open, so nothing is learned.
 - Alone it may suggest, and the file waits for you.
+- When the words and Apple's model see the same folder, a guess that the trained reader itself is unsure of does not hold the file back. This does not hold for papers about money or a person, and one word "report" that both of them saw counts as one sign.
 - "Just a document" from both readers is not agreement about anything. The file waits.
 - A picture stays a picture unless the model and the words both say it is a paper.
 - Answers that were given to the old list of types are asked again.
@@ -92,7 +93,7 @@ The word counter guesses from a few seed sentences, so most papers without a tel
 - When it is sure and the words were sure of a type with another folder, the file waits. This made fewer mistakes than letting the clearest words win: 24 instead of 26 in 1,014 papers.
 - Below that it gives a hint, and the file waits.
 - Your rules and habits come first. What it says alone is never learned from.
-- Plain text files, tables and pictures keep their own ways. A picture becomes a paper only when the words say the same type.
+- Plain text files, tables and pictures keep their own ways. Web pages and Markdown have the rules below. A picture becomes a paper only when the words say the same type.
 
 The limit of 50% was chosen on training papers, each scored by a model that had not seen it, and written down before the test.
 
@@ -113,3 +114,17 @@ Files of the locked test, whole decision, without Apple's model:
 - Weakest: invoices, hotel papers and "none of these".
 - With 440 made-up files the window never waited longer than 0.14 s, and reading took as long as before.
 - Most papers have one writer, and real papers are messier. The numbers compare two versions. They do not promise a rate for real folders.
+
+## Web pages, Markdown and plain text
+These files only hold a text. A saved web page can be a lesson, a prototype, a report or a calculator, so its ending says nothing about where it belongs. Before, every web page was called code and was never opened.
+
+- **A web page is read as a person sees it** (`WebPage.swift`): title, description, headings, then the visible text. Design, programs, menus and comments are passed over. Nothing in the page is run or loaded.
+- A web page that was saved as `.txt` or `.md` is read the same way.
+- A page with almost no text waits. It is not called code.
+- **Clear words come first.** When they are not clear, the trained reader may decide for a web page or for Markdown, with the same limit as for papers. It may not decide "scientific paper" there, because research for work reads the same.
+- **"It is a note" is no longer the answer for everything else.** Up to 300 letters without any sign are a jotted note. Longer text without a sign is asked about or waits.
+- Pages that an older version kept as code are read once more.
+
+Known mistake: a made-up school folder of physics practicals goes to Work, because the words and Apple's model both call it a report. The rule that lets those two agree got 2 more right and this 1 wrong in 150 made-up papers. It is kept for now.
+
+Not solved: a price calculator can look like a receipt, and a lesson about planning like a plan. Other code files, such as `.css` and `.js`, are still judged by their ending.

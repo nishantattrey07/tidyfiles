@@ -62,9 +62,10 @@ public struct Verdict { public var kind: String? = nil; public var conf: Double;
 
 /// Put the readers together: one answer and one number for "how likely is this right".
 /// The number is a hand-set formula, not a trained one. AccuracyTests measures it.
-public func judge(_ text: String, bayes: Bayes?, pages: Int = 0, ext: String = "", name: String = "") -> Verdict {
+public func judge(_ text: String, bayes: Bayes?, pages: Int = 0, ext: String = "", name: String = "", log: DecisionLog? = nil) -> Verdict {
     let nb = bayes?.guess(text) ?? []
     var list = byKeywords(text)
+    log?.change { t in t.counter = nb.prefix(4).map { .init(kind: $0.kind, p: $0.p) }; t.nameSays = byName(name); t.points = list.map { .init(kind: $0.kind, words: $0.score, hits: $0.hits) } }
     if pages > 60 {
         for i in list.indices { if list[i].kind == "book" { list[i].score += 3 } else if !["study", "paper"].contains(list[i].kind) { list[i].score *= 0.5 } }
         if !list.contains(where: { $0.kind == "book" }) { list.append(KindScore(kind: "book", score: 3, hits: ["\(pages) pages"])) }
@@ -73,12 +74,13 @@ public func judge(_ text: String, bayes: Bayes?, pages: Int = 0, ext: String = "
     for (n, k) in byName(name).enumerated() { // the longest match says most: "lab report" before "report"
         // Anything can be called a report: when the text speaks for a personal paper, that name says little.
         let more = n > 0 || k == "report" && list.contains { $0.score >= 3 && KINDS[$0.kind]!.folder != "Work" } ? 1.0 : 3.0
+        log?.change { t in if let i = t.points.firstIndex(where: { $0.kind == k }) { t.points[i].name = more } else { t.points.append(.init(kind: k, name: more)) } }
         if let i = list.firstIndex(where: { $0.kind == k }) { list[i].score += more } else { list.append(KindScore(kind: k, score: more, hits: [])) }
     }
     if ext == "epub" { list = [KindScore(kind: "book", score: 9, hits: ["EPUB file"])] }
     // A UPI screen and an order receipt say many of the same words; the specific one should win.
     func s(_ k: String) -> Double { list.first { $0.kind == k }?.score ?? 0 }
-    func scale(_ k: String, _ f: Double) { if let i = list.firstIndex(where: { $0.kind == k }) { list[i].score *= f } }
+    func scale(_ k: String, _ f: Double) { if let i = list.firstIndex(where: { $0.kind == k }) { list[i].score *= f; log?.sum("less:\(k):\(Int(f * 100))") } }
     if s("upi") >= 5 { scale("receipt", 0.5) }
     if s("bill") >= 6 { scale("invoice", 0.6) }
     if s("payslip") >= 5 { scale("tax", 0.5) }
@@ -86,6 +88,7 @@ public func judge(_ text: String, bayes: Bayes?, pages: Int = 0, ext: String = "
     if ["medical", "certificate", "insurance", "tax", "statement"].contains(where: { s($0) >= 3 }) { scale("report", 0.5) }
     for i in list.indices { list[i].score += 1.2 * (nb.first { $0.kind == list[i].kind }?.p ?? 0) }
     list.sort { $0.score != $1.score ? $0.score > $1.score : $0.kind < $1.kind }
+    log?.change { t in t.points = list.map { l in var p = t.points.first { $0.kind == l.kind } ?? .init(kind: l.kind, hits: l.hits); p.counter = 1.2 * (nb.first { $0.kind == l.kind }?.p ?? 0); p.total = l.score; return p } }
     guard let a = list.first else { return Verdict(kind: nil, conf: 0, hits: [], alt: nil, agree: false) }
     let b = list.count > 1 ? list[1] : nil
     let strength = 1 - exp(-a.score / 4)
@@ -93,7 +96,8 @@ public func judge(_ text: String, bayes: Bayes?, pages: Int = 0, ext: String = "
     let agree = nb.first?.kind == a.kind
     let sameDrawer = b.map { KINDS[a.kind]!.folder == KINDS[$0.kind]!.folder } ?? false
     var conf = strength * (0.62 + 0.38 * min(1, margin * (sameDrawer ? 3 : 1.8)))
-    if agree { conf += 0.06 } else if let n = nb.first, n.p > 0.6 { conf -= 0.08 }
-    if PROVEN.contains(a.kind), !a.strong { conf = min(conf, 0.6) }
+    log?.sum("start:\(Int((conf * 100).rounded())):\(Int((margin * 100).rounded()))")
+    if agree { conf += 0.06; log?.sum("counter:+6") } else if let n = nb.first, n.p > 0.6 { conf -= 0.08; log?.sum("counter:-8:\(n.kind)") }
+    if PROVEN.contains(a.kind), !a.strong { conf = min(conf, 0.6); log?.sum("cap:60") }
     return Verdict(kind: a.kind, conf: max(0.05, min(0.98, conf)), hits: a.hits, alt: b?.kind, agree: agree)
 }

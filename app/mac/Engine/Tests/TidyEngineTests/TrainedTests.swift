@@ -24,4 +24,17 @@ final class TrainedTests: XCTestCase {
     }
     func testYourRuleComesFirst() throws { var c = ctx(); c.rules = [try parseRule("letters go to Post")]; XCTAssertEqual(say("scan0003.pdf", letter, c).folder, "Post") }
     func testManyAtTheSameTime() { DispatchQueue.concurrentPerform(iterations: 200) { _ in XCTAssertEqual(PaperReader.shared?.guess(letter)?.kind, "letter") } }
+    /// The words and Apple's model see one folder. The trained reader names another, but is not sure of it.
+    func testAWeakGuessDoesNotOutweighTwoReadersThatAgree() throws {
+        let t = String(repeating: "I hope you are well. The pond behind our house has frogs on the left side now, and your old pump is loud, but we think of you each summer. ", count: 9) + "The project needs a new pump, a longer pipe and one free weekend. The workflow is simple."
+        let g = try XCTUnwrap(PaperReader.shared?.guess(t)), j = judge(t, bayes: Bayes()); XCTAssertLessThan(g.p, PaperReader.limit); XCTAssertNotEqual(try XCTUnwrap(KINDS[g.kind], "\(g)").folder, "Work"); XCTAssertEqual(j.kind, "plan"); XCTAssertLessThan(j.conf, 0.4)
+        XCTAssertFalse(say("scan0008.pdf", t, ctx()).sure)
+        for m in ["plan", "report"] { let s = say("scan0008.pdf", t, ctx(), ModelSays(kind: m)); XCTAssertTrue(s.sure, "\(s.why)"); XCTAssertEqual(s.folder, "Work"); XCTAssertFalse(s.proved, "nothing is learned from a weak sign"); XCTAssertFalse(s.why.contains { $0.contains("please check") }, "\(s.why)") }
+        XCTAssertFalse(say("scan0008.pdf", t, ctx(), ModelSays(kind: "medical")).sure); XCTAssertFalse(say("scan0008.pdf", letter, ctx(), ModelSays(kind: "plan")).sure, "a sure trained reader still holds it back")
+    }
+    func testOneSharedWordAndImportantPapersNeedMore() {
+        let long = String(repeating: "I hope you are well. The pond behind our house has frogs on the left side now, and your old pump is loud, but we think of you each summer. ", count: 9)
+        XCTAssertFalse(say("scan0009.pdf", long + "This is a report.", ctx(), ModelSays(kind: "report")).sure, "both saw the same word")
+        for (w, m) in [("Wait at the gate.", "ticket"), ("The total is nine frogs.", "bill")] { let s = say("scan0009.pdf", long + w, ctx(), ModelSays(kind: m)); XCTAssertFalse(s.sure, "\(m) \(s.why)") }
+    }
 }

@@ -105,7 +105,7 @@ func workTitle(_ raw: String?, _ text: String, _ label: String) -> String? {
 }
 
 /// Put a new name together from what was read. Nil when there is nothing better than the old name.
-public func composeName(_ p: NameParts, dateAt: DateAt = .start) -> String? {
+public func composeName(_ p: NameParts, dateAt: DateAt = .start, log: DecisionLog? = nil) -> String? {
     guard let K = KINDS[p.kind] else { return nil }
     let kind = p.kind
     var main = "", facts = 0, when = p.date
@@ -119,13 +119,13 @@ public func composeName(_ p: NameParts, dateAt: DateAt = .start) -> String? {
             main = kind == "screenshot" && !l.contains("screenshot") ? "\(t) screenshot" : kind == "screenrec" && !l.contains("recording") ? "\(t) screen recording" : t; facts = 2
         } else {
             let time = p.takenTime ?? timeInName(p.name)
-            if kind == "design" { return nil }
-            if kind == "photo", p.takenDate == nil, dateInName(p.name) == nil { return nil } // a download date is not a photo date
-            if time == nil, kind != "photo" { return nil }
+            if kind == "design" { log?.change { $0.nameWhy = "notitle" }; return nil }
+            if kind == "photo", p.takenDate == nil, dateInName(p.name) == nil { log?.change { $0.nameWhy = "nophotodate" }; return nil } // a download date is not a photo date
+            if time == nil, kind != "photo" { log?.change { $0.nameWhy = "notime" }; return nil }
             main = "\(K.label) \(time ?? "")"; facts = 1
         }
     } else if K.title || kind == "study" {
-        guard let t = title else { return nil }
+        guard let t = title else { log?.change { $0.nameWhy = "notitle" }; return nil }
         main = t; facts = 2
         if !["note", "meeting", "report"].contains(kind) { when = nil } // a paper or a book is known by its title
     } else if kind == "identity" { main = what; facts = sub != nil ? 2 : 0; when = nil } else if kind == "ticket" {
@@ -148,7 +148,9 @@ public func composeName(_ p: NameParts, dateAt: DateAt = .start) -> String? {
     if K.money, let a = p.amount { main += " \(a.text)"; facts += 1 }
     if when != nil { facts += 1 }
     // A vague old name loses to "what it is" plus one fact. A picture or a titled file needs more.
-    if facts < (K.isPaper && !K.title ? 1 : 2) { return nil }
+    let needed = K.isPaper && !K.title ? 1 : 2; log?.change { $0.facts = facts; $0.needed = needed; if facts < needed { $0.nameWhy = "facts" } }
+    if facts < needed { return nil }
+    log?.part("type", sub, "text")
     let stem = cap1(squash(main))
     guard let when, dateAt != .none else { return cleanStem(stem, ext: p.ext) }
     // The date must survive a cut, so the words get the room that is left.

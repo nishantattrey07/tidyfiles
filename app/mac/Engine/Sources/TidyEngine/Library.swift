@@ -48,7 +48,7 @@ public struct Shelf: Sendable {
     public mutating func drop(_ path: String) { if let c = cards.removeValue(forKey: path), byInode[c.inode] == path { byInode[c.inode] = nil } }
     /// The saved card for this file if nothing in it changed, moved to its new place when needed.
     public mutating func known(_ f: FileInfo, root: String) -> Card? {
-        func same(_ c: Card) -> Bool { c.size == f.size && abs(c.mtime - f.mtime) < 1 && c.ext == f.ext }
+        func same(_ c: Card) -> Bool { c.size == f.size && abs(c.mtime - f.mtime) < 1 && c.ext == f.ext && c.group == f.group } // a newer version may open files that an older one did not
         if var c = cards[f.path], same(c) { if let s = f.site, s != c.site { c.site = s; put(c) }; return c }
         guard let p = byInode[f.inode], f.inode != 0, var c = cards[p], same(c) else { return nil }
         drop(p); c.path = f.path; c.name = f.name; c.folder = f.folder; c.root = root; if let s = f.site { c.site = s }; put(c); return c
