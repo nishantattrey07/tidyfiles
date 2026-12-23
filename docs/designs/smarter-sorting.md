@@ -140,4 +140,18 @@ On 20 made-up cards and 20 lookalikes that were not used to build it, it found 1
 
 Not covered: an ID saved as a PDF, two cards in one picture, and pictures read before this change. To read those again, stop keeping the folder tidy and add it again.
 
-Not solved: a price calculator can look like a receipt, and a lesson about planning like a plan. Other code files, such as `.css` and `.js`, are still judged by their ending.
+## Papers about money, and tickets
+
+A cost report talks about money, but nobody pays anything in it. `Proofs.swift` looks at what a paper must show:
+
+- **Money:** a sum that is to be paid or was paid, and a sign of whom it is for: a name, or the number of a bill, an order or an account.
+- **A journey:** a flight, a train or a coach with its number, or from one place to another.
+- **An exam ticket** has a name, a birth date, a gate and a seat, so it carries the signs of an ID and of a journey. It is neither, and waits with Documents as the suggestion.
+
+A missing proof does not hold a paper back by itself, because simple bills often have no number and no name. It keeps the trained reader from making a money paper or a ticket against the words, and Apple's model from adding a second weak vote. Two guesses for the same folder also need more than a very weak first one.
+
+A short paper that names itself at its top (a fee statement, a receipt, an invoice) and shows a sum, a payment, a name and a number is ready. That is why a fee statement goes to Finance although it says "semester".
+
+On 20 made-up money papers and 20 lookalikes that were not used to build it, 13 money papers were ready instead of 12, and one lookalike was wrong before and after: the terms for paying invoices. The gain on papers it has never seen is small; the gain is fewer wrong ones.
+
+Not solved: a price calculator still waits as a receipt, and a lesson about planning like a plan. Other code files, such as `.css` and `.js`, are still judged by their ending.

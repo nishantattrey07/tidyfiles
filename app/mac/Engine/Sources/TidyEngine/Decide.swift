@@ -117,6 +117,15 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
         if jotted, conf < 0.45, !speaks { kind = "note"; conf = 0.72; hits = []; words = nil; why.append("Plain text, with no sign of a special kind") }
     default: fixed("note", 0.2, file.ext.isEmpty ? "The file has no ending, so its type is unclear" : "I don’t know .\(file.ext) files")
     }
+    // What a paper must show. Looked at only where a guess could decide.
+    let reads = ["pdf", "office", "oldoffice", "text", "image"].contains(g) && enough && ENDING[file.ext] == nil && PLAIN[file.ext] == nil
+    let money = reads && conf < 0.98 ? moneySigns(text) : MoneySigns(), exam = reads && isExamTicket(text)
+    if exam, kind == "identity" || kind == "ticket" || conf < SURE { // it carries the signs of an ID and of a ticket, and is neither
+        alt = nil; kind = "note"; words = nil; hits = []; conf = 0.6; why = ["It is a ticket for an exam, so please check where you want it"]
+    } else if g != "image", reads, conf < SURE, let n = money.names, money.all, text.count < 4000 {
+        if kind != n { alt = kind }
+        kind = n; words = n; conf = 0.8; hits = []; why = ["It is \(KINDS[n]!.label.lowercased()): it has a sum, a number and a name"]
+    }
     if !hits.isEmpty { why.append("The text says " + hits.prefix(4).map { "“\($0)”" }.joined(separator: ", ")) }
 
     log?.stage(words != nil ? "words" : g == "image" ? "picture" : ["pdf", "office", "oldoffice", "text"].contains(g) && ENDING[file.ext] == nil && PLAIN[file.ext] == nil ? "unread" : "ending", kind, conf, why)
@@ -129,9 +138,14 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
         if ctx.rules.contains(where: { $0.on && $0.when.kinds != nil }) { return nil }
         if let h = ctx.learned.kind[k], h.n >= 2 { return h.folder }; return KINDS[k]?.folder
     }
+    /// A guess at a paper about money or a journey, against the words, without anything in the text that proves it.
+    func baseless(_ k: String) -> Bool {
+        guard g != "image", first.map({ KINDS[$0.kind]!.folder != KINDS[k]!.folder }) ?? true else { return false }
+        return k == "ticket" ? !hasTrip(text) : KINDS[k]!.folder == "Finance" && !money.real
+    }
     // The trained reader. It learned from whole papers, so it knows more than the words above, but it reads the same text:
     // a clear name, clear words or Apple's model can hold it back, and what it says alone is never learned from.
-    if ["pdf", "office", "oldoffice", "text", "image"].contains(g), PLAIN[file.ext] == nil, ENDING[file.ext] == nil, enough, let t = ctx.trained?.guess(text), let tk = KINDS[t.kind] {
+    if ["pdf", "office", "oldoffice", "text", "image"].contains(g), PLAIN[file.ext] == nil, ENDING[file.ext] == nil, enough, !exam, let t = ctx.trained?.guess(text), let tk = KINDS[t.kind], !baseless(t.kind) {
         let says = tk.label.lowercased(), named = byName(file.name).first
         // Research for work and a scientific paper read alike. In a web page or in Markdown, which are mostly the first, "paper" is only a hint.
         let strong = t.p >= PaperReader.limit && !(holder && t.kind == "paper")
@@ -143,7 +157,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
         else if g == "text", !holder || conf >= SURE && words != nil { } // it learned from papers, so it does not judge plain text, and does not doubt clear words in a web page or in Markdown
         else if conf >= SURE, words != nil { if strong, home(t.kind) != home(kind) { alt = t.kind; conf = 0.6; why.append("But it reads like \(says), so please check") } }
         else if strong, !held { alt = words; kind = t.kind; words = nil; hits = []; conf = 0.8; why = ["It reads like other \(tk.plural)"] }
-        else if t.p >= 0.3, words == kind, let h = home(t.kind), h == home(kind) { alt = t.kind; conf = 0.74; twoTypes = true; why.append("It is \(KINDS[kind]!.label.lowercased()) or \(says), and both go to the same folder") }
+        else if t.p >= 0.3, conf >= 0.4, words == kind, let h = home(t.kind), h == home(kind) { alt = t.kind; conf = 0.74; twoTypes = true; why.append("It is \(KINDS[kind]!.label.lowercased()) or \(says), and both go to the same folder") }
         else if conf < 0.4 { alt = words; kind = t.kind; words = nil; hits = []; conf = 0.6; why.append("It may be \(says), so please check") }
         log?.stage("trained", kind, conf, why, g == "text" && !holder ? "plain" : held ? "held" : t.kind == kind ? (strong || t.p >= 0.3 ? "same" : "sameweak") : strong ? "other" : "otherweak")
     } else { log?.stage("trained", kind, conf, why, enough ? "notfor" : "notext") }
@@ -157,11 +171,12 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
             else { conf = max(conf, 0.72) }
         } else if conf < SURE {
             // It reads the same words, so alone it is a hint. With the words or the name it is a second witness.
-            if m == words, conf >= 0.25, !split { conf = 0.82; why.append("Apple’s on-device model agrees") }
+            if m == words, conf >= 0.25, !split, m != "ticket" || g == "image" || hasTrip(text) { // a ticket to a concert is no journey
+                 conf = 0.82; why.append("Apple’s on-device model agrees") }
             else if byItsName { alt = kind; kind = m; words = m; conf = 0.8; hits = []; why.append("Its name and Apple’s on-device model both say \(says)") }
             // The words and Apple's model see the same folder. A guess that the trained reader itself is unsure of does not outweigh the two.
             // Papers about money or a person need more than that, and one word "report" that both of them saw is one sign, not two.
-            else if let first, m != first.kind && words == kind && conf >= 0.4 || !split && !GRAVE.contains(first.kind) && !(m == "report" && first.kind == m && first.hits.allSatisfy { $0.contains(m) }), let h = home(m), h == home(first.kind) {
+            else if let first, m != first.kind && words == kind && conf >= 0.4 || !split && !GRAVE.contains(first.kind) && !(m == "report" && first.kind == m && first.hits.allSatisfy { $0.contains(m) }), KINDS[first.kind]!.folder != "Finance" || money.real, let h = home(m), h == home(first.kind) {
                 if kind != first.kind { why = why.filter { !$0.hasPrefix("It may be ") } }
                 alt = m == first.kind ? nil : m; kind = first.kind; words = first.kind; conf = 0.74; twoTypes = true
                 why.append(m == first.kind ? "Apple’s on-device model agrees" : "It is \(KINDS[kind]!.label.lowercased()) or \(says), and both go to the same folder")
