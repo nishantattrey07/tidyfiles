@@ -34,6 +34,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "reminders" { m.welcome = false; await reminders(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "autotime" { m.welcome = false; await autoTime(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "details" { m.welcome = false; await details(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "spending" { m.welcome = false; await spending(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "commands" { m.welcome = false; await commands(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
@@ -153,6 +154,29 @@ import TidyEngine
         if let d = c.soon.first(where: { $0.sort == .card }) { c.finish(d); note("reminders: after Done: \(!c.planned.flatMap(\.keys).contains(d.id)), kept after a new start: \(RemindersModel(m).done.contains(d.id))") }
         if let d = c.soon.first(where: { $0.card.name == "broadband.txt" }) { m.money.say(.paid, d.card); note("reminders: after I paid this it is gone: \(await until(5) { !c.all.contains { $0.id == d.id } })") }
         await wait(0.5); await snap("97-coming-up-after"); w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 640), display: true); await wait(0.8); await snap("98-coming-up-small"); w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true); m.page = .spending; await wait(0.8); await snap("99-spending-due"); m.page = nil
+    }
+    /// The table of details on made-up papers, and with 1,500 more of them.
+    private static func details(_ m: AppModel) async {
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) else { note("details: no window"); return }
+        let made = join(m.support, "Demo/Papers"); try? Disk().mkdirAll(join(made, "Kept")); let r = (made as NSString).resolvingSymlinksInPath
+        func write(_ n: String, _ t: String) { let p = join(r, "Kept/\(n).txt"); try? t.write(toFile: p, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86400)], ofItemAtPath: p) }
+        func ask(_ s: String) async { NotificationCenter.default.post(name: .init("TidyDetails"), object: s); await wait(0.7) }
+        write("power bill", "Harbour Electric Company\nElectricity bill\nBill number 5512\nBill date: 4 December 2026\nNet amount payable ₹1,764.00\nDue date: 28 December 2026"); write("broadband", "Orchid Telecom\nBroadband bill\nBill number OT-88120\nBill date 6 December 2026\nTotal payable ₹999.00\nDue date: 2 January 2027")
+        write("desk fan", "Tax Invoice\nPebble Electronics\nInvoice no PE-6002\n6 November 2026\nDesk fan 2,499.00\nTotal ₹2,499.00\nPaid by card"); write("groceries", "FreshCart Superstore\nReceipt no 743\nDate: 3 December 2026\nRice and oil\nTotal ₹1,860.00\nPaid by card"); write("hosting", "Receipt from Nimbus Cloud\nReceipt number 2231-90\nDate paid 8 November 2026\nHosting plan $14.00\nAmount paid $14.00")
+        write("quote for painting", "Rainbow Painters\nQUOTATION RP-18\n3 November 2026\nTwo rooms 38,000.00\nTotal ₹38,000.00\nValid for 30 days"); write("car insurance", "Banyan General Insurance\nMotor Insurance Policy\nPolicy no BG/77120/26\nInsured: Asha Verma\nPeriod of insurance from 17 January 2026 to 16 January 2027\nPremium ₹6,200.00")
+        write("Passport Z1234567", "REPUBLIC OF EXAMPLE\nPassport\nPassport no Z1234567\nSurname VERMA\nGiven names ASHA\nDate of issue   Date of expiry\n14 February 2017   13 February 2027"); write("river bank", "River Bank\nAccount statement\nAccount number 001122334455\nStatement period 1 November 2026 to 30 November 2026\nOpening balance 20,000.00\nClosing balance 18,400.00"); write("song", "A song about the river, the boat and the evening light on the water")
+        let c = m.reminders; m.settings.meaning = false; m.settings.motion = false; m.settings.appleModel = false; m.add(r, open: false); await m.indexAll(); m.page = .details; note("details: read: \(await until(20) { c.details.count >= 9 }), \(c.details.count) papers"); await wait(1)
+        for d in c.details.sorted(by: { $0.name < $1.name }) { note("details: \(d.name) | \(d.type) | \(d.who) | \(d.day) | \(d.amount?.text ?? "-") | \(d.number) | due \(d.due) | runs out \(d.expires)") }
+        let out = detailsCSV(c.details); note("details: private numbers in the export: \(["Z1234567", "001122334455"].filter { out.contains($0) }.count)"); await snap("50-details"); await ask("sort:due"); await snap("51-details-by-due"); await ask("kind:bill"); await snap("52-details-bills"); await ask("kind:"); await ask("orchid"); await snap("53-details-search"); await ask("")
+        w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 640), display: true); await wait(0.8); await snap("54-details-small"); w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true); await wait(0.5)
+        for i in 0..<1500 { var x = Card(FileInfo(path: join(r, "Kept/more \(i).pdf")), root: r), y = Reading(); y.text = "Shop \(i % 60) Stores\nReceipt no \(i)\nTotal ₹\(100 + i % 700).00\nPaid by card\n" + String(repeating: "a line about the garden and the river\n", count: 60); x.keep(y); x.readAt = 1; x.kind = "receipt"; x.label = "Receipt"; x.inode = UInt64(900_000 + i); x.sender = "Shop \(i % 60)"; x.date = String(format: "2026-%02d-%02d", i % 12 + 1, i % 28 + 1); x.amount = Money(sign: "₹", value: Double(100 + i % 700)); m.shelf.put(x) }
+        func all(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(all) }; func list() -> NSScrollView? { w.contentView.map(all)?.max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) } }
+        var most = 0.0; func timed(_ what: String, _ go: () async -> Void) async { let k = Speed.Meter(), t = Date(); await go(); let e = k.end(); most = max(most, e.longest); note(String(format: "details: %@: %.1f s, longest wait %.0f ms", what, Date().timeIntervalSince(t), e.longest)) }
+        await timed("1,500 more papers") { m.noteChange(); if !(await until(30) { c.details.count >= 1500 }) { note("details: NOT all there") }; await wait(1) }
+        for (what, say) in [("largest amount first", "sort:amount"), ("search", "shop 7"), ("only receipts", "kind:receipt"), ("all kinds", "kind:"), ("search cleared", ""), ("by due date", "sort:due")] { await timed(what) { await ask(say) } }
+        if let l = list(), let h = l.documentView?.frame.height { await timed("scrolling through a list of \(Int(h)) points") { for k in 0..<60 { l.contentView.scroll(to: NSPoint(x: 0, y: h * Double(k) / 60)); l.reflectScrolledClipView(l.contentView); await wait(0.03) } } } else { note("details: no list found") }
+        note(String(format: "details: longest wait of all: %.0f ms", most)); await snap("55-details-many")
+await ask("open"); note("details: a paper opens: \(m.viewer?.card.name ?? "NO")"); await snap("56-details-open"); m.viewer = nil
     }
     /// The Spending page on made-up papers: pictures, your three answers, and how long the window is stuck with 1,500 papers more.
     private static func spending(_ m: AppModel) async {

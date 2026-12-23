@@ -5,11 +5,14 @@ import UserNotifications
 /// Finds the dates on your papers away from the window, and reads each paper once.
 private actor DateReader {
     struct Key: Equatable { var size: Int64, mtime: Double, read: Double, kind: String, date: String?, length: Int }
-    private var kept: [String: (Key, PaperDates)] = [:]
-    func read(_ cards: [Card], _ book: MoneyBook) -> [Deadline] {
-        var next: [String: (Key, PaperDates)] = [:]
-        for c in cards { let k = Key(size: c.size, mtime: c.mtime, read: c.readAt, kind: c.kind, date: c.date, length: c.text.utf8.count); if let o = kept[c.path], o.0 == k { next[c.path] = o } else { next[c.path] = (k, paperDates(c)) } }
-        kept = next; return deadlines(book, cards, next.mapValues(\.1))
+    private var kept: [String: (Key, PaperDates, String?)] = [:]; private var rows: [DetailRow] = []
+    /// The deadlines, and the table of details when something in it changed.
+    func read(_ cards: [Card], _ book: MoneyBook) -> ([Deadline], ([DetailRow], [DetailKind])?) {
+        var next: [String: (Key, PaperDates, String?)] = [:]
+        for c in cards { let k = Key(size: c.size, mtime: c.mtime, read: c.readAt, kind: c.kind, date: c.date, length: c.text.utf8.count); if let o = kept[c.path], o.0 == k { next[c.path] = o } else { next[c.path] = (k, paperDates(c), paperNumber(c)) } }
+        kept = next; let dates = next.mapValues(\.1), l = detailRows(cards, book: book, dates: dates, numbers: next.compactMapValues(\.2)), new = l != rows; rows = l
+        let kinds = Dictionary(grouping: l, by: \.kind).map { k, x in let n = KINDS[k]?.plural ?? k; return DetailKind(kind: k, name: n.prefix(1).uppercased() + n.dropFirst(), count: x.count) }.sorted { ($1.count, $0.name) < ($0.count, $1.name) }
+        return (deadlines(book, cards, dates), new ? (l, kinds) : nil)
     }
 }
 
@@ -17,6 +20,8 @@ private actor DateReader {
     private struct Kept: Codable { var on = false; var done: Set<String> = []; var late: [String: Date] = [:] }
     @ObservationIgnored private unowned let m: AppModel; @ObservationIgnored private let reader = DateReader(); @ObservationIgnored private var kept: Kept; @ObservationIgnored private var turn = 0
     private(set) var all: [Deadline] = []; private(set) var due: [String: String] = [:]; private(set) var done: Set<String>; private(set) var on: Bool
+    /// For the Details page: every paper with what is printed on it, and how many there are of each kind.
+    private(set) var details: [DetailRow] = []; private(set) var detailKinds: [DetailKind] = []; private(set) var turnOfDetails = 0
     /// What macOS was asked to say, and when.
     private(set) var planned: [Notice] = []
     /// A test never touches the notifications of the installed app: both have the same name for macOS.
@@ -33,7 +38,7 @@ private actor DateReader {
     }
     /// After each count, and once an hour for a new day.
     func refresh() async {
-        turn += 1; let t = turn, l = await reader.read(m.cards, m.money.book); guard t == turn else { return }
+        turn += 1; let t = turn, (l, table) = await reader.read(m.cards, m.money.book); if let table { details = table.0; detailKinds = table.1; turnOfDetails += 1 }; guard t == turn else { return }
         if l != all { all = l; due = Dictionary(l.filter { $0.sort == .pay }.map { ($0.card.path, $0.day) }, uniquingKeysWith: { a, _ in a }) }; plan()
     }
     /// Nothing is planned while papers are still being read: the receipt for a bill may come last.

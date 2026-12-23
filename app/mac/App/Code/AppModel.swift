@@ -4,7 +4,7 @@ import ServiceManagement
 import SwiftUI
 import TidyEngine
 
-enum Page: Hashable { case folder(String), search, all, together, spending, map, projects, today, history, clean, rules }
+enum Page: Hashable { case folder(String), search, all, together, spending, details, map, projects, today, history, clean, rules }
 
 /// One folder on the sort page.
 @MainActor @Observable final class Desk: Identifiable {
