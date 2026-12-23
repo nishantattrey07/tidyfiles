@@ -35,6 +35,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "cards" { m.welcome = false; await cards(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "board" { m.welcome = false; await board(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "rules" { m.welcome = false; await rules(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
@@ -69,6 +70,31 @@ import TidyEngine
         note("memory: \(memory()) MB")
         if let n = ProcessInfo.processInfo.environment["TIDYFILES_MANY"].flatMap(Int.init) { await many(m, n) }
         await updates()
+    }
+    static var frames: [String: CGRect] = [:]
+    /// The middle of the Sort page: with and without copies, waiting files and questions. No folder may move when a sort starts. Made-up files only.
+    private static func board(_ m: AppModel) async {
+        let old = Date(timeIntervalSinceNow: -86400), main = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
+        for (name, copies, waits, ask) in [("both", true, true, false), ("copies-only", true, false, false), ("no-copies", false, true, false), ("always", true, true, true), ("always-copies-only", true, false, true), ("question", true, true, false)] {
+            let made = join(m.support, "Practice/Board \(name)"); try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath
+            func write(_ n: String, _ t: String) { let p = join(r, n); try? t.write(toFile: p, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: p) }
+            for i in 1...9 { write("bill \(i).txt", "INVOICE\nLantern Hardware\nInvoice no \(100 + i)\nDate: \(i) November 2026\nTotal due ₹\(i)40.00\nPlease pay within 15 days") }
+            for i in 1...5 { write("minutes \(i).txt", "Minutes of the meeting\nGarden club\nDate: \(i) December 2026\nAttendees: Ira, Tomas\nAgenda: fence, pond\nAction items: Ira asks for prices \(i)") }
+            for (n, e) in [("app", "dmg"), ("tool", "pkg"), ("old", "zip"), ("site", "html"), ("song", "mp3"), ("clip", "mov"), ("logo", "psd"), ("main", "swift"), ("letters", "ttf"), ("shot", "png")] { for i in 1...3 { write("\(n) \(i).\(e)", "made up \(n) \(i)") } }
+            if copies { for i in 1...4 { write("bill \(i) copy.txt", "INVOICE\nLantern Hardware\nInvoice no \(100 + i)\nDate: \(i) November 2026\nTotal due ₹\(i)40.00\nPlease pay within 15 days") } }
+            if waits { for (n, t) in [("aa", "Green suits the hedge. Grey hides the dust. Tomas likes neither of them."), ("bb", "Frogs would come. So would the neighbour's cat.")] { write("\(n).txt", t) } }
+            m.settings.appleModel = false; m.add(r); let d = m.desk(r); _ = await until(60) { d.phase == .ready && !d.items.isEmpty }; await wait(1)
+            if !waits { for i in d.waiting.map(\.id) { m.leaveOut(d, i) }; await wait(1) }
+            if ask { d.ask = RuleOffer(id: "k:meeting", subject: "meeting notes", folder: "Minutes", say: "5 files are ready for Minutes.") }; await wait(0.6)
+            if name == "question" { d.questions = [GroupQuestion(kind: "letter", files: d.waiting.map(\.id), folders: ["Documents", "Work", "Study"])]; await wait(0.6); note("board question: \(d.openQuestions.count) on the page") }
+            await snap("40-board-\(name)"); let ready = frames
+            if let w = main { let f = w.frame; w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true); await wait(1); await snap("41-board-\(name)-small"); let tight = frames; note("board \(name), small: \(cards(tight))"); w.setFrame(f, display: true); await wait(1) }
+            note("board \(name): \(d.items.count) files, \(d.waiting.count) to check, \(d.copies.count) copies; \(cards(ready))")
+            let sort = Task { await m.sort(r) }; await wait(0.7); let during = frames; if let w = main, name == "both" { shoot(w, "42-board-sorting") }; await sort.value; await wait(0.5)
+            let moved = ready.filter { k, f in !k.isEmpty && during[k].map { abs($0.minX - f.minX) + abs($0.minY - f.minY) + abs($0.width - f.width) > 1 } != false }.keys.sorted(); note("board \(name): folders that moved when the sort started: \(moved.isEmpty ? "none" : "\(moved)"), of \(ready.count)")
+            if name == "both" || name == "copies-only" { await snap("43-board-\(name)-sorted") }
+        }
+        func cards(_ f: [String: CGRect]) -> String { f.sorted { ($0.value.minY, $0.value.minX) < ($1.value.minY, $1.value.minX) }.map { "\($0.key.isEmpty ? "circle" : $0.key) x\(Int($0.value.minX)) y\(Int($0.value.minY)) w\(Int($0.value.width))" }.joined(separator: "; ") }
     }
     /// One question for several waiting files, always or just this time, the same question after two corrections, then a sort and its undo. Made-up files only.
     private static func cards(_ m: AppModel) async {

@@ -8,6 +8,7 @@ public struct GroupQuestion: Identifiable, Hashable, Sendable, Codable {
     public var files: [String]     // paths
     public var folders: [String]   // the folders to offer first
     public var id: String { site.map { "w:\($0)" } ?? "k:\(kind ?? "")" }
+    public init(site: String? = nil, kind: String? = nil, files: [String], folders: [String]) { self.site = site; self.kind = kind; self.files = files; self.folders = folders }
 }
 
 /// A waiting file whose type is worth naming. A weaker guess would make the question sound wrong.

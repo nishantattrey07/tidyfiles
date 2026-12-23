@@ -6,6 +6,7 @@ import TidyEngine
 extension Desk {
     /// The questions that still make sense: at least two of their files wait, and you did not choose "one by one" for them.
     var openQuestions: [GroupQuestion] {
+        if phase == .sorting { return askedBefore } // the card keeps its room until the files have landed
         guard phase == .ready, !looking, !questions.isEmpty else { return [] }; let w = Set(waiting.map(\.id))
         return questions.filter { !oneByOne.contains($0.id) }.compactMap { q in var q = q; q.files = q.files.filter(w.contains); return q.files.count > 1 ? q : nil }
     }

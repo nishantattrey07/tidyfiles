@@ -29,6 +29,8 @@ enum Page: Hashable { case folder(String), search, all, together, spending, deta
     var name: String { baseOf(root) }
     /// Questions about several waiting files at once, those you want to answer one by one, and what may become a rule.
     var questions: [GroupQuestion] = []; var oneByOne: Set<String> = []; var ask: RuleOffer?
+    /// The questions on the page when the sort started.
+    @ObservationIgnored var askedBefore: [GroupQuestion] = []
     /// Files you unticked. Kept here, because the card goes away for a moment when a new file arrives.
     var unticked: Set<String> = []
     /// Waits to ask a busy Mac again. Not in `closer`: a file that arrives in the meantime must not wait for it.
@@ -290,7 +292,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         while d.phase == .ready, d.madeFrom != number { plan(d, rush: true); await d.run?.value }
         guard d.phase == .ready, !d.ready.isEmpty else { return }
         let go = d.ready, list = steps(go, root: root), mover = mover
-        d.turnOver(); d.landing = go; d.started = Date(); d.phase = .sorting; Sound.play("set", settings)
+        d.askedBefore = d.openQuestions; d.turnOver(); d.landing = go; d.started = Date(); d.phase = .sorting; Sound.play("set", settings)
         let rest = settings.motion && (!NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || Shots.on) ? 2.6 : 0.2
         async let pause: Void? = try? await Task.sleep(for: .seconds(rest))
         let out: (id: String, results: [StepResult])

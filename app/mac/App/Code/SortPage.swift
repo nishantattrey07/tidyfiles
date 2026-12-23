@@ -17,7 +17,7 @@ struct SortPage: View {
                     if desk.denied { denied } else if let r = desk.refused { Empty(title: "I left this folder alone", text: "\(r)") } else if nothing { Empty(title: "Nothing loose here", text: "Every file in this folder is in a folder already. New files show up here.") } else { board }
                     if !desk.left.isEmpty, desk.phase != .sorting { LeftAloneView(left: desk.left) }
                 }.padding(.horizontal, margin).padding(.top, 64).padding(.bottom, 110).frame(maxWidth: 1280).frame(maxWidth: .infinity)
-                    .coordinateSpace(.named("board")).overlayPreferenceValue(SlotKey.self) { a in GeometryReader { g in let f = a.mapValues { g[$0] }; PiecesLayer(items: shown, frames: f, desk: desk, motion: m.settings.motion).onChange(of: f, initial: true) { frames = f } } }
+                    .coordinateSpace(.named("board")).overlayPreferenceValue(SlotKey.self) { a in GeometryReader { g in let f = a.mapValues { g[$0] }; PiecesLayer(items: shown, frames: f, desk: desk, motion: m.settings.motion).onChange(of: f, initial: true) { frames = f; if Shots.on { Shots.frames = f } } } }
             }.scrollContentBackground(.hidden).blur(radius: open == nil ? 0 : 7).allowsHitTesting(open == nil).accessibilityHidden(open != nil)
             if let f = open { Color.black.opacity(0.1).ignoresSafeArea().onTapGesture { open = nil }; Sheet(width: 640) { FolderSheet(desk: desk, folder: f) { open = nil } }.onExitCommand { open = nil } }
         }.animation(.snappy(duration: 0.25), value: open).frame(minWidth: 0, maxWidth: .infinity) // the window decides the width, never the columns inside
@@ -80,17 +80,24 @@ struct SortPage: View {
         func rank(_ f: String) -> Int { order.firstIndex(of: String(f.split(separator: "/").first ?? "")) ?? 50 }
         return d.sorted { rank($0.key) != rank($1.key) ? rank($0.key) < rank($1.key) : $0.key < $1.key }
     }
+    /// Exact copies have a card of their own in the middle. A folder of that name without a copy is a folder like any other.
+    private func isCopies(_ g: (String, [TrayItem])) -> Bool { nameKey(g.0) == nameKey(matchFolder(cleanFolder(m.settings.folderNames["Duplicates"] ?? "Duplicates"), desk.existing)) && g.1.contains { $0.copyOf != nil } }
     /// Equal columns. The pile lies over the two in the middle, and the folders fill all of them, so no column ends long before the others.
     private var board: some View {
-        let g = groups, small = width < 940, left = !small && g.count > 1 ? 1 : 0, right = g.isEmpty ? 0 : small || g.count < 5 ? 1 : 2, n = left + 2 + right
-        let gap: CGFloat = small ? 12 : 16, one = max(120, (min(width, 1280) - margin * 2 - gap * CGFloat(n - 1)) / CGFloat(n)), offer = desk.phase == .ready ? m.offers.first : nil, asked = desk.openQuestions, card: CGFloat = desk.phase == .ready && desk.ask != nil ? 112 : asked.first.map { 182 + CGFloat(min($0.files.count, 5)) * 34 } ?? 0, c = columns(g, left: left, n: n, wide: one, card: card)
+        let all = groups, copies = all.first(where: isCopies), g = all.filter { !isCopies($0) }, small = width < 940, left = !small && g.count > 1 ? 1 : 0, right = g.isEmpty ? 0 : small || g.count < 5 ? 1 : 2, n = left + 2 + right
+        let gap: CGFloat = small ? 12 : 16, one = max(120, (min(width, 1280) - margin * 2 - gap * CGFloat(n - 1)) / CGFloat(n)), offer = desk.phase == .ready ? m.offers.first : nil, asked = desk.openQuestions, always = desk.phase == .ready || desk.phase == .sorting ? desk.ask : nil, card: CGFloat = always != nil ? 112 : asked.first.map { 182 + CGFloat(min($0.files.count, 5)) * 34 } ?? 0, c = columns(g, left: left, n: n, wide: one, card: card + (copies.map { 74 + gap + Slots.height($0.1.count, one * 2 + gap - 22) } ?? 0))
         func stack(_ k: Int) -> some View { VStack(spacing: gap) { ForEach(c[k], id: \.0) { f, i in FolderCard(folder: f, items: i, desk: desk) { open = f } } }.frame(width: one) }
+        @ViewBuilder func question() -> some View { // it keeps its room too when the sort starts
+            if let always { OfferCard(offer: always) { desk.ask = nil }.opacity(desk.phase == .sorting ? 0 : 1).disabled(desk.phase == .sorting) } else if let q = asked.first { GroupCard(desk: desk, question: q, more: asked.count - 1).id(q.id).opacity(desk.phase == .sorting ? 0 : 1).disabled(desk.phase == .sorting) }
+        }
         return HStack(alignment: .top, spacing: gap) {
             if left > 0 { stack(0) }
             VStack(spacing: gap) {
                 Pool(desk: desk).frame(height: 380)
-                if desk.phase == .ready, let a = desk.ask { OfferCard(offer: a) { desk.ask = nil } } else if let q = asked.first { GroupCard(desk: desk, question: q, more: asked.count - 1).id(q.id) }
+                if !desk.waiting.isEmpty { question() }
                 if !desk.waiting.isEmpty { WaitCard(desk: desk) { open = "?" }.opacity(desk.phase == .sorting ? 0 : 1).disabled(desk.phase == .sorting) } // keeps its room, so nothing jumps when the sort starts
+                if let copies { FolderCard(folder: copies.0, items: copies.1, desk: desk) { open = copies.0 } }
+                if desk.waiting.isEmpty { question() }
                 HStack(alignment: .top, spacing: gap) { stack(left); stack(left + 1) }
                 if let offer { OfferCard(offer: offer) } // last, so no folder moves when it comes or goes
             }.frame(width: one * 2 + gap)
@@ -126,8 +133,8 @@ struct FolderCard: View {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 8) {
                     ZStack { StoneShape().fill(Tint.stone(folder)).frame(width: 26, height: 26); Image(systemName: Tint.symbol(folder)).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white) }
-                    VStack(alignment: .leading, spacing: 0) { Text(verbatim: last).type(13, .semibold).foregroundStyle(Tint.ink).lineLimit(1).minimumScaleFactor(0.75); if let parent { Text(verbatim: parent).type(10).foregroundStyle(Tint.faint).lineLimit(1) } }
-                    Spacer(minLength: 4); Counter(items: items, desk: desk)
+                    VStack(alignment: .leading, spacing: 0) { Text(verbatim: last).type(13, .semibold).foregroundStyle(Tint.ink).lineLimit(1).minimumScaleFactor(width > 240 ? 1 : 0.75); if let parent { Text(verbatim: parent).type(10).foregroundStyle(Tint.faint).lineLimit(1) } }.frame(maxWidth: .infinity, alignment: .leading)
+                    Counter(items: items, desk: desk)
                 }
                 Color.clear.frame(height: Slots.height(items.count, width)).frame(maxWidth: .infinity).anchorPreference(key: SlotKey.self, value: .bounds) { [folder: $0] }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             }.padding(11).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Tint.card.opacity(0.94)).shadow(color: .black.opacity(over ? 0.10 : 0.045), radius: over ? 10 : 4, y: over ? 4 : 2)).overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(over ? Tint.stone(folder).opacity(0.55) : Tint.cardEdge))
