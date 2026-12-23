@@ -67,6 +67,7 @@ import TidyEngine
         m.page = .all; await wait(1); await snap("70-sites-all-files")
         if let c = m.cards.first(where: { $0.name == "invoice.pdf" }) { m.viewer = ViewerState(cards: [c], at: 0); await wait(1.5); await snap("71-sites-viewer"); m.viewer = nil }
         if let i = m.desk(r).items.first(where: { $0.card.name == "Inkpot-2.1.dmg" }) { m.page = .folder(r); m.why = WhyState(item: i); await wait(1); await snap("72-sites-why"); m.why = nil }
+        if let c = m.cards.first(where: { $0.site == "WhatsApp" }) { m.page = .all; m.viewer = ViewerState(cards: [c], at: 0); await wait(1.5); await snap("73-sites-whatsapp"); m.viewer = nil }
         await m.look("bluebark"); note("sites: search finds \(m.found.map(\.card.name).sorted())")
     }
     /// Stops in the middle of reading, as when you quit, and then takes the folder away while it is read. Made-up files only.

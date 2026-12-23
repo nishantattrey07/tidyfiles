@@ -40,7 +40,7 @@ public struct Context: Sendable {
     public init() {}
 }
 
-private let rxShot = Rx(any: #"^(screen ?shot|simulator screen|स्क्रीनशॉट|bildschirmfoto|captura de pantalla|capture d['’]écran|スクリーンショット)|\bscreenshot\b"#)
+let rxShot = Rx(any: #"^(screen ?shot|simulator screen|स्क्रीनशॉट|bildschirmfoto|captura de pantalla|capture d['’]écran|スクリーンショット)|\bscreenshot\b"#)
 private let rxScreenRec = Rx(any: #"^(screen ?recording|screen-?rec|bildschirmaufnahme|grabación de pantalla|画面収録)"#)
 private let rxCamera = Rx(any: #"^(img|dsc|dscn|dscf|pxl|mvimg|p\d{7}|dji|gopr|image from ios|fullsizerender|whatsapp image|photo)[ _-]?"#)
 private let PLAIN: [String: String] = ["pptx": "presentation", "odp": "presentation", "key": "presentation", "ppt": "presentation", "xlsx": "spreadsheet", "ods": "spreadsheet", "csv": "spreadsheet", "tsv": "spreadsheet", "xls": "spreadsheet", "numbers": "spreadsheet"]
@@ -165,7 +165,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
         let used = [dateHit.map { "date \($0.iso)" }, amount.map { "total \($0.text)" }, sender.map { "from \($0)" }].compactMap { $0 }
         if !used.isEmpty { why.append("Name made from: \(used.joined(separator: ", "))") }
     }
-    if let s = file.site { why.append("Downloaded from \(s)") }
+    if let s = file.site { why.append(cameFrom(s)) }
     if let h = read.how { why.append(HOW[h] ?? h) }
     return Suggestion(kind: kind, label: cap1(subtype(kind, text) ?? K.label), conf: (conf * 100).rounded() / 100, sure: conf >= SURE, folder: folder, stem: stem, renamed: renamed, why: why, date: date, amount: amount, sender: sender, title: title.map { squash($0).head(160) }, alt: alt, rule: rule?.id, proved: proved)
 }

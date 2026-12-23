@@ -194,8 +194,8 @@ public func search(_ index: WordIndex, _ q: String, meaning: ((Card) -> Double)?
     return got.sorted { $0.value.s != $1.value.s ? $0.value.s > $1.value.s : $0.key < $1.key }.prefix(limit).map { i, g in
         let d = docs[i], found = g.w.map(\.found)
         var why: [String] = []
-        let name = fold(d.name), text = fold(String(d.text.prefix(12000))), rest = fold("\(d.sender ?? "") \(d.title ?? "") \(d.about ?? "") \(d.event ?? "")"), site = d.site ?? ""
-        for (a, w) in g.w.prefix(3) { let same = a == w ? "" : " for “\(a)”"; why.append(name.contains(w) ? "“\(w)” in the name\(same)" : text.contains(w) ? "“\(w)” \(d.duration != nil ? "is said in it" : "in the text")\(same)" : rest.contains(w) ? "“\(w)” in what it shows\(same)" : site.contains(w) ? "Downloaded from \(site)" : "It is a \(d.label.lowercased())") }
+        let name = fold(d.name), text = fold(String(d.text.prefix(12000))), rest = fold("\(d.sender ?? "") \(d.title ?? "") \(d.about ?? "") \(d.event ?? "")"), site = fold(d.site ?? "")
+        for (a, w) in g.w.prefix(3) { let same = a == w ? "" : " for “\(a)”"; why.append(name.contains(w) ? "“\(w)” in the name\(same)" : text.contains(w) ? "“\(w)” \(d.duration != nil ? "is said in it" : "in the text")\(same)" : rest.contains(w) ? "“\(w)” in what it shows\(same)" : site.contains(w) ? cameFrom(d.site ?? "") : "It is a \(d.label.lowercased())") }
         if g.bm, !g.bw || why.isEmpty { why.append("Close in meaning") }
         if Q.from != nil { why.append("Date \(niceDate(d.day))") }
         return Found(card: d, score: g.s, byWords: g.bw, byMeaning: g.bm, reasons: Array(NSOrderedSet(array: why).array as! [String]), snippet: snippet(d.text, found), moment: d.segments.first { seg in let t = fold(seg.text); return found.contains { t.contains($0) } }, asked: g.w.map(\.asked))

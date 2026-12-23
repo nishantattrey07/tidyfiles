@@ -34,6 +34,20 @@ final class SitesTests: XCTestCase {
         let k = s.known(f, root: "/r"); XCTAssertEqual(k?.site, "bluebark.example"); XCTAssertEqual(k?.text, "kept"); XCTAssertEqual(s.cards["/r/a.pdf"]?.site, "bluebark.example"); f.site = nil; XCTAssertEqual(s.known(f, root: "/r")?.site, "bluebark.example")
         XCTAssertNotEqual(DecisionInput(c), DecisionInput(k!), "a new site is a reason to decide again")
     }
+    func testTheNameSaysWhatsAppOrScreenshot() throws {
+        for (n, s) in [("WhatsApp Image 2026-12-12 at 18.22.10.jpeg", "WhatsApp"), ("WhatsApp Video 2026-12-12 at 9.02.11.mp4", "WhatsApp"), ("IMG-20261212-WA0003.jpg", "WhatsApp"), ("Screenshot 2026-12-15 at 9.41.07 AM.png", "Screenshot"), ("whatsapp notes for Asha.pdf", nil), ("screenshot list.txt", nil), ("IMG_2087.jpg", nil)] as [(String, String?)] { XCTAssertEqual(madeBy(FileInfo(path: "/r/\(n)")), s, n) }
+        let chat = "WhatsApp Image 2026-12-12 at 18.22.10.jpeg", shot = "Screenshot 2026-12-15 at 9.41.07 AM.png", web = "WhatsApp Image 2026-12-13 at 10.00.00.jpeg"
+        let w = World([chat: "a", shot: "b", web: "c"]); defer { try? FileManager.default.removeItem(atPath: w.home) }; mark(join(w.root, web), ["https://bluebark.example/1"])
+        let f = try scan(w.root, disk: w.disk).files; func one(_ n: String) -> FileInfo { f.first { $0.name == n }! }
+        XCTAssertEqual(one(chat).site, "WhatsApp"); XCTAssertEqual(one(shot).site, "Screenshot"); XCTAssertEqual(one(web).site, "bluebark.example", "a real website says more than the name")
+        var c = ctx; c.rules = [try parseRule("pictures from WhatsApp go to Family")]
+        XCTAssertEqual(decide(one(chat), Reading(), c).folder, "Family"); XCTAssertNotEqual(decide(one(shot), Reading(), c).folder, "Family")
+        XCTAssertTrue(decide(one(chat), Reading(), ctx).why.contains("Its name says it came from WhatsApp"))
+        // After a new name the file is still known to be from WhatsApp, for the list, the rule and the search.
+        var s = Shelf([Card(one(chat), root: w.root)]), moved = FileInfo(path: join(w.root, "Beach.jpeg")); let old = one(chat); moved.size = old.size; moved.mtime = old.mtime; moved.inode = old.inode
+        let k = try XCTUnwrap(s.known(moved, root: w.root)); XCTAssertEqual(k.site, "WhatsApp"); XCTAssertEqual(decide(k.info, Reading(), c).folder, "Family")
+        XCTAssertEqual(search(WordIndex([k]), "whatsapp").first?.reasons.first, "Its name says it came from WhatsApp")
+    }
     func testAPrivateFolderTellsNoSite() throws {
         let w = World(["Shut/a.zip": "a"]); defer { try? FileManager.default.removeItem(atPath: w.home) }; let p = join(w.root, "Shut/a.zip"); mark(p, ["https://bluebark.example/a"])
         let walls = PrivateFolders(); try walls.add(join(w.root, "Shut")); XCTAssertNil(Disk(walls: walls).site(p)); XCTAssertEqual(w.disk.site(p), "bluebark.example")

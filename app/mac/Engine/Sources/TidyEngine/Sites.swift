@@ -20,10 +20,17 @@ public func siteOf(_ addresses: [String]) -> String? {
     if l.count > 1, let page = l[1], !rxFinder.test(page) { return page }
     return l.first { $0 != nil } ?? nil
 }
+private let rxWhatsApp = Rx(any: #"^whatsapp (image|video|audio|ptt|voice|document|sticker|animated)\b|^(img|vid|aud|ptt|doc|stk)-\d{8}-wa\d+"#)
+/// Where a file is from when no website is known and its name says it: "WhatsApp" or "Screenshot". Kept with the file, so it is still known after a new name.
+public func madeBy(_ f: FileInfo) -> String? { rxWhatsApp.test(f.name) ? "WhatsApp" : f.group == "image" && rxShot.test(f.name) ? "Screenshot" : nil }
+public func isWebsite(_ site: String) -> Bool { site.contains(".") }
+func cameFrom(_ s: String) -> String { isWebsite(s) ? "Downloaded from \(s)" : s == "Screenshot" ? "Its name says it is a screenshot" : "Its name says it came from \(s)" }
+
 /// True when "from github.com", "from github" or "from docs.example.com" means this site.
 public func isFrom(_ site: String?, _ asked: String) -> Bool {
     guard let site else { return false }; let x = fold(asked).trimmingCharacters(in: .whitespaces)
     let a = x.hasPrefix("www.") ? String(x.dropFirst(4)) : x; guard !a.isEmpty else { return false }
+    if !isWebsite(site) { return fold(site) == a }
     if a.contains(".") { return site == a || site.hasSuffix("." + a) }
     return site.split(separator: ".").dropLast().contains { $0 == a }
 }
