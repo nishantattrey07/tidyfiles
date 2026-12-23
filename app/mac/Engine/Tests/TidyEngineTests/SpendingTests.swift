@@ -1,0 +1,66 @@
+import XCTest
+@testable import TidyEngine
+
+/// All papers here are made up. `says` stands for the answer of Apple's model, so the tests also run where it is missing.
+final class SpendingTests: XCTestCase {
+    private let me = ["Asha Verma"]
+    private func paper(_ n: String, _ t: String) -> Card { var c = Card(FileInfo(path: "/r/\(n)"), root: "/r"), r = Reading(); r.text = t; c.keep(r); c.readAt = 2; c.label(c.suggest(Context())); return c }
+    private func one(_ t: String, _ says: MoneyMeaning?, fix: MoneyFix? = nil) -> MoneyLine { moneyLine(paper("a.pdf", t), says: says, owner: me, fix: fix) }
+    private func book(_ l: [(Card, MoneyMeaning)]) -> [MoneyLine] { let s = Dictionary(uniqueKeysWithValues: l.map { ($0.0.path, $0.1) }); return moneyLines(l.map(\.0), says: { s[$0.path] }, owner: me) }
+
+    func testAReceiptCountsAndABillWaits() {
+        let r = one("Kaveri Cafe\nReceipt no 41\n4 November 2026\nTotal ₹250.00\nPaid by card", .paid); XCTAssertEqual(r.place, .spent); XCTAssertEqual(r.amount?.text, "₹250"); XCTAssertEqual(r.month, "2026-11")
+        let b = one("Harbour Electric Company\nElectricity bill\nBill date: 4 November 2026\nNet amount payable ₹1,764.00\nDue date: 19 November 2026", .owed); XCTAssertEqual(b.place, .toPay); XCTAssertEqual(b.amount?.value, 1764, "the 19 of the due date is not the amount")
+        XCTAssertEqual(one("Cedar Furniture\nInvoice CF-31\n15 November 2026\nBookshelf 20,000.00\nAdvance paid 8,000.00\nBalance due ₹12,000.00", .owed).amount?.value, 12000, "only what is still open")
+    }
+    func testTheModelAloneNeverCountsMoney() {
+        XCTAssertEqual(one("Gift card\nMaple Stores\nWorth ₹1,000.00\nUse before 1 May 2027", .paid).place, .check)
+        XCTAssertEqual(one("Lotus Interiors\nQuotation 77\n5 November 2026\nTotal ₹80,000.00\nValid for 30 days", .paid).place, .check)
+        XCTAssertEqual(one("Payment failed\n₹900.00\nTo: Maple Stores\n7 November 2026", .paid).place, .check)
+        XCTAssertEqual(one("Kaveri Cafe\nReceipt no 41\n4 November 2026\nTotal ₹250.00\nPaid by card", .received).place, .check, "money must not vanish as money that came in")
+    }
+    func testWhatIsNotSpending() {
+        for t in ["Quotation 77\nLotus Interiors\nTotal ₹80,000.00\nValid for 30 days", "City Garage\nEstimate\nTotal ₹4,000.00\nFinal bill may differ", "Proforma Invoice PF-12\nTotal ₹6,400.00\nGoods are sent after the order is confirmed"] { for s in [MoneyMeaning.offer, nil] { XCTAssertEqual(one(t, s).place, .notCounted, t) } }
+        XCTAssertEqual(one("₹5,000.00\nReceived from Ravi Kumar\n6 November 2026\nCredited to your account", .received).place, .notCounted)
+        XCTAssertEqual(one("Payment failed\n₹900.00\nTo: Maple Stores\n7 November 2026", .failed).place, .notCounted)
+        XCTAssertEqual(one("River Bank\nAccount statement\nOpening balance 20,000.00\nClosing balance ₹56,360.00", .paid).place, .notCounted)
+    }
+    func testWhoPaidWhom() {
+        let sent = "Asha Verma Design Studio\nINVOICE AV-14\n5 November 2026\nBill to: Cedar Furniture\nTotal ₹27,000.00"; XCTAssertEqual(one(sent, .owed).place, .notCounted, "you sent it"); XCTAssertEqual(one(sent, nil).place, .notCounted)
+        XCTAssertEqual(one("Invoice CF-9\nCedar Furniture\n5 November 2026\nBill to: Asha Verma\nTotal ₹900.00", .owed).place, .toPay)
+        XCTAssertEqual(one("RENT RECEIPT\nReceived with thanks from Ms. Asha Verma a sum of ₹22,000.00\n1 November 2026", .received).place, .spent, "they got it from you")
+    }
+    func testABillAndItsReceiptAreOnePayment() {
+        func bill(_ m: String, _ n: Int) -> Card { paper("bill \(n).pdf", "Swift Broadband\nBroadband bill\nBill no SB-\(n)\nBill date 5 \(m) 2026\nAmount due ₹700.00") }
+        func paid(_ m: String, _ n: Int) -> Card { paper("receipt \(n).pdf", "Swift Broadband\nPayment receipt\n17 \(m) 2026\nTotal ₹700.00\nPaid by card") }
+        let l = book([(bill("October", 10), .owed), (bill("November", 11), .owed), (bill("December", 12), .owed), (paid("October", 1), .paid), (paid("November", 2), .paid)])
+        XCTAssertEqual(spentSums(l).map(\.text), ["₹1,400"]); XCTAssertEqual(l.filter { $0.place == .toPay }.map(\.card.name), ["bill 12.pdf"], "equal bills of other months stay apart"); XCTAssertEqual(l.filter { $0.place == .spent }.map(\.with.count), [1, 1])
+    }
+    func testOnePaymentOnTwoPapersCountsOnce() {
+        let a = paper("a.pdf", "Birch Books\nInvoice BB-300\n10 October 2026\nTotal ₹650.00\nPaid by UPI"), b = paper("b.png", "Paid to Birch Books\n₹650.00\nCompleted\n10 October 2026, 5:20 pm\nUPI transaction ID 520044556677"); XCTAssertEqual(spentSums(book([(a, .paid), (b, .paid)])).map(\.text), ["₹650"])
+        let x = paper("x.png", "Paid to Imran Fruits\n₹300.00\nCompleted\n6 November 2026, 9:01 am\nUPI transaction ID 540011110001"), y = paper("y.png", "Paid to Imran Fruits\n₹300.00\nCompleted\n6 November 2026, 6:44 pm\nUPI transaction ID 540011110002"); XCTAssertEqual(spentSums(book([(x, .paid), (y, .paid)])).map(\.text), ["₹600"], "two payments on one day")
+    }
+    func testMoneyBackIsTakenOffOnlyWhenThePaymentIsKnown() {
+        let buy = paper("buy.pdf", "Tax Invoice\nPebble Electronics\nInvoice no PE-6002\n1 November 2026\nTotal ₹18,999.00\nPaid by card"), back = paper("back.pdf", "Pebble Electronics\nRefund for invoice no PE-6002\n₹999.00 returned to card ending 0042\n8 November 2026"), tax = paper("tax.pdf", "Income tax office\nYour refund of ₹3,450.00 has been sent to your bank account\n9 November 2026")
+        let l = book([(buy, .paid), (back, .refund), (tax, .refund)]); XCTAssertEqual(spentSums(l).map(\.text), ["₹18,000"]); XCTAssertEqual(l.filter { $0.place == .cameBack }.count, 2)
+    }
+    func testCurrenciesStayApartAndShopsAreOne() {
+        let l = book([(paper("a.pdf", "Nimbus Cloud\nReceipt\n2 November 2026\nTotal $20.00\nPaid by card"), .paid), (paper("b.pdf", "Kaveri Cafe\nReceipt no 42\n2 November 2026\nTotal ₹300.00\nPaid by card"), .paid)]); XCTAssertEqual(Set(spentSums(l).map(\.text)), ["$20", "₹300"])
+        XCTAssertEqual(shopKey("KAVERI CAFE"), shopKey("Kaveri Café Pvt. Ltd.")); XCTAssertNotEqual(shopKey("Kaveri Cafe"), shopKey("Kaveri Books"))
+    }
+    func testNothingAboutMoneyIsSkippedInSilence() {
+        for t in ["PARKING\nCentral Plaza\nIn 10:02 Out 12:40\n25/11/2026\nFee paid 95.00", "Corner Chemist\nRetail invoice\n06-10-2026\nNet payable 389.00\nPaid: Cash 389.00"] { let l = moneyLines([paper("a.pdf", t)], says: { _ in nil }, owner: me); XCTAssertEqual(l.count, 1, t); XCTAssertFalse(l[0].why.isEmpty) }
+        XCTAssertNil(one("Kaveri Cafe\nReceipt no 43\nTotal ₹410.00\nPaid by card", .paid).month, "no date: still counted, and shown as such"); XCTAssertTrue(moneyLines([paper("n.txt", "Call the plumber about the kitchen tap.")], says: { _ in nil }, owner: me).isEmpty)
+    }
+    func testYourWordWins() {
+        let bill = "Orchid Telecom\nBroadband bill\n20 November 2026\nTotal payable ₹999.00"; XCTAssertEqual(one(bill, .owed, fix: .paid).place, .spent); XCTAssertEqual(one(bill, .owed, fix: .paid).amount?.value, 999); XCTAssertEqual(one(bill, .owed, fix: .sent).place, .notCounted)
+        XCTAssertEqual(one("Kaveri Cafe\nReceipt no 41\n4 November 2026\nTotal ₹250.00\nPaid by card", .paid, fix: .skip).place, .notCounted)
+    }
+    func testALongPaperIsAskedWithItsEnd() {
+        let p = moneyPrompt(paper("a.pdf", "Maple Stores\n" + String(repeating: "A line of the list\n", count: 400) + "Grand total ₹6,130.00\nPaid by card"), owner: me); XCTAssertTrue(p.text.contains("Grand total ₹6,130.00")); XCTAssertTrue(p.text.contains("Asha Verma")); XCTAssertLessThan(p.text.count, 2700)
+    }
+    func testThreeThousandPapersAreQuick() {
+        let l = (0..<3000).map { i in paper("m\(i).pdf", "Shop \(i % 40) Stores\nReceipt no \(i)\n\(1 + i % 28) \(["October", "November", "December"][i % 3]) 2026\nTotal ₹\(100 + i % 500).00\nPaid by card") }
+        let t = Date(), b = moneyLines(l, says: { _ in .paid }, owner: me), s = Date().timeIntervalSince(t); print("3,000 papers about money: \(String(format: "%.2f", s)) s"); XCTAssertEqual(b.filter { $0.place == .spent }.count, 3000); XCTAssertLessThan(s, 15)
+    }
+}

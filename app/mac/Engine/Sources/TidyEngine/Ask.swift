@@ -37,8 +37,10 @@ func wentOut(_ c: Card) -> Bool {
     return rxOut.test(t) || rxSide.first(t)?[1] != "from"
 }
 private let rxNumbered = Rx(#"\b(?:transaction|txn|utr|upi|reference|ref|order|receipt|invoice|bill)\.? ?(?:ref(?:erence)?\.? ?)?(?:id\b|no\b|number\b|#)\.?\s*[:#]?\s*((?=[a-z-]*\d)[a-z0-9-]{2,})"#), rxClock = Rx(#"\b(\d{1,2}:\d{2}) ?([ap])\.?m\b"#)
+/// The numbers printed on a paper: of the bill, the order or the payment.
+func paperNumbers(_ c: Card) -> Set<String> { Set(rxNumbered.all(fold(c.text.head(8000))).map { $0[1] }) }
 /// Two papers of one kind, sender, day and amount are two payments only when their numbers, or else their times, say so.
-private func twoPayments(_ a: Card, _ b: Card) -> Bool {
+func twoPayments(_ a: Card, _ b: Card) -> Bool {
     func all(_ rx: Rx, _ c: Card) -> Set<String> { Set(rx.all(fold(c.text)).map { $0[1] + $0[2] }) }
     let x = all(rxNumbered, a), y = all(rxNumbered, b); if !x.isEmpty, !y.isEmpty { return x.isDisjoint(with: y) }
     let p = all(rxClock, a), q = all(rxClock, b); return !p.isEmpty && !q.isEmpty && p.isDisjoint(with: q)
