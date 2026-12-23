@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [.library(name: "TidyEngine", targets: ["TidyEngine"])],
     targets: [
-        .target(name: "TidyEngine", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "TidyEngine", resources: [.copy("Resources/Papers.mlmodelc")], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "TidyEngineTests", dependencies: ["TidyEngine"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

@@ -171,7 +171,7 @@ enum Hindi {
 /// `TidyFiles --read <file> …`: prints what the reader finds in a file and the name it would give. Changes nothing.
 func readAndPrint(_ paths: [String]) -> Never {
     Reader.trace = true
-    for p in paths { print("== \(baseOf(p))"); guard let s = try? Disk().stat(p) else { print("  not found"); continue }; let f = withStat(FileInfo(path: p), s), r = Reader.read(f), d = decide(f, r); print("  read by: \(r.how ?? "text")\(r.problem.map { ", problem: \($0)" } ?? "")\n  labels: \(r.labels)\n  text: \(r.text.prefix(400).replacingOccurrences(of: "\n", with: " | "))\n  -> \(d.folder)/\(d.stem) [\(d.kind) \(d.conf)]") }
+    for p in paths { print("== \(baseOf(p))"); guard let s = try? Disk().stat(p) else { print("  not found"); continue }; let f = withStat(FileInfo(path: p), s), r = Reader.read(f); var c = Context(); c.bayes = Bayes(); let plain = decide(f, r, c); c.trained = .shared; let d = decide(f, r, c), t = c.trained?.guess(r.text); print("  read by: \(r.how ?? "text")\(r.problem.map { ", problem: \($0)" } ?? "")\n  labels: \(r.labels)\n  text: \(r.text.prefix(400).replacingOccurrences(of: "\n", with: " | "))\n  -> \(d.folder)/\(d.stem) [\(d.kind) \(d.conf)]\(d.sure ? "" : " waits")\n  trained reader: \(t.map { "\($0.kind) \(($0.p * 100).rounded() / 100)" } ?? "nothing"); without it: \(plain.folder) [\(plain.kind) \(plain.conf)]\(plain.sure ? "" : " waits")") }
     exit(0)
 }
 

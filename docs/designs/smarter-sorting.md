@@ -1,6 +1,6 @@
 # Smarter sorting
 
-Status: built on `feature/smarter-sorting`, not released. Measurements are at the end.
+Status: built, not released. Measurements are at the end. The trained reader was added later and has its own part.
 
 ## Start from what sorting is
 
@@ -80,3 +80,36 @@ Made-up papers in English, Hindi and both, written by someone who had not seen t
 - One author made the papers and the labels. The numbers compare two versions. They do not promise a rate for real folders.
 - In a real folder of 440 files, 79 waited before with nothing learned and 58 after, 14 of them locked with a password.
 - Deciding takes about a quarter longer: 0.30 s instead of 0.24 s for 150 papers, away from the window. With 440 made-up files, the window's longest wait was 0.12 s in one run.
+
+## The trained reader
+The word counter guesses from a few seed sentences, so most papers without a telling word had to wait. The trained reader is a small text model, 1 MB, that learned from 1,306 papers. It is part of the app, needs no download and sends nothing. It gives one of 24 answers; one of them is "none of these".
+
+**The papers are made up**, in English, Hindi, both mixed, German, French, Spanish and Japanese. No real paper was used. The test papers were written and locked first, and training papers close to one of them were taken out.
+
+### What it may do
+- When it is at least 50% sure and nothing disagrees, a paper is ready. "Nothing" means clear words in the text, the name of the file, and the answer of Apple's model if there is one.
+- When the words point to the same type, 30% is enough, because two readers agree.
+- When it is sure and the words were sure of a type with another folder, the file waits. This made fewer mistakes than letting the clearest words win: 24 instead of 26 in 1,014 papers.
+- Below that it gives a hint, and the file waits.
+- Your rules and habits come first. What it says alone is never learned from.
+- Plain text files, tables and pictures keep their own ways. A picture becomes a paper only when the words say the same type.
+
+The limit of 50% was chosen on training papers, each scored by a model that had not seen it, and written down before the test.
+
+### Results
+Files of the locked test, whole decision, without Apple's model:
+
+| | Right | Sure and wrong | Waiting |
+|---|---:|---:|---:|
+| English before (235) | 76 | 5 | 154 |
+| English after | **142** | 6 | **87** |
+| Other languages before (106) | 29 | 5 | 72 |
+| Other languages after | **45** | 3 | **58** |
+
+- Two mistakes were found by unit tests after the first scoring and corrected: plain text files could change their type, and Apple's model could make a wrong type sure although the trained reader disagreed. The table is from after that. Before, "other languages" stood at 44, 3 and 59; English was the same.
+- Its first guess had the right folder for 94% in English and 83% in the other languages. The word counter had 50% and 56%.
+- A second writer made 20 English papers: right 3 before and 11 after, sure and wrong 1 and 0.
+- Of the 19 papers that a careful person would ask about, 7 were sure after and 5 before. Still not solved.
+- Weakest: invoices, hotel papers and "none of these".
+- With 440 made-up files the window never waited longer than 0.14 s, and reading took as long as before.
+- Most papers have one writer, and real papers are messier. The numbers compare two versions. They do not promise a rate for real folders.

@@ -36,7 +36,7 @@ public struct Suggestion: Codable, Hashable, Sendable {
     public var proved = false
 }
 public struct Context: Sendable {
-    public var bayes: Bayes? = nil; public var rules: [Rule] = []; public var learned = Memory(); public var folderNames: [String: String] = [:]; public var rename: RenameWhich = .unclear; public var dateAt: DateAt = .start; public var photoGroups = true; public var fyStart = 4; public var today: String? = nil
+    public var bayes: Bayes? = nil; public var trained: PaperReader? = nil; public var rules: [Rule] = []; public var learned = Memory(); public var folderNames: [String: String] = [:]; public var rename: RenameWhich = .unclear; public var dateAt: DateAt = .start; public var photoGroups = true; public var fyStart = 4; public var today: String? = nil
     public init() {}
 }
 
@@ -96,11 +96,25 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     }
     if !hits.isEmpty { why.append("The text says " + hits.prefix(4).map { "“\($0)”" }.joined(separator: ", ")) }
 
-    var twoTypes = false
+    var twoTypes = false, split = false
     /// Where a type goes with your rules and habits, or nil when a rule about the type decides.
     func home(_ k: String) -> String? {
         if ctx.rules.contains(where: { $0.on && $0.when.kinds != nil }) { return nil }
         if let h = ctx.learned.kind[k], h.n >= 2 { return h.folder }; return KINDS[k]?.folder
+    }
+    // The trained reader. It learned from whole papers, so it knows more than the words above, but it reads the same text:
+    // a clear name, clear words or Apple's model can hold it back, and what it says alone is never learned from.
+    if ["pdf", "office", "oldoffice", "text", "image"].contains(g), PLAIN[file.ext] == nil, ENDING[file.ext] == nil, enough, let t = ctx.trained?.guess(text), let tk = KINDS[t.kind] {
+        let says = tk.label.lowercased(), named = byName(file.name).first, strong = t.p >= PaperReader.limit
+        let held = named.map { $0 != t.kind && KINDS[$0]!.folder != tk.folder } ?? false || ((model?.kind).flatMap { KINDS[$0] }.map { $0.folder != tk.folder } ?? false)
+        split = strong && g != "image" && g != "text" && t.kind != model?.kind
+        if g == "image" { if kind == "photo", weak == t.kind, strong, !held, !LOOSE.contains(t.kind) { alt = kind; kind = t.kind; words = t.kind; conf = 0.8; why.append("It reads like other \(tk.plural)") } }
+        else if t.kind == words { if conf < 0.82, conf >= 0.25, t.p >= 0.3, !held { conf = 0.82; why.append("It reads like other \(tk.plural)") } }
+        else if g == "text" { } // notes and plain text files: it learned from papers, not from these
+        else if conf >= SURE, words != nil { if strong, home(t.kind) != home(kind) { alt = t.kind; conf = 0.6; why.append("But it reads like \(says), so please check") } }
+        else if strong, !held { alt = words; kind = t.kind; words = nil; hits = []; conf = 0.8; why = ["It reads like other \(tk.plural)"] }
+        else if t.p >= 0.3, words == kind, let h = home(t.kind), h == home(kind) { alt = t.kind; conf = 0.74; twoTypes = true; why.append("It is \(KINDS[kind]!.label.lowercased()) or \(says), and both go to the same folder") }
+        else if conf < 0.4 { alt = words; kind = t.kind; words = nil; hits = []; conf = 0.6; why.append("It may be \(says), so please check") }
     }
     // Reader 3: the on-device model, only asked when the first two are not sure.
     if let m = model?.kind, let mk = KINDS[m] {
@@ -112,9 +126,9 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
             else { conf = max(conf, 0.72) }
         } else if conf < SURE {
             // It reads the same words, so alone it is a hint. With the words or the name it is a second witness.
-            if m == words, conf >= 0.25 { conf = 0.82; why.append("Apple’s on-device model agrees") }
+            if m == words, conf >= 0.25, !split { conf = 0.82; why.append("Apple’s on-device model agrees") }
             else if byItsName { alt = kind; kind = m; words = m; conf = 0.8; hits = []; why.append("Its name and Apple’s on-device model both say \(says)") }
-            else if m == kind { conf = max(conf, 0.5) }
+            else if m == kind { conf = max(conf, 0.5); if split { why.append("My readers do not agree, so please check") } }
             // They name two types, and both go to the same place: the folder is known, the type is not.
             else if words == kind, conf >= 0.4, let h = home(m), h == home(kind) { alt = m; conf = 0.74; twoTypes = true; why.append("It is \(KINDS[kind]!.label.lowercased()) or \(says), and both go to the same folder") }
             else if conf < 0.4 { alt = kind; kind = m; words = nil; conf = 0.6; why.append("Apple’s on-device model thinks it is \(says), so please check") }

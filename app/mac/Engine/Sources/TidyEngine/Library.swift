@@ -20,7 +20,7 @@ public struct Prefs: Codable, Hashable, Sendable {
         g(.auto, &auto); g(.toured, &toured); g(.tried, &tried); g(.appleModel, &appleModel); g(.meaning, &meaning); g(.eventsForPhotos, &eventsForPhotos); g(.arrivals, &arrivals); g(.quietFocus, &quietFocus); g(.quietFull, &quietFull); g(.sounds, &sounds); g(.hideFromCapture, &hideFromCapture); g(.menuBar, &menuBar); g(.atLogin, &atLogin); g(.look, &look); g(.icon, &icon); g(.seasons, &seasons); g(.motion, &motion); g(.textScale, &textScale); g(.mail, &mail); g(.camera, &camera); g(.language, &language); g(.speech, &speech)
         g(.clean, &clean); g(.cleanIgnore, &cleanIgnore); g(.leaveOut, &leaveOut); g(.devRoots, &devRoots); g(.devRemind, &devRemind); g(.devReminded, &devReminded); readers = try? c.decodeIfPresent(Int.self, forKey: .readers); labels = try? c.decodeIfPresent(Int.self, forKey: .labels)
     }
-    public func context(_ bayes: Bayes?) -> Context { var c = Context(); c.bayes = bayes; c.rules = rules; c.learned = memory; c.folderNames = folderNames; c.rename = rename; c.dateAt = dateAt; c.photoGroups = photoGroups; c.fyStart = fyStart; c.today = isoLocal(Date()); return c }
+    public func context(_ bayes: Bayes?) -> Context { var c = Context(); c.bayes = bayes; c.trained = PaperReader.shared; c.rules = rules; c.learned = memory; c.folderNames = folderNames; c.rename = rename; c.dateAt = dateAt; c.photoGroups = photoGroups; c.fyStart = fyStart; c.today = isoLocal(Date()); return c }
 }
 
 /// Keeps one JSON file safe: writes a new file beside it and swaps, so a stop in the middle leaves the old one whole.
