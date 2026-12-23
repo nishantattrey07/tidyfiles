@@ -138,7 +138,7 @@ final class FindTests: XCTestCase {
     }
     func testLearnsAfterTwo() throws {
         var m = Memory(); let t = Taught(sender: "Airtel", kind: "bill", folder: "Bills", was: "Finance"); m.learn([t]); XCTAssertEqual(m.offers().count, 0); m.learn([t]); XCTAssertEqual(m.offers().first?.text, "files from airtel go to Bills"); XCTAssertNoThrow(try parseRule(m.offers()[0].text))
-        var r = Reading(); r.text = "Airtel broadband bill number 12 bill period amount payable ₹99 due date"; var c = Context(); c.bayes = Bayes(); c.learned = m; XCTAssertEqual(decide(FileInfo(path: "/r/d.pdf"), r, c).folder, "Bills")
+        var r = Reading(); r.text = "Airtel broadband bill number 12 bill period amount payable ₹99 due date"; var c = Context(); c.bayes = Bayes(); c.learned = m; XCTAssertEqual(decide(FileInfo(path: "/r/d.pdf"), r, c).folder, "Finance"); c.rules = m.offers().map(\.rule); XCTAssertEqual(decide(FileInfo(path: "/r/d.pdf"), r, c).folder, "Bills")
     }
     func testNothingToReadWaits() {
         var l = Reading(); l.locked = true; for (n, r) in [("x.pdf", l), ("mystery", Reading()), ("a.xyz", Reading())] { XCTAssertFalse(decide(FileInfo(path: "/r/\(n)"), r).sure, n) }

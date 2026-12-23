@@ -10,6 +10,8 @@ public struct Rule: Codable, Hashable, Identifiable, Sendable {
     public struct When: Codable, Hashable, Sendable {
         public var kinds: [String]? = nil; public var exts: [String]? = nil; public var sender: String? = nil; public var nameHas: String? = nil; public var textHas: String? = nil
         public var isEmpty: Bool { kinds == nil && exts == nil && sender == nil && nameHas == nil && textHas == nil }
+        /// Nothing but the type decides.
+        public var onlyKinds: Bool { kinds != nil && exts == nil && sender == nil && nameHas == nil && textHas == nil }
         public init() {}
     }
     public struct Then: Codable, Hashable, Sendable { public var folder: String? = nil; public var by: SplitBy? = nil; public var leave = false; public init(folder: String? = nil, by: SplitBy? = nil, leave: Bool = false) { self.folder = folder; self.by = by; self.leave = leave } }

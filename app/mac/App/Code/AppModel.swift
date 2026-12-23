@@ -27,6 +27,8 @@ enum Page: Hashable { case folder(String), search, all, together, map, projects,
     var started: Date?; var epoch = 0; var _sets: [CopySet] = []; var order: [String: Int] = [:]
     nonisolated var id: String { root }
     var name: String { baseOf(root) }
+    /// Questions about several waiting files at once, those you want to answer one by one, and what may become a rule.
+    var questions: [GroupQuestion] = []; var oneByOne: Set<String> = []; var ask: RuleOffer?
     init(_ root: String) { self.root = root }
     var ready: [TrayItem] { items.filter { $0.on && !$0.still } }
     var waiting: [TrayItem] { items.filter { $0.waits } }
@@ -191,7 +193,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             guard let made = try? await maker.list(o, disk: disk) else { return }
             guard desks[d.root] === d, d.phase == .ready || d.isReading else { return }
             guard d.turn == turn, d.revision == revision else { d.wanted = true; d.rush = true; continue }
-            if d.items != made.items { d.items = made.items }; d.madeFrom = n; d.shownAt = .now; if case .reading(_, let of) = d.phase { d.phase = .reading(inputs.count, of) }
+            if d.items != made.items { d.items = made.items }; if d.questions != made.questions { d.questions = made.questions }; d.madeFrom = n; d.shownAt = .now; if case .reading(_, let of) = d.phase { d.phase = .reading(inputs.count, of) }
             for (p, s) in made.decisions { guard let c = shelf.cards[p], let from = inputs[p] else { continue }; var x = c; x.label(s); if !x.sameLabel(c) { shelf.update(p, ifSame: DecisionInput(from)) { $0.label(s) } } }
             if n != number { d.wanted = true; d.rush = true }
         }
@@ -201,7 +203,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if s.memory != old.memory, s.memory == Memory() || s.memory.papers.isEmpty && !old.memory.papers.isEmpty { memories += 1 }
         if s.memory.papers != old.memory.papers { let l = s.memory.papers; Task { let b = await Task.detached { Bayes(extra: l) }.value; if settings.memory.papers == l { bayes = b; contextChanged(labels: true) } } }
         func alone(_ p: Prefs) -> [Rule] { p.rules.filter { $0.on && $0.then.leave } }
-        if s.rules != old.rules || s.memory.sender != old.memory.sender || s.memory.kind != old.memory.kind || s.folderNames != old.folderNames || s.rename != old.rename || s.dateAt != old.dateAt || s.photoGroups != old.photoGroups || s.fyStart != old.fyStart { contextChanged(labels: alone(s) != alone(old)) }
+        if s.rules != old.rules || s.folderNames != old.folderNames || s.rename != old.rename || s.dateAt != old.dateAt || s.photoGroups != old.photoGroups || s.fyStart != old.fyStart { contextChanged(labels: alone(s) != alone(old)) }
     }
     /// Every open list is made again. Nothing is read twice. Labels, which search uses, depend only on rules and learned words.
     private func contextChanged(labels: Bool) {
@@ -249,18 +251,19 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     // MARK: Changes on the list
 
-    func change(_ d: Desk, _ id: String, _ fn: (inout TrayItem) -> Void) { guard let i = d.items.firstIndex(where: { $0.id == id }) else { return }; var l = d.items; fn(&l[i]); d.items = settle(l, root: d.root, existing: d.existing, disk: disk); d.revision += 1; if d.run != nil { plan(d, rush: true) } }
+    func change(_ d: Desk, _ id: String, _ fn: (inout TrayItem) -> Void) { change(d, [id], fn) }
+    func change(_ d: Desk, _ ids: Set<String>, _ fn: (inout TrayItem) -> Void) { var l = d.items, n = 0; for i in l.indices where ids.contains(l[i].id) { fn(&l[i]); n += 1 }; guard n > 0 else { return }; d.items = settle(l, root: d.root, existing: d.existing, disk: disk); d.revision += 1; if d.run != nil { plan(d, rush: true) } }
     func setName(_ d: Desk, _ id: String, _ raw: String) { let ext = d.items.first { $0.id == id }?.card.ext ?? "", s = cleanStem(raw.hasSuffix(".\(ext)") ? String(raw.dropLast(ext.count + 1)) : raw, ext: ext); if !s.isEmpty { change(d, id) { $0.stem = s; $0.byHand = true; $0.on = true } } }
-    /// "It's something else": file it there, and remember for next time.
+    /// "It's something else": file it there, and count it. After two of the same kind the app asks whether to do it always. A type that was only a guess is not counted.
     func setFolder(_ d: Desk, _ id: String, _ folder: String, remember: Bool = true) {
         guard let it = d.items.first(where: { $0.id == id }) else { return }; let f = cleanFolder(folder); guard !f.isEmpty, !refusePrivate([join(d.root, matchFolder(f, d.existing))]) else { return }
         change(d, id) { $0.folder = f; $0.byHand = true; $0.on = true; $0.copyOf = nil }
-        if remember { settings.memory.learn([Taught(sender: it.plan.sender, kind: it.card.kind, folder: f, was: it.plan.folder)]); offers = settings.memory.offers() }
+        if remember { settings.memory.learn([Taught(sender: it.plan.sender, kind: it.plan.sure ? it.card.kind : nil, folder: f, was: it.plan.folder)]); offers = settings.memory.offers() }
     }
     func leaveOut(_ d: Desk, _ id: String) { settings.leaveOut.append(id); drop(d, id) }
     private func drop(_ d: Desk, _ id: String) { d.found[id] = nil; d.items.removeAll { $0.id == id }; d.revision += 1 }
-    func accept(_ o: RuleOffer) { if let r = try? parseRule(o.text) { settings.rules.append(r) }; decline(o) }
-    func decline(_ o: RuleOffer) { settings.memory.offered.append(o.id); offers = settings.memory.offers() }
+    func accept(_ o: RuleOffer) { settings.rules = adding(o.rule, to: settings.rules); settings.memory.answered(o, yes: true); offers = settings.memory.offers() }
+    func decline(_ o: RuleOffer) { settings.memory.answered(o, yes: false); offers = settings.memory.offers() }
 
     // MARK: Sort and undo
 

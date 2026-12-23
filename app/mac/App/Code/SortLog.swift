@@ -25,7 +25,7 @@ private struct FileLog: Codable {
     var differs: [Change] = []
 }
 private struct FolderLog: Codable {
-    var made: String; var folder: String; var title: String; var part: String; var version: String; var model: String; var hindi: Bool; var rules: [String]; var habits: [String]; var rename: String; var folders: [String]; var kinds: [String: [String]]; var saved: Int; var unchanged: Bool; var entries: Int; var seconds: Double; var sameAsList: Bool; var usualWay: String
+    var made: String; var folder: String; var title: String; var part: String; var version: String; var model: String; var hindi: Bool; var rules: [String]; var habits: [String]; var rename: String; var folders: [String]; var kinds: [String: [String]]; var saved: Int; var unchanged: Bool; var entries: Int; var seconds: Double; var sameAsList: Bool; var usualWay: String; var questions: [GroupQuestion]
     var files: [FileLog]
 }
 
@@ -144,9 +144,9 @@ private func follow(_ root: String, _ support: String, _ out: String, _ saved: S
     logs.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
     let last = try listing(root, disk), i = Bundle.main.infoDictionary ?? [:]
-    let habits = prefs.memory.sender.filter { $0.value.n >= 2 }.map { "from \($0.key) → \($0.value.folder)" } + prefs.memory.kind.filter { $0.value.n >= 2 }.map { "\(KINDS[$0.key]?.plural ?? $0.key) → \($0.value.folder)" }
+    let habits = prefs.memory.offers().map(\.text) // counted, not yet answered
     let places = Array(Set(FOLDERS.map { prefs.folderNames[$0] ?? $0 } + s.folders + logs.compactMap { $0.answer?.folder })).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    var whole = FolderLog(made: ISO8601DateFormatter().string(from: Date()), folder: root, title: title, part: "", version: "\(i["CFBundleShortVersionString"] ?? "?")", model: state == .ready ? (prefs.appleModel ? "on" : "off") : "notready", hindi: Hindi.ready, rules: prefs.rules.filter(\.on).map(\.text), habits: habits.sorted(), rename: prefs.rename.rawValue, folders: places, kinds: KINDS.mapValues { [$0.label, prefs.folderNames[$0.folder] ?? $0.folder] }, saved: fromSaved.count, unchanged: first == last, entries: first.count, seconds: Date().timeIntervalSince(began), sameAsList: same, usualWay: isoLocal(Date()), files: [])
+    var whole = FolderLog(made: ISO8601DateFormatter().string(from: Date()), folder: root, title: title, part: "", version: "\(i["CFBundleShortVersionString"] ?? "?")", model: state == .ready ? (prefs.appleModel ? "on" : "off") : "notready", hindi: Hindi.ready, rules: prefs.rules.filter(\.on).map(\.text), habits: habits.sorted(), rename: prefs.rename.rawValue, folders: places, kinds: KINDS.mapValues { [$0.label, prefs.folderNames[$0.folder] ?? $0.folder] }, saved: fromSaved.count, unchanged: first == last, entries: first.count, seconds: Date().timeIntervalSince(began), sameAsList: same, usualWay: isoLocal(Date()), questions: made.questions, files: [])
     guard logs.count == first.count else { stop("\(first.count) things in the folder, but \(logs.count) in the log") }
     let e = JSONEncoder(); e.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
     func write(_ part: String, _ l: [FileLog]) throws { whole.part = part; whole.files = l; let p = join(out, "log-\(part).json"); try e.encode(whole).write(to: URL(fileURLWithPath: p), options: .atomic); try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p) }

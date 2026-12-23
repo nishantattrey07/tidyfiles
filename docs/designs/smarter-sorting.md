@@ -164,3 +164,25 @@ macOS refuses the model while memory is very short, and still calls it available
 - **An answer:** it is this file. It is asked about once more at the next reading, then no more.
 
 Empty answers that were kept before this change are asked about again too. To test it with a made-up model that refuses twice, add `TIDYFILES_BUSY=2` to the speed test. It was not tested with a Mac that is really short of memory.
+
+## One question for several files, and "always"
+
+Waiting files that share something with a name are asked about together (`GroupQuestions.swift`, `GroupCard.swift`): first the website they came from, because that is a fact, then the type, when the guess is at least 0.5. A file is in one question at most. The questions show when the second look is over, so files do not move under the pointer. An answer only makes the ticked files ready; nothing moves before Sort.
+
+After an answer the app may ask "Always put letters in Post?". It does not ask when:
+
+- a file was unticked, because then what they share does not decide,
+- files of this type go to that folder anyway,
+- they share only a website, and ready files from there go to other folders. Two such rules took one test folder from 6 wrong files to 18,
+- you said "just this time" about the same thing in the last 30 days.
+
+The same question comes after you move two files of one sender or one type to the same folder. Only types the app was sure of are counted.
+
+**Only a rule decides.** Until now, two moves made a habit that worked by itself, also after a "no". Now a habit is only counted. "Yes, always" makes a normal rule, and deleting that rule ends it.
+
+Two changes to rules about a type:
+
+- A rule about one type leaves the others alone. Before, any such rule switched off the agreement of two readers for all types, and files that were ready waited.
+- A rule about a type is as good as the type. When the type is a guess, the file waits with the folder of the rule as the suggestion.
+
+To see it with made-up files, run the pictures with `TIDYFILES_ONLY=cards`.

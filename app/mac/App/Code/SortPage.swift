@@ -83,12 +83,13 @@ struct SortPage: View {
     /// Equal columns. The pile lies over the two in the middle, and the folders fill all of them, so no column ends long before the others.
     private var board: some View {
         let g = groups, small = width < 940, left = !small && g.count > 1 ? 1 : 0, right = g.isEmpty ? 0 : small || g.count < 5 ? 1 : 2, n = left + 2 + right
-        let gap: CGFloat = small ? 12 : 16, one = max(120, (min(width, 1280) - margin * 2 - gap * CGFloat(n - 1)) / CGFloat(n)), offer = desk.phase == .ready ? m.offers.first : nil, c = columns(g, left: left, n: n, wide: one)
+        let gap: CGFloat = small ? 12 : 16, one = max(120, (min(width, 1280) - margin * 2 - gap * CGFloat(n - 1)) / CGFloat(n)), offer = desk.phase == .ready ? m.offers.first : nil, asked = desk.openQuestions, card: CGFloat = desk.phase == .ready && desk.ask != nil ? 112 : asked.first.map { 182 + CGFloat(min($0.files.count, 5)) * 34 } ?? 0, c = columns(g, left: left, n: n, wide: one, card: card)
         func stack(_ k: Int) -> some View { VStack(spacing: gap) { ForEach(c[k], id: \.0) { f, i in FolderCard(folder: f, items: i, desk: desk) { open = f } } }.frame(width: one) }
         return HStack(alignment: .top, spacing: gap) {
             if left > 0 { stack(0) }
             VStack(spacing: gap) {
                 Pool(desk: desk).frame(height: 380)
+                if desk.phase == .ready, let a = desk.ask { OfferCard(offer: a) { desk.ask = nil } } else if let q = asked.first { GroupCard(desk: desk, question: q, more: asked.count - 1).id(q.id) }
                 if !desk.waiting.isEmpty { WaitCard(desk: desk) { open = "?" }.opacity(desk.phase == .sorting ? 0 : 1).disabled(desk.phase == .sorting) } // keeps its room, so nothing jumps when the sort starts
                 HStack(alignment: .top, spacing: gap) { stack(left); stack(left + 1) }
                 if let offer { OfferCard(offer: offer) } // last, so no folder moves when it comes or goes
@@ -97,8 +98,8 @@ struct SortPage: View {
         }
     }
     /// Each folder goes into the column that is shortest so far, in order. Pictures begin on the left and the others on the right.
-    private func columns(_ g: [(String, [TrayItem])], left: Int, n: Int, wide: CGFloat) -> [[(String, [TrayItem])]] {
-        var out = [[(String, [TrayItem])]](repeating: [], count: n), high = (0..<n).map { $0 == left || $0 == left + 1 ? CGFloat(desk.waiting.isEmpty ? 396 : 483) : 0 }; let middle = [left, left + 1], sides = Array((left + 2)..<max(left + 2, n))
+    private func columns(_ g: [(String, [TrayItem])], left: Int, n: Int, wide: CGFloat, card: CGFloat) -> [[(String, [TrayItem])]] {
+        var out = [[(String, [TrayItem])]](repeating: [], count: n), high = (0..<n).map { $0 == left || $0 == left + 1 ? CGFloat(desk.waiting.isEmpty ? 396 : 483) + card : 0 }; let middle = [left, left + 1], sides = Array((left + 2)..<max(left + 2, n))
         func pictures(_ f: String) -> Bool { f.hasPrefix("Photos") || f.hasPrefix("Screenshots") }
         for x in g.filter({ pictures($0.0) }) + g.filter({ !pictures($0.0) }) {
             let may = pictures(x.0) && left > 0 ? [0] + middle : sides + middle + (left > 0 ? [0] : []), k = may.min { high[$0] < high[$1] } ?? left
@@ -145,11 +146,6 @@ struct WaitCard: View {
     }
 }
 extension Shape { func strokeBorderCompat(_ c: Color) -> some View { stroke(c, lineWidth: 1.6) } }
-struct OfferCard: View {
-    @Environment(AppModel.self) var m; var offer: RuleOffer
-    var body: some View { VStack(alignment: .leading, spacing: 9) { Text(verbatim: offer.say).type(12.5, .medium).foregroundStyle(Tint.ink); Text("Do this from now on?").type(11.5).foregroundStyle(Tint.soft); HStack { Button("Yes, Make It a Rule") { m.accept(offer) }.buttonStyle(QuietButton(tint: Tint.green)); Button("No") { m.decline(offer) }.buttonStyle(QuietButton()) } }.padding(13).frame(maxWidth: .infinity, alignment: .leading).panel() }
-}
-
 // MARK: The middle
 
 struct Pool: View {

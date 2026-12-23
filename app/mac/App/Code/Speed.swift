@@ -54,7 +54,8 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_QUIT"] != nil { note("speed: waiting to be quit, answers \(d.items.filter { $0.card.says != nil }.count)"); while true { await wait(0.2); note("speed: answers \(d.items.filter { $0.card.says != nil }.count) of \(d.looked.1)") } }
         let sender = d.ready.first { $0.plan.kind == "bill" && $0.plan.sender != nil }?.plan.sender, bills = d.ready.filter { $0.plan.kind == "bill" && $0.plan.sender == sender }.prefix(3).map(\.id) // a habit belongs to a sender
         await measure("a changed name", note) { if let i = d.ready.first?.id { m.setName(d, i, "A name of my own") }; await wait(0.3) }
-        await measure("a folder chosen for three bills", note) { for i in bills { m.setFolder(d, i, "Household"); await wait(0.4) }; await until(15) { d.items.filter { $0.folder == "Household" && !$0.byHand }.count > 10 } }
+        await measure("a folder chosen for three bills", note) { for i in bills { m.setFolder(d, i, "Household"); await wait(0.4) }; await wait(0.5) }
+        if let o = m.offers.first { note("speed: asked: \(o.ask)"); m.accept(o); await until(15) { d.items.filter { $0.folder == "Household" && !$0.byHand }.count > 10 } }
         note("speed: other bills that followed: \(d.items.filter { $0.folder == "Household" && !$0.byHand }.count)")
         let looking = d.looking, want = Dictionary(uniqueKeysWithValues: d.ready.map { ($0.card.inode, join($0.folder, $0.final)) })
         await measure("a sort during the second look", note) { await m.sort(root); await wait(1.5) }
@@ -67,6 +68,10 @@ import TidyEngine
         note("speed: files the rule protects that stayed: \(names(root).filter { $0.hasSuffix(".psd") }.count) of \(start.filter { $0.hasSuffix(".psd") }.count)")
         await measure("undo and up to a minute of the second look", note) { if let r = m.runs.first { Task { await m.undo(r.id) } }; await until(5) { d.phase != .sorted }; await until(30) { d.phase == .ready }; await wait(0.5); await until(60) { d.phase == .ready && !d.looking } }
         note("speed: undo gave every name back: \(names(root) == start); \(d.ready.count) ready, \(d.waiting.count) to check, answers \(d.items.filter { $0.card.says != nil }.count), cleared but left out: \(d.items.filter { !$0.on && !$0.waits }.count), memory \(memory()) MB")
+        if let q = d.openQuestions.first {
+            await measure("one answer for \(q.files.count) waiting files", note) { m.answer(d, q, Set(q.files), "Household"); await until(5) { d.ask != nil }; await wait(0.5) }
+            if let o = d.ask { await measure("a yes that makes a rule", note) { m.accept(o); d.ask = nil; await until(10) { d.madeFrom == m.number }; await wait(0.5) } }
+        } else { note("speed: NO QUESTION, its speed was not measured") }
         m.settings.meaning = false; await until(15) { m.measuring == nil }; let off = m.measuring == nil; m.settings.meaning = true; await until(5) { m.prepared != nil }; note("speed: search by meaning stops when switched off: \(off), starts again when switched on: \(m.prepared != nil)")
     }
     private static func names(_ root: String) -> [String] { ((try? Disk().list(root)) ?? []).filter { !$0.hasPrefix(".") && $0.contains(".") }.sorted() }

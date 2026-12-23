@@ -20,6 +20,6 @@ final class DecisionLogTests: XCTestCase {
         let l = try contexts(); func trace(_ t: String, _ c: Context, _ n: String = "scan0003.pdf") -> DecisionTrace { var r = Reading(); r.text = t; let log = DecisionLog(); _ = decide(FileInfo(path: "/r/\(n)"), r, c, log: log); return log.trace }
         let bill = trace(texts[1], l[1]); XCTAssertEqual(bill.folderBy, "normal"); XCTAssertTrue(bill.unclear); XCTAssertEqual(bill.nameWhy, "made"); XCTAssertEqual(bill.points.first?.kind, "bill"); XCTAssertFalse(bill.trained.isEmpty)
         XCTAssertEqual(bill.parts.first { $0.what == "amount" }?.value, "₹1,840"); XCTAssertEqual(bill.parts.first { $0.what == "date" }?.value, "2026-12-03"); XCTAssertEqual(bill.parts.first { $0.what == "date" }?.from, "text")
-        XCTAssertEqual(trace(texts[1], l[2]).folderBy, "rule"); XCTAssertEqual(trace(texts[2], l[3]).folderBy, "habitkind"); XCTAssertEqual(trace("a,b", l[2], "b.csv").folderBy, "leave"); XCTAssertEqual(trace(texts[1], l[1], "Power bill December.pdf").nameWhy, "clear")
+        XCTAssertEqual(trace(texts[1], l[2]).folderBy, "rule"); XCTAssertEqual(trace(texts[2], l[3]).folderBy, "normal", "a habit asks, and decides nothing"); XCTAssertEqual(trace("a,b", l[2], "b.csv").folderBy, "leave"); XCTAssertEqual(trace(texts[1], l[1], "Power bill December.pdf").nameWhy, "clear")
     }
 }

@@ -147,10 +147,10 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     /// What the words and the name said, also when the trained reader puts a guess of its own in its place below.
     let first = g == "image" ? nil : words.map { (kind: $0, hits: hits) }
     var twoTypes = false, split = false
-    /// Where a type goes with your rules and habits, or nil when a rule about the type decides.
+    /// Where a type goes with your rules, or nil when a rule about this type needs more than the type to decide. A rule about one type leaves the others alone.
     func home(_ k: String) -> String? {
-        if ctx.rules.contains(where: { $0.on && $0.when.kinds != nil }) { return nil }
-        if let h = ctx.learned.kind[k], h.n >= 2 { return h.folder }; return KINDS[k]?.folder
+        if let r = ctx.rules.first(where: { $0.on && $0.when.kinds?.contains(k) == true }) { return r.when.onlyKinds && r.then.by == nil ? r.then.folder : nil }
+        return KINDS[k].map { ctx.folderNames[$0.folder] ?? $0.folder }
     }
     /// A guess at a paper about money or a journey, against the words, without anything in the text that proves it.
     func baseless(_ k: String) -> Bool {
@@ -219,16 +219,17 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     let sender = (isPaper && !quiet ? findSender(text)?.name : nil) ?? (isPaper && !quiet ? model?.sender : nil)
     let title = read.about ?? model?.title ?? read.title
 
-    // Folder: your rule first, then what you taught it, then the drawer for the kind.
+    // Folder: your rule first, then the drawer for the kind.
     func named(_ f: String) -> String { ctx.folderNames[f] ?? f }
     var folder = named(K.folder), by: SplitBy?
     let rule = ctx.rules.first { $0.on && matches($0.when, kind: kind, ext: file.ext, name: file.name, text: text, sender: sender ?? "", site: file.site) }
     if let r = rule, r.then.leave { log?.stage("folder", kind, 1, ["Your rule: \(r.text)"], "leave"); log?.change { $0.folderBy = "leave"; $0.folderWhy = r.text }; return Suggestion(kind: kind, label: K.label, conf: 1, sure: true, folder: "", stem: stemOf(file.name), renamed: false, why: ["Your rule: \(r.text)"], rule: r.id, leave: true) }
-    if let r = rule, let f = r.then.folder { folder = named(f); by = r.then.by; conf = max(conf, 0.97); why.insert("Your rule: \(r.text)", at: 0) }
+    if let r = rule, let f = r.then.folder { folder = named(f); by = r.then.by; why.insert("Your rule: \(r.text)", at: 0)
+        // A rule about a type is as good as the type. When that is a guess, the file waits, with the folder of the rule as the suggestion.
+        if r.when.kinds == nil || conf >= SURE { conf = max(conf, 0.97) } else { why.append("I am not sure that it is \(K.label.lowercased()), so please check") }
+    }
     else {
-        let s = sender.flatMap { ctx.learned.sender[$0.lowercased()] }
-        if let L = s ?? ctx.learned.kind[kind], L.n >= 2 { folder = L.folder; conf = max(conf, 0.85); why.append("You put the last \(L.n) \(s != nil ? "from \(sender!)" : K.plural) in \(L.folder)") }
-        else if kind == "photo", ctx.photoGroups, let p = read.photoGroup { folder += "/\(p)" }
+        if kind == "photo", ctx.photoGroups, let p = read.photoGroup { folder += "/\(p)" }
     }
     let day = date ?? read.takenDate ?? dateInName(file.name) ?? (file.birth > 0 ? isoLocal(ms: file.birth) : nil)
     var sub: String?
@@ -238,8 +239,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     }
     if let sub { folder += "/\(sub)" }
     if let log {
-        let s = sender.flatMap { ctx.learned.sender[$0.lowercased()] }.map { $0.n >= 2 } ?? false, k = ctx.learned.sender[sender?.lowercased() ?? ""] == nil && (ctx.learned.kind[kind]?.n ?? 0) >= 2
-        let by = rule?.then.folder != nil ? "rule" : s ? "habitsender" : k ? "habitkind" : kind == "photo" && ctx.photoGroups && read.photoGroup != nil ? "photogroup" : "normal"
+        let by = rule?.then.folder != nil ? "rule" : kind == "photo" && ctx.photoGroups && read.photoGroup != nil ? "photogroup" : "normal"
         log.stage("folder", kind, conf, why, by); log.change { $0.folderBy = by; $0.folderWhy = rule?.text }
     }
 

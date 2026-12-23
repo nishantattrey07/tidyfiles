@@ -30,6 +30,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "settings" { m.welcome = false; await settings(); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "cards" { m.welcome = false; await cards(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
         await wait(2.6); await snap("01-welcome")
@@ -57,6 +58,31 @@ import TidyEngine
         note("memory: \(memory()) MB")
         if let n = ProcessInfo.processInfo.environment["TIDYFILES_MANY"].flatMap(Int.init) { await many(m, n) }
         await updates()
+    }
+    /// One question for several waiting files, always or just this time, the same question after two corrections, then a sort and its undo. Made-up files only.
+    private static func cards(_ m: AppModel) async {
+        let made = join(m.support, "Practice/Questions"); try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath, old = Date(timeIntervalSinceNow: -86400)
+        func write(_ n: String, _ t: String, _ site: String? = nil) {
+            let p = join(r, n), a = NSAttributedString(string: t); if let d = try? a.data(from: NSRange(location: 0, length: a.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML]) { try? d.write(to: URL(fileURLWithPath: p)) }
+            if let site, let d = try? PropertyListSerialization.data(fromPropertyList: ["https://\(site)/a", "https://\(site)/b"], format: .binary, options: 0) { _ = d.withUnsafeBytes { setxattr(p, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, d.count, 0, 0) } }
+            try? FileManager.default.setAttributes([.modificationDate: old, .creationDate: old], ofItemAtPath: p)
+        }
+        for (n, t) in [("Fence colours", "Green suits the hedge. Grey hides the dust. Tomas likes neither of them."), ("Which gate is best", "A wide gate lets the cart through. A narrow gate looks better from the road."), ("Pond or no pond", "Frogs would come. So would the neighbour's cat. Leave it for spring."), ("Names for the shed", "The Nook. The Hideout. Shed number two. Ira wants a vote on Sunday.")] { write(n + ".docx", t, "chat.bluebark.example") }
+        for (n, t) in [("For Meera", "Thank you for the ladder. I will bring it back on Sunday. Come for tea soon. Love, Tomas"), ("To the neighbours", "We are sorry about the noise last night. The dog is well again. With kind wishes, Ira"), ("Hello from the lake", "We miss you all. The water is cold and the boat is slow. See you in spring. Yours, Meera")] { write(n + ".docx", t) }
+        for (n, d) in [("Garden club 4 Dec", "4 December 2026"), ("Garden club 11 Dec", "11 December 2026"), ("Garden club 18 Dec", "18 December 2026")] { write(n + ".docx", "Minutes of the meeting\nGarden club\nDate: \(d)\nAttendees: Ira, Tomas, Meera\nAgenda: fence, pond\nAction items: Ira asks for prices") }
+        m.add(r); let d = m.desk(r); _ = await until(60) { d.phase == .ready && !d.items.isEmpty }; _ = await until(90) { !d.looking }; await wait(1)
+        func tell(_ s: String) { note("cards: \(s): \(d.ready.count) ready, \(d.waiting.count) waiting; questions \(d.openQuestions.map { "\($0.id) \($0.files.count) \($0.folders)" }); always? \(d.ask?.ask ?? m.offers.first?.ask ?? "no"); rules \(m.settings.rules.map(\.text))") }
+        for i in d.items { note("cards: \(i.card.name): \(i.plan.kind) \(i.plan.conf) \(i.folder)\(i.waits ? ", waits" : "")") }
+        tell("read"); await snap("80-cards-first"); if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) { let f = w.frame; w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 760), display: true); await wait(1); await snap("81-cards-small-window"); w.setFrame(f, display: true); await wait(0.6) }
+        if let q = d.openQuestions.first { m.answer(d, q, Set(q.files), "Garden"); await wait(1); tell("answered with Garden"); await snap("82-cards-always"); if let o = d.ask { m.decline(o); d.ask = nil; await wait(1); tell("just this time") } }
+        if let q = d.openQuestions.first { await snap("83-cards-type"); m.answer(d, q, Set(q.files), "Post"); await wait(1); tell("answered with Post"); await snap("84-cards-always-type"); if let o = d.ask { m.decline(o); d.ask = nil } }
+        m.settings.memory = Memory(); m.offers = []; for i in d.items.filter({ $0.plan.kind == "meeting" && $0.plan.sure && !$0.byHand }).prefix(2).map(\.id) { m.setFolder(d, i, "Minutes") }; await wait(1); tell("two sure files corrected"); await snap("85-cards-after-two-corrections")
+        if let o = m.offers.first { m.accept(o); await wait(1.5); tell("yes, always"); note("cards: sure meeting notes now go to \(d.items.filter { $0.plan.kind == "meeting" && $0.plan.sure }.map(\.folder))") }
+        m.page = .rules; await snap("86-cards-rules"); m.page = .folder(r); await wait(0.5)
+        func names() -> [String] { ((try? Disk().list(r)) ?? []).filter { $0.hasSuffix(".docx") }.sorted() }
+        let before = names(); await m.sort(r); await wait(0.5); note("cards: sorted, \(before.count) loose files before and \(names().count) after"); await snap("87-cards-sorted")
+        if let x = m.runs.first { await m.undo(x.id); _ = await until(20) { d.phase == .ready }; note("cards: undo gave every name back: \(names() == before)") }
+        m.settings.rules = []; await wait(1.5); note("cards: with the rule deleted, meeting notes go to \(Set(d.items.filter { $0.plan.kind == "meeting" && $0.plan.sure }.map(\.folder)))")
     }
     /// Marks three copied practice files as downloads from made-up websites, and shows where that is seen.
     private static func sites(_ m: AppModel) async {

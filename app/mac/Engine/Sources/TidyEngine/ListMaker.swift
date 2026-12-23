@@ -14,7 +14,7 @@ public actor ListMaker {
         public var root: String, cards: [Card], context: Context, number: Int, copies: [CopySet], leaveOut: Set<String>, before: [TrayItem], existing: [String]
         public init(root: String, cards: [Card], context: Context, number: Int, copies: [CopySet] = [], leaveOut: Set<String> = [], before: [TrayItem] = [], existing: [String] = []) { self.root = root; self.cards = cards; self.context = context; self.number = number; self.copies = copies; self.leaveOut = leaveOut; self.before = before; self.existing = existing }
     }
-    public struct Made: Sendable { public var items: [TrayItem]; public var decisions: [String: Suggestion] }
+    public struct Made: Sendable { public var items: [TrayItem]; public var decisions: [String: Suggestion]; public var questions: [GroupQuestion] = [] }
     private struct Kept { var root: String, input: DecisionInput, number: Int, decision: Suggestion }
     private var kept: [String: Kept] = [:]; private var era = 0
     /// How many files were really decided. For tests.
@@ -37,7 +37,7 @@ public actor ListMaker {
     public nonisolated func list(_ o: Order, disk: Disk = Disk()) async throws -> Made {
         let d = try await decide(o.cards, o.context, o.number); await tidy(o.root, Set(o.cards.map(\.path)))
         let made = makeTray(o.cards.sorted { ($0.mtime, $1.path) > ($1.mtime, $0.path) }, ctx: o.context, copies: o.copies, leaveOut: o.leaveOut, before: o.before) { d[$0.path] ?? $0.suggest(o.context) }
-        let items = settle(made, root: o.root, existing: o.existing, disk: disk); try Task.checkCancellation(); return Made(items: items, decisions: d)
+        let items = settle(made, root: o.root, existing: o.existing, disk: disk); try Task.checkCancellation(); return Made(items: items, decisions: d, questions: groupQuestions(items))
     }
     /// Files that left the folder need no decision any more.
     private func tidy(_ root: String, _ paths: Set<String>) { for (p, k) in kept where k.root == root && !paths.contains(p) { kept[p] = nil } }
