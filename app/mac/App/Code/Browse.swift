@@ -50,13 +50,12 @@ struct FileMenu: View { @Environment(AppModel.self) var m; var card: Card; var l
 
 struct TogetherPage: View {
     @Environment(AppModel.self) var m; @State private var tab = Pile.Sort.trip; @State private var open: Pile?; @State private var busy = false
-    private var piles: [Pile] { let c = m.cards, b = m.money.book; switch tab { case .trip: return trips(c, book: b); case .tax: return taxYears(c, startMonth: m.settings.fyStart, book: b); case .receipts: return receiptMonths(c, book: b); case .study: return studies(c); case .day: return photoDays(c) } }
+    private var piles: [Pile] { let c = m.cards; switch tab { case .trip: return trips(c); case .tax: return taxYears(c, startMonth: m.settings.fyStart); case .receipts: return receiptMonths(c); case .study: return studies(c); case .day: return photoDays(c) } }
     var body: some View {
         let l = piles
         Scroll {
             HStack(alignment: .top) { VStack(alignment: .leading, spacing: 7) { Heading(parts: [("Files that ", false), ("belong together", true)]); Text("Found from the dates, places and names inside your files. Nothing is moved.").type(13).foregroundStyle(Tint.soft) }; Spacer(); if tab == .tax || tab == .receipts, !l.isEmpty { Button("Save All as a Zip…") { pack(l.flatMap(\.cards), String(localized: tab == .tax ? "Tax papers" : "Receipts")) }.buttonStyle(QuietButton(tint: Tint.green)).disabled(busy) } }
             Picker("Show", selection: $tab) { Text("Trips").tag(Pile.Sort.trip); Text("Tax years").tag(Pile.Sort.tax); Text("Receipts").tag(Pile.Sort.receipts); Text("Study").tag(Pile.Sort.study); Text("Photo days").tag(Pile.Sort.day) }.pickerStyle(.segmented).labelsHidden().fixedSize()
-            if tab == .tax || tab == .receipts, !m.money.asks.isEmpty { HStack(spacing: 10) { Text(m.money.asks.count == 1 ? "Totals are what you paid. 1 paper is not clear and not counted." : "Totals are what you paid. \(m.money.asks.count) papers are not clear and not counted.").type(12.5).foregroundStyle(Tint.soft); Button("Check Them") { m.page = .spending }.buttonStyle(LinkButton()) } }
             if l.isEmpty { Empty(title: "None found yet", text: empty) }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 270), spacing: 14)], alignment: .leading, spacing: 14) { ForEach(l) { p in PileCard(pile: p, open: { open = p }, pack: tab == .tax || tab == .receipts ? { pack(p.cards, p.title) } : nil) } }
         }.onReceive(NotificationCenter.default.publisher(for: .init("TidyTab"))) { if let t = $0.object as? Pile.Sort { tab = t } }
@@ -65,8 +64,8 @@ struct TogetherPage: View {
     private var empty: LocalizedStringKey { switch tab { case .trip: "Tickets and hotel bookings with dates make a trip here."; case .tax: "Bills, payslips, statements and tax forms with dates are put together by financial year."; case .receipts: "Receipts, bills and payments with dates are put together by month, with totals."; case .study: "Notes, papers and slides that share a topic are put together."; case .day: "Two or more photos from one day make a day here." } }
     private func pack(_ c: [Card], _ name: String) {
         let p = NSSavePanel(); p.nameFieldStringValue = "\(cleanStem(name)).zip"; p.allowedContentTypes = [.zip]; p.message = String(localized: "The zip holds a copy of each paper and a table with the totals. Your files stay where they are."); guard p.runModal() == .OK, let u = p.url else { return }
-        busy = true; let by: PackBy = tab == .tax ? .year : .month, fy = m.settings.fyStart, book = m.money.book
-        Task { defer { busy = false }; let r = await Task.detached { () -> Result<(count: Int, missed: [String]), Error> in Result { let t = u.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).zip"); defer { try? FileManager.default.removeItem(at: t) }; let r = try makePack(c, to: t.path, by: by, startMonth: fy, book: book); if FileManager.default.fileExists(atPath: u.path) { _ = try FileManager.default.replaceItemAt(u, withItemAt: t) } else { try FileManager.default.moveItem(at: t, to: u) }; return r } }.value
+        busy = true; let by: PackBy = tab == .tax ? .year : .month, fy = m.settings.fyStart
+        Task { defer { busy = false }; let r = await Task.detached { () -> Result<(count: Int, missed: [String]), Error> in Result { let t = u.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).zip"); defer { try? FileManager.default.removeItem(at: t) }; let r = try makePack(c, to: t.path, by: by, startMonth: fy); if FileManager.default.fileExists(atPath: u.path) { _ = try FileManager.default.replaceItemAt(u, withItemAt: t) } else { try FileManager.default.moveItem(at: t, to: u) }; return r } }.value
             switch r { case .success(let x): m.toast = Toast(text: String(localized: "Saved \(x.count) papers in \(u.lastPathComponent)"), detail: x.missed.isEmpty ? nil : String(localized: "\(x.missed.count) could not be read")); NSWorkspace.shared.activateFileViewerSelecting([u]); case .failure(let e): m.toast = Toast(text: String(localized: "The zip was not saved"), detail: plainError(e), bad: true) } }
     }
 }

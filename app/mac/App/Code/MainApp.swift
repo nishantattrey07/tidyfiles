@@ -48,7 +48,7 @@ enum MenuIcon {
         Task { try? await Task.sleep(for: .milliseconds(500)); let w = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
             if atLogin, m.settings.menuBar, !m.welcome { w?.close() } else if w?.isVisible != true { Windows.open("main") } }
     }
-    nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async { let page = r.notification.request.content.userInfo["page"] as? String; await MainActor.run { if page == "projects" { AppModel.shared.projects.openQuiet() } else if page == "today" { AppModel.shared.page = .today; Windows.open("main") } else { Windows.open("main") } } }
+    nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async { let page = r.notification.request.content.userInfo["page"] as? String; await MainActor.run { if page == "projects" { AppModel.shared.projects.openQuiet() } else { Windows.open("main") } } }
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { let s = AppModel.shared.settings; return !s.menuBar && !s.auto }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { Windows.open("main") }; return true }
@@ -101,7 +101,7 @@ struct MenuCommands: Commands {
         CommandGroup(after: .sidebar) {
             Button(model.sidebar ? "Hide Sidebar" : "Show Sidebar") { withAnimation(.snappy) { model.sidebar.toggle() } }.keyboardShortcut("s", modifiers: [.command, .control]); Divider()
             ForEach(Array(model.sources.prefix(5).enumerated()), id: \.element.id) { i, s in Button(s.name) { model.page = .folder(s.path) }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))) }
-            Button("All Files") { model.page = .all }.keyboardShortcut("6"); Button("Together") { model.page = .together }.keyboardShortcut("7"); Button("Spending") { model.page = .spending }; Button("Details") { model.page = .details }; Button("Today") { model.page = .today }.keyboardShortcut("8"); Button("History") { model.page = .history }.keyboardShortcut("9"); Button("Clean Up") { model.page = .clean }.keyboardShortcut("0"); Button("Code Projects") { model.page = .projects }.keyboardShortcut("p", modifiers: [.command, .shift]); Divider()
+            Button("All Files") { model.page = .all }.keyboardShortcut("6"); Button("Together") { model.page = .together }.keyboardShortcut("7"); Button("Today") { model.page = .today }.keyboardShortcut("8"); Button("History") { model.page = .history }.keyboardShortcut("9"); Button("Clean Up") { model.page = .clean }.keyboardShortcut("0"); Button("Code Projects") { model.page = .projects }.keyboardShortcut("p", modifiers: [.command, .shift]); Divider()
             Button("Larger Text") { model.settings.textScale = min(1.4, model.settings.textScale + 0.1) }.keyboardShortcut("+"); Button("Smaller Text") { model.settings.textScale = max(0.9, model.settings.textScale - 0.1) }.keyboardShortcut("-"); Divider()
         }
         CommandGroup(replacing: .help) { Button("See It Work on Practice Files") { Windows.open("main"); Task { await model.startPractice() } }; Button("Show the Undo Records in Finder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: model.mover.runs) } }

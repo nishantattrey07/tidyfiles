@@ -16,29 +16,28 @@ public let TAX_KINDS: Set<String> = ["tax", "payslip", "statement", "invoice", "
 private let rxCheckIn = Rx(#"(?:check-?in|arrival)[^\n]{0,24}$"#), rxTopic = Rx(any: #"\b(lecture|notes?|chapter|unit|week|assignment|homework|exercise|part|module|slides?|quiz|exam|paper|question|semester|sem|class|\d+)\b"#)
 
 /// Tickets and hotel bookings that touch each other make a trip.
-public func trips(_ cards: [Card], book: MoneyBook? = nil) -> [Pile] {
-    let book = book ?? MoneyBook(papers: cards)
+public func trips(_ cards: [Card]) -> [Pile] {
     let l = cards.filter { ["ticket", "hotel"].contains($0.kind) && $0.date != nil }.sorted { $0.date! < $1.date! }
     var groups: [[Card]] = []
     for c in l { if let last = groups.last?.last, dayNo(c.date!) - dayNo(last.date!) <= 9 { groups[groups.count - 1].append(c) } else { groups.append([c]) } }
     return groups.map { g in
         let a = g.first!.date!, b = g.last!.date!, r = g.lazy.compactMap { route($0.text) ?? route($0.name) }.first
         let paid = cards.filter { PAID_KINDS.contains($0.kind) && $0.date != nil && $0.date! >= a && $0.date! <= b && ["Uber", "Ola", "Rapido", "Airbnb", "Booking.com", "OYO", "MakeMyTrip", "Goibibo"].contains($0.sender ?? "") }
-        return Pile(id: "trip-\(a)", sort: .trip, title: r.map { "Trip to \($0.to)" } ?? (g.first { $0.kind == "hotel" }?.sender.map { "Stay at \($0)" } ?? "Trip in \(monthName(a))"), detail: span(a, b), from: a, to: b, cards: g + paid, totals: book.total(g + paid))
+        return Pile(id: "trip-\(a)", sort: .trip, title: r.map { "Trip to \($0.to)" } ?? (g.first { $0.kind == "hotel" }?.sender.map { "Stay at \($0)" } ?? "Trip in \(monthName(a))"), detail: span(a, b), from: a, to: b, cards: g + paid, totals: sums(onePerPayment((g + paid).filter { $0.amount != nil })))
     }.reversed()
 }
-public func taxYears(_ cards: [Card], startMonth: Int = 4, book: MoneyBook? = nil) -> [Pile] {
-    let book = book ?? MoneyBook(papers: cards)
-    return Dictionary(grouping: book.dated(cards, TAX_KINDS)) { financialYear($0.day, startMonth: startMonth) }.map { fy, x in
-        let x = x.sorted { $0.day < $1.day }, s = x.map(\.card), c = s; let own = c.filter { $0.kind == "tax" }.count
-        return Pile(id: "tax-\(fy)", sort: .tax, title: fy, detail: "\(c.count) papers\(own > 0 ? ", \(own) of them tax forms" : "")", from: x.first!.day, to: x.last!.day, cards: s, totals: book.paid(c))
+public func taxYears(_ cards: [Card], startMonth: Int = 4) -> [Pile] {
+    let l = cards.filter { TAX_KINDS.contains($0.kind) && $0.date != nil }
+    return Dictionary(grouping: l) { financialYear($0.date!, startMonth: startMonth) }.map { fy, c in
+        let s = c.sorted { $0.date! < $1.date! }; let own = c.filter { $0.kind == "tax" }.count
+        return Pile(id: "tax-\(fy)", sort: .tax, title: fy, detail: "\(c.count) papers\(own > 0 ? ", \(own) of them tax forms" : "")", from: s.first!.date!, to: s.last!.date!, cards: s, totals: sums(onePerPayment(c.filter { PAID_KINDS.contains($0.kind) && $0.amount != nil })))
     }.sorted { $0.id > $1.id }
 }
-public func receiptMonths(_ cards: [Card], book: MoneyBook? = nil) -> [Pile] {
-    let book = book ?? MoneyBook(papers: cards)
-    return Dictionary(grouping: book.dated(cards, PAID_KINDS)) { $0.day.head(7) }.map { ym, x in
-        let x = x.sorted { $0.day < $1.day }, c = x.map(\.card)
-        return Pile(id: "month-\(ym)", sort: .receipts, title: monthName(ym), detail: "\(c.count) \(c.count == 1 ? "paper" : "papers")", from: x.first!.day, to: x.last!.day, cards: c, totals: book.paid(c))
+public func receiptMonths(_ cards: [Card]) -> [Pile] {
+    let l = cards.filter { PAID_KINDS.contains($0.kind) && $0.date != nil }
+    return Dictionary(grouping: l) { $0.date!.head(7) }.map { ym, c in
+        let s = c.sorted { $0.date! < $1.date! }, use = onePerPayment(c.filter { $0.amount != nil })
+        return Pile(id: "month-\(ym)", sort: .receipts, title: monthName(ym), detail: "\(c.count) \(c.count == 1 ? "paper" : "papers")", from: s.first!.date!, to: s.last!.date!, cards: s, totals: sums(use))
     }.sorted { $0.id > $1.id }
 }
 /// Notes, papers and slides that share a topic word in their titles.
@@ -67,18 +66,18 @@ public func photoDays(_ cards: [Card]) -> [Pile] {
 
 public func csvField(_ s: String) -> String { let t = "=+-@\t".contains(s.first ?? " ") ? "'\(s)" : s; return t.contains(where: { ",\"\n".contains($0) }) ? "\"\(t.replacingOccurrences(of: "\"", with: "\"\""))\"" : t }
 /// The table: one line for each paper, then a total for each currency.
-public func csv(_ cards: [Card], startMonth: Int = 4, book: MoneyBook? = nil) -> String {
+public func csv(_ cards: [Card], startMonth: Int = 4) -> String {
     var l = ["Date,Year,Kind,From,Amount,Currency,File"]
     for c in cards.sorted(by: { $0.day < $1.day }) { l.append([c.day, financialYear(c.day, startMonth: startMonth), c.label, c.sender ?? "", c.amount.map { String(format: "%.2f", $0.value) } ?? "", c.amount?.sign.trimmingCharacters(in: .whitespaces) ?? "", c.name].map(csvField).joined(separator: ",")) }
-    let t = (book ?? MoneyBook(papers: cards)).paid(cards); if !t.isEmpty { l.append("") }
-    for m in t { l.append("Total,,,,\(String(format: "%.2f", m.value)),\(m.sign.trimmingCharacters(in: .whitespaces)),Paid: each payment counted once") }
+    let t = sums(onePerPayment(cards.filter { PAID_KINDS.contains($0.kind) && $0.amount != nil })); if !t.isEmpty { l.append("") }
+    for m in t { l.append("Total,,,,\(String(format: "%.2f", m.value)),\(m.sign.trimmingCharacters(in: .whitespaces)),Each payment counted once") }
     return "\u{FEFF}" + l.joined(separator: "\r\n") + "\r\n"
 }
 public enum PackBy: String, CaseIterable, Sendable { case month, year }
 /// Makes the zip. The files themselves stay where they are. Says how many went in, and which could not be read.
-public func makePack(_ cards: [Card], to path: String, by: PackBy, startMonth: Int = 4, book: MoneyBook? = nil, disk: Disk = Disk()) throws -> (count: Int, missed: [String]) {
+public func makePack(_ cards: [Card], to path: String, by: PackBy, startMonth: Int = 4, disk: Disk = Disk()) throws -> (count: Int, missed: [String]) {
     let z = try ZipWriter(new: path, disk: disk); var used = Set<String>(), missed: [String] = [], n = 0
-    try z.add("Summary.csv", Data(csv(cards, startMonth: startMonth, book: book).utf8))
+    try z.add("Summary.csv", Data(csv(cards, startMonth: startMonth).utf8))
     for c in cards.sorted(by: { $0.day < $1.day }) {
         guard c.size < 400_000_000, !disk.walls.coversReally(c.path), let d = FileManager.default.contents(atPath: c.path) else { missed.append(c.name); continue }
         let f = by == .month ? c.day.head(7) : financialYear(c.day, startMonth: startMonth) + "/" + (KINDS[c.kind]?.plural.capitalized ?? "Papers"); var name = "\(f)/\(c.name)", k = 2

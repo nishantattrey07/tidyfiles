@@ -3,8 +3,9 @@ import Observation
 import ServiceManagement
 import SwiftUI
 import TidyEngine
+import UserNotifications
 
-enum Page: Hashable { case folder(String), search, all, together, spending, details, map, projects, today, history, clean, rules }
+enum Page: Hashable { case folder(String), search, all, together, map, projects, today, history, clean, rules }
 
 /// One folder on the sort page.
 @MainActor @Observable final class Desk: Identifiable {
@@ -74,11 +75,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     /// New files that wait for the next auto-sort, for each folder, and when that is.
     var held: [String: Int] = [:]; var sortingHeld = false; var nextText = ""; @ObservationIgnored var autoTimer: Task<Void, Never>?; @ObservationIgnored private var recount: Task<Void, Never>?
     @ObservationIgnored private(set) lazy var projects = ProjectsModel(self)
-    @ObservationIgnored private(set) lazy var money = MoneyModel(self)
-    @ObservationIgnored private(set) lazy var reminders = RemindersModel(self)
     /// Goes up when any file's card changed.
     var changes: Int { stamp }
-    func noteChange() { touch() }
     /// Runs that filed files. Folders cleared from code projects are in History only.
     var filings: [Run] { runs.filter { $0.kind != "code" } }
 
@@ -88,6 +86,15 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         store = Store(support: support); PrivateFolders.shared.load(support: support); mover = Mover(support: support); settings = store.load(Prefs.self, "settings.json") ?? Prefs()
     }
     var support: String { store.support }
+    /// Takes back the reminders of the page that is gone, then its saved data. The reminders first: the saved data tells that there may be some.
+    private func dropRetired() async {
+        // A test never touches the notifications of the installed app: both have the same name for macOS.
+        if !Shots.on, !Speed.on, ProcessInfo.processInfo.environment["TIDYFILES_SUPPORT"] == nil {
+            let c = UNUserNotificationCenter.current(); c.removePendingNotificationRequests(withIdentifiers: retiredNotices(await c.pendingNotificationRequests().map(\.identifier)))
+            c.removeDeliveredNotifications(withIdentifiers: retiredNotices(await c.deliveredNotifications().map(\.request.identifier)))
+        }
+        store.dropRetired()
+    }
     var sources: [Source] { settings.sources }
     func desk(_ root: String) -> Desk { if let d = desks[root] { return d }; let d = Desk(root); desks[root] = d; return d }
     /// What a folder is called on the page. The practice folder has a name of its own.
@@ -97,7 +104,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     // MARK: Start
 
     func begin() {
-        voiceReady = Voice.ready(settings.speech); showPrivates()
+        voiceReady = Voice.ready(settings.speech); showPrivates(); if store.hasRetired { Task { await dropRetired() } }
         settings.memory.dropUnmarked(); bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
         checkRules(); let fixed = mover.recoverAll(); runs = mover.list()
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
@@ -111,7 +118,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if settings.sources.isEmpty { welcome = true } else { page = .folder(settings.sources[0].path); watch(); Task { await indexAll(); await learnFromFinder() } }
         applyLook()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { n in let p = (n.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL)?.path; MainActor.assumeIsolated { if let p { self.mounted(p) } } }
-        Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(90)); await projects.remindIfDue(); if money.counted { await reminders.refresh() }; try? await Task.sleep(for: .seconds(3600)) } }
+        Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(90)); await projects.remindIfDue(); try? await Task.sleep(for: .seconds(3600)) } }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { if !self.sortingHeld { self.planAuto() } } }
         for v in (try? disk.list("/Volumes")) ?? [] { mounted("/Volumes/\(v)") }
     }
@@ -402,14 +409,11 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if q.isEmpty { found = []; return }
         searchTask = Task { try? await Task.sleep(for: .milliseconds(140)); if Task.isCancelled { return }; await look(q) }
     }
-    /// New numbers on the Spending page: an answer that uses them is made again.
-    func answerAgain() { let q = query.trimmingCharacters(in: .whitespaces); if answer != nil, asksWhatIPaid(q) { searchTask?.cancel(); searchTask = Task { await look(q) } } }
     func look(_ q: String) async {
         let i = await ready(), m = meaning, on = settings.meaning; order = parseOrder(q, i.docs)
-        let r = await Task.detached(priority: .userInitiated) { search(i, q, meaning: on ? m.closeness(q) : nil, limit: asksWhatIPaid(q) ? .max : 60) }.value; if Task.isCancelled { return } // a sum needs every paper, not the best 60
-        found = Array(r.prefix(60)); guard isQuestion(q) else { return }
-        if asksWhatIPaid(q) { while !money.counted { try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return } } }
-        answer = TidyEngine.answer(q, r, book: money.book)
+        let r = await Task.detached(priority: .userInitiated) { search(i, q, meaning: on ? m.closeness(q) : nil) }.value; if Task.isCancelled { return }
+        found = r; guard isQuestion(q) else { return }
+        answer = TidyEngine.answer(q, r)
         // The model may say it better, but only with numbers that are really in the files.
         if settings.appleModel, modelState == .ready, !r.isEmpty, answer?.quote == true || answer?.text.hasPrefix("The closest") == true {
             answering = true; defer { answering = false }; let p = askPrompt(q, r)
@@ -467,7 +471,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         await pool.rest()
     }
     private func keep(_ c: Card) { shelf.put(c) }
-    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); prints.forget(); let m = maker; Task { await m.forget() }; money.forget(); saveCards() }
+    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); prints.forget(); let m = maker; Task { await m.forget() }; saveCards() }
     private func addRename(_ c: Card) { rename = resettle(rename + renameTray([c], ctx: ctx)) }
     func resettle(_ l: [TrayItem]) -> [TrayItem] { Dictionary(grouping: l, by: { dirOf($0.id) }).flatMap { settle($1, root: $0, existing: [], disk: disk) }.sorted { $0.card.name.localizedStandardCompare($1.card.name) == .orderedAscending } }
     func renameNow() async {
