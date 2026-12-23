@@ -67,7 +67,7 @@ public func scan(_ root: String, disk: Disk = Disk(), settle: Double = 5000, now
         if rxSecret.test(n) || (extOf(n) == "key" && s.size < 65536) { skip(n, "May be a key or password file", "secret"); continue } // real Keynote files are bigger
         if s.cloudOnly { skip(n, "Only in the cloud, not on this Mac", "cloud"); continue }
         if now - s.mtime < settle, now >= s.mtime { skip(n, "It changed a moment ago, so it may still be saving", "partial"); continue }
-        out.files.append(withStat(FileInfo(path: p), s))
+        var f = withStat(FileInfo(path: p), s); f.site = disk.site(p); out.files.append(f)
     }
     return out
 }
@@ -83,7 +83,7 @@ public func walk(_ root: String, disk: Disk = Disk(), maxDepth: Int = 6, maxFile
             let p = join(join(root, rel), n)
             guard let s = try? disk.stat(p), !s.isLink else { continue }
             if s.isDir { if !isBundle(n), holding || n != HOLDING, n != "node_modules", depth < maxDepth { queue.append((join(rel, n), depth + 1)) } }
-            else if s.isFile, !rxSecret.test(n), !isPartial(n) { out.append(withStat(FileInfo(path: p, folder: rel), s)) }
+            else if s.isFile, !rxSecret.test(n), !isPartial(n) { var f = withStat(FileInfo(path: p, folder: rel), s); f.site = disk.site(p); out.append(f) }
         }
     }
     return out

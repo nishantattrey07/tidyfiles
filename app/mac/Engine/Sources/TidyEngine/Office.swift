@@ -23,6 +23,7 @@ public func readOffice(_ data: Data, ext: String) -> Reading {
         guard let x = z.text("word/document.xml") else { r.problem = "it has no text part"; return r }
         r.text = String(plain(xml: x).prefix(CAP))
         if let h = rxHeading.first(String(x.prefix(400_000))) { let t = plain(xml: h[0]); if !t.isEmpty { r.title = t } }
+        if goodTitle(r.title) == nil { r.title = headline(r.text) } // many people make a heading by hand, without the heading style
     case "xlsx":
         let shared = z.text("xl/sharedStrings.xml").map { rxSI.all($0).map { rxT.all($0[1]).map { plain(xml: $0[1]) }.joined() } } ?? []
         var lines: [String] = []

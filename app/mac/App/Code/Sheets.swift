@@ -156,7 +156,7 @@ struct ViewerSheet: View {
     @ViewBuilder private func side(_ c: Card) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             place(c)
-            VStack(alignment: .leading, spacing: 6) { fact("Kind", c.label); fact("From", c.sender); fact("Date", niceDate(c.day)); fact("Amount", c.amount?.text); fact("Shows", c.about); fact("Calendar", c.event); fact("Camera", c.camera); fact("Size", sizeText(c.size)); fact("Length", c.duration.map(clock)) }
+            VStack(alignment: .leading, spacing: 6) { fact("Kind", c.label); fact("From", c.sender); fact("Website", c.site); fact("Date", niceDate(c.day)); fact("Amount", c.amount?.text); fact("Shows", c.about); fact("Calendar", c.event); fact("Camera", c.camera); fact("Size", sizeText(c.size)); fact("Length", c.duration.map(clock)) }
             Flow(spacing: 8) {
                 if c.text.count > 200 { Button("Sum It Up") { Task { await sumUp(c) } }.buttonStyle(QuietButton()).disabled(busy) }
                 if c.text.count > 20 { Menu("Translate") { ForEach(["en", "hi", "es", "de", "fr", "ja"], id: \.self) { l in Button { source = String(c.text.prefix(3000)); busy = true; translated = ""; let t = Locale.Language(identifier: l); if config?.target == t { config?.invalidate() } else { config = .init(target: t) } } label: { Text(verbatim: Locale(identifier: l).localizedString(forLanguageCode: l)?.capitalizedFirst ?? l) } } }.menuStyle(.button).buttonStyle(QuietButton()).fixedSize() }

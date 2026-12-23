@@ -30,6 +30,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "settings" { m.welcome = false; await settings(); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
         await wait(2.6); await snap("01-welcome")
         await m.startPractice(); let r = m.practiceRoot, d = m.desk(r); note("read: \(d.items.count) files, \(d.ready.count) ready, \(d.waiting.count) to check, \(d.copies.count) copies; model: \(m.modelState)")
@@ -56,6 +57,17 @@ import TidyEngine
         note("memory: \(memory()) MB")
         if let n = ProcessInfo.processInfo.environment["TIDYFILES_MANY"].flatMap(Int.init) { await many(m, n) }
         await updates()
+    }
+    /// Marks three copied practice files as downloads from made-up websites, and shows where that is seen.
+    private static func sites(_ m: AppModel) async {
+        await m.startPractice(); let r = m.practiceRoot
+        for (n, s) in [("invoice.pdf", "https://billing.bluebark.example/i/1?key=secret"), ("download.pdf", "https://www.bluebark.example/files"), ("Inkpot-2.1.dmg", "https://inkpot.example/get")] { if let d = try? PropertyListSerialization.data(fromPropertyList: [s, s], format: .binary, options: 0) { _ = d.withUnsafeBytes { setxattr(join(r, n), "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, d.count, 0, 0) } } }
+        await m.read(r); await wait(1); note("sites: \(m.cards.compactMap { c in c.site.map { "\(c.name): \($0)" } }.sorted())")
+        if let x = try? parseRule("files from inkpot.example go to Drawing tools") { m.settings.rules.append(x); await wait(2); note("sites: with a rule, the installer goes to \(m.desk(r).items.first { $0.card.name == "Inkpot-2.1.dmg" }?.folder ?? "nowhere")") }
+        m.page = .all; await wait(1); await snap("70-sites-all-files")
+        if let c = m.cards.first(where: { $0.name == "invoice.pdf" }) { m.viewer = ViewerState(cards: [c], at: 0); await wait(1.5); await snap("71-sites-viewer"); m.viewer = nil }
+        if let i = m.desk(r).items.first(where: { $0.card.name == "Inkpot-2.1.dmg" }) { m.page = .folder(r); m.why = WhyState(item: i); await wait(1); await snap("72-sites-why"); m.why = nil }
+        await m.look("bluebark"); note("sites: search finds \(m.found.map(\.card.name).sorted())")
     }
     /// Stops in the middle of reading, as when you quit, and then takes the folder away while it is read. Made-up files only.
     private static func saving(_ m: AppModel) async {

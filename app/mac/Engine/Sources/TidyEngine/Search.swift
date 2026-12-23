@@ -5,9 +5,9 @@ import Foundation
 /// What the app remembers about a file it has read.
 public struct Card: Codable, Hashable, Identifiable, Sendable {
     public var path: String; public var name: String; public var folder: String; public var root: String; public var ext: String; public var group: String; public var size: Int64; public var mtime: Double; public var birth: Double; public var inode: UInt64
-    public var kind = "note"; public var label = "Document"; public var date: String? = nil; public var amount: Money? = nil; public var sender: String? = nil; public var title: String? = nil; public var text = ""; public var about: String? = nil; public var segments: [Segment] = []; public var duration: Double? = nil; public var look: Look? = nil; public var photoGroup: String? = nil; public var vecs: [[Int8]] = []; public var readAt = 0.0; public var event: String? = nil; public var takenDate: String? = nil; public var takenTime: String? = nil; public var pages = 0; public var how: String? = nil; public var locked = false; public var problem: String? = nil; public var labels: [String] = []; public var says: ModelSays? = nil; public var ownTitle: String? = nil; public var sawAbout: String? = nil; public var camera: String? = nil; public var place: String? = nil
+    public var kind = "note"; public var label = "Document"; public var date: String? = nil; public var amount: Money? = nil; public var sender: String? = nil; public var title: String? = nil; public var text = ""; public var about: String? = nil; public var segments: [Segment] = []; public var duration: Double? = nil; public var look: Look? = nil; public var photoGroup: String? = nil; public var vecs: [[Int8]] = []; public var readAt = 0.0; public var event: String? = nil; public var takenDate: String? = nil; public var takenTime: String? = nil; public var pages = 0; public var how: String? = nil; public var locked = false; public var problem: String? = nil; public var labels: [String] = []; public var says: ModelSays? = nil; public var ownTitle: String? = nil; public var sawAbout: String? = nil; public var camera: String? = nil; public var place: String? = nil; public var site: String? = nil
     public var id: String { path }
-    public init(_ f: FileInfo, root: String) { path = f.path; name = f.name; folder = f.folder; self.root = root; ext = f.ext; group = f.group; size = f.size; mtime = f.mtime; birth = f.birth; inode = f.inode }
+    public init(_ f: FileInfo, root: String) { path = f.path; name = f.name; folder = f.folder; self.root = root; ext = f.ext; group = f.group; size = f.size; mtime = f.mtime; birth = f.birth; inode = f.inode; site = f.site }
     /// Keep what was read. Long texts are cut: the start of a paper says what it is.
     public mutating func keep(_ r: Reading) {
         text = String(r.text.prefix(20000)); ownTitle = r.title; pages = r.pages; how = r.how; takenDate = r.takenDate; takenTime = r.takenTime; locked = r.locked; problem = r.problem; sawAbout = r.about; labels = r.labels; photoGroup = r.photoGroup; segments = r.segments; duration = r.duration; look = r.look; camera = r.camera; place = r.place
@@ -21,7 +21,7 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
     public mutating func label(_ s: Suggestion) { kind = s.kind; label = s.label; date = s.date; amount = s.amount; sender = s.sender; title = s.title ?? ownTitle }
     /// The day this file is about: the date on the paper, the day of the photo, or the day it was saved.
     public var day: String { date ?? takenDate ?? dateInName(name) ?? isoLocal(ms: mtime) }
-    public var info: FileInfo { var f = FileInfo(path: path, folder: folder); f.size = size; f.mtime = mtime; f.birth = birth; f.inode = inode; return f }
+    public var info: FileInfo { var f = FileInfo(path: path, folder: folder); f.size = size; f.mtime = mtime; f.birth = birth; f.inode = inode; f.site = site; return f }
 }
 
 // Words that mean nearly the same on everyday papers. English, Hindi and common short forms.
@@ -111,7 +111,7 @@ public struct WordIndex: Sendable {
     public init(_ docs: [Card]) {
         self.docs = docs
         for (i, d) in docs.enumerated() {
-            let k = KINDS[d.kind]?.label ?? "", t = tokens("\(d.name) \(d.name) \(d.folder) \(k) \(d.label) \(d.sender ?? "") \(d.sender ?? "") \(d.title ?? "") \(d.title ?? "") \(d.about ?? "") \(d.event ?? "") \(d.text.prefix(12000))")
+            let k = KINDS[d.kind]?.label ?? "", t = tokens("\(d.name) \(d.name) \(d.folder) \(k) \(d.label) \(d.sender ?? "") \(d.sender ?? "") \(d.title ?? "") \(d.title ?? "") \(d.about ?? "") \(d.event ?? "") \(d.site ?? "") \(d.text.prefix(12000))")
             len.append(Float(t.count)); var c: [String: Float] = [:]
             for w in t { c[w, default: 0] += 1 }
             for (w, n) in c { post[w, default: []].append((Int32(i), n)) }
@@ -194,8 +194,8 @@ public func search(_ index: WordIndex, _ q: String, meaning: ((Card) -> Double)?
     return got.sorted { $0.value.s != $1.value.s ? $0.value.s > $1.value.s : $0.key < $1.key }.prefix(limit).map { i, g in
         let d = docs[i], found = g.w.map(\.found)
         var why: [String] = []
-        let name = fold(d.name), text = fold(String(d.text.prefix(12000))), rest = fold("\(d.sender ?? "") \(d.title ?? "") \(d.about ?? "") \(d.event ?? "")")
-        for (a, w) in g.w.prefix(3) { let same = a == w ? "" : " for “\(a)”"; why.append(name.contains(w) ? "“\(w)” in the name\(same)" : text.contains(w) ? "“\(w)” \(d.duration != nil ? "is said in it" : "in the text")\(same)" : rest.contains(w) ? "“\(w)” in what it shows\(same)" : "It is a \(d.label.lowercased())") }
+        let name = fold(d.name), text = fold(String(d.text.prefix(12000))), rest = fold("\(d.sender ?? "") \(d.title ?? "") \(d.about ?? "") \(d.event ?? "")"), site = d.site ?? ""
+        for (a, w) in g.w.prefix(3) { let same = a == w ? "" : " for “\(a)”"; why.append(name.contains(w) ? "“\(w)” in the name\(same)" : text.contains(w) ? "“\(w)” \(d.duration != nil ? "is said in it" : "in the text")\(same)" : rest.contains(w) ? "“\(w)” in what it shows\(same)" : site.contains(w) ? "Downloaded from \(site)" : "It is a \(d.label.lowercased())") }
         if g.bm, !g.bw || why.isEmpty { why.append("Close in meaning") }
         if Q.from != nil { why.append("Date \(niceDate(d.day))") }
         return Found(card: d, score: g.s, byWords: g.bw, byMeaning: g.bm, reasons: Array(NSOrderedSet(array: why).array as! [String]), snippet: snippet(d.text, found), moment: d.segments.first { seg in let t = fold(seg.text); return found.contains { t.contains($0) } }, asked: g.w.map(\.asked))

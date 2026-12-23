@@ -90,6 +90,20 @@ public struct NameParts {
 private let rxTwoCase = Rx(#"^[A-Z][a-z]"#), rxKeepCap = Rx(#"^(Aadhaar|Form|Income)"#)
 private let rxAY = Rx(#"(?:assessment year|a\.?y\.?|निर्धारण वर्ष)[^\d]{0,12}(20\d{2})\s*-\s*(?:20)?(\d{2})"#)
 
+private let rxWorkWord = Rx(any: #"^(?:(?:weekly|monthly|quarterly|annual|daily|draft|final|team|project|general)\s+)*(?:minutes(?: of (?:the |a )?meeting)?|meeting (?:notes|minutes)|notes|mom|(?:status |progress )?(?:report|update)|proposal|plan|specification|spec|scope(?: of work)?|agenda|action items?|attendees|present|apologies|next steps|decisions?|summary|executive summary|introduction|overview|background|deliverables|timeline|budget|milestones|(?:key )?findings|recommendations|conclusions?|contents|table of contents)\s*[:.-]*$"#)
+private let rxField = Rx(any: #"^[\p{L} ]{2,24}:|^(next|last|previous) (meeting|review|call)\b"#), rxSentence = Rx(#"[.!?;,]$"#)
+/// A title that says which meeting, plan or report it is. "Minutes of the meeting" alone fits a hundred files, so the line with the subject comes with it.
+func workTitle(_ raw: String?, _ text: String, _ label: String) -> String? {
+    let own = goodTitle(raw); if let own, !rxWorkWord.test(own) { return own }
+    let lines = text.split(separator: "\n").prefix(14).map { squash(String($0)) }
+    let subject = lines.prefix(8).first { l in
+        !rxWorkWord.test(l) && !rxField.test(l) && !rxSentence.test(l) && !(l.first?.isNumber ?? true) && l.count <= 70 && words(l).count >= 2 && words(l).count <= 10 && findDates(l).isEmpty && goodTitle(l) != nil
+    }
+    let head = lines.prefix(3).first { rxWorkWord.test($0) && words($0).count >= 2 } ?? label
+    let what = head == head.uppercased() ? cap1(head.lowercased()) : head
+    return subject.map { "\($0) - \(what.prefix(1).lowercased() + what.dropFirst())" } ?? what
+}
+
 /// Put a new name together from what was read. Nil when there is nothing better than the old name.
 public func composeName(_ p: NameParts, dateAt: DateAt = .start) -> String? {
     guard let K = KINDS[p.kind] else { return nil }
@@ -97,7 +111,7 @@ public func composeName(_ p: NameParts, dateAt: DateAt = .start) -> String? {
     var main = "", facts = 0, when = p.date
     let sub = subtype(kind, p.text), what = sub ?? p.label ?? K.label
     func low(_ s: String) -> String { rxTwoCase.test(s) && !rxKeepCap.test(s) ? s.prefix(1).lowercased() + s.dropFirst() : s }
-    let title = goodTitle(p.title)
+    let title = ["meeting", "plan", "report"].contains(kind) ? workTitle(p.title, p.text, K.label) : goodTitle(p.title)
     if ["screenshot", "photo", "audio", "video", "screenrec", "design"].contains(kind) {
         when = p.takenDate ?? dateInName(p.name) ?? p.birth.map { isoLocal(ms: $0) }
         if let t = title {

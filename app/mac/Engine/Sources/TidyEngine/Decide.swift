@@ -4,7 +4,7 @@ public let SURE = 0.7
 
 /// A loose file on disk.
 public struct FileInfo: Codable, Hashable, Sendable {
-    public var name: String; public var ext: String; public var group: String; public var path: String; public var folder = ""; public var size: Int64 = 0; public var mtime = 0.0; public var birth = 0.0; public var inode: UInt64 = 0
+    public var name: String; public var ext: String; public var group: String; public var path: String; public var folder = ""; public var size: Int64 = 0; public var mtime = 0.0; public var birth = 0.0; public var inode: UInt64 = 0; public var site: String? = nil
     public init(path: String, folder: String = "") { self.path = path; name = baseOf(path); ext = extOf(name); group = groupOf(name); self.folder = folder }
 }
 public struct Segment: Codable, Hashable, Sendable { public var at: Double; public var text: String; public init(at: Double, text: String) { self.at = at; self.text = text } }
@@ -136,7 +136,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     // Folder: your rule first, then what you taught it, then the drawer for the kind.
     func named(_ f: String) -> String { ctx.folderNames[f] ?? f }
     var folder = named(K.folder), by: SplitBy?
-    let rule = ctx.rules.first { $0.on && matches($0.when, kind: kind, ext: file.ext, name: file.name, text: text, sender: sender ?? "") }
+    let rule = ctx.rules.first { $0.on && matches($0.when, kind: kind, ext: file.ext, name: file.name, text: text, sender: sender ?? "", site: file.site) }
     if let r = rule, r.then.leave { return Suggestion(kind: kind, label: K.label, conf: 1, sure: true, folder: "", stem: stemOf(file.name), renamed: false, why: ["Your rule: \(r.text)"], rule: r.id, leave: true) }
     if let r = rule, let f = r.then.folder { folder = named(f); by = r.then.by; conf = max(conf, 0.97); why.insert("Your rule: \(r.text)", at: 0) }
     else {
@@ -165,6 +165,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
         let used = [dateHit.map { "date \($0.iso)" }, amount.map { "total \($0.text)" }, sender.map { "from \($0)" }].compactMap { $0 }
         if !used.isEmpty { why.append("Name made from: \(used.joined(separator: ", "))") }
     }
+    if let s = file.site { why.append("Downloaded from \(s)") }
     if let h = read.how { why.append(HOW[h] ?? h) }
     return Suggestion(kind: kind, label: cap1(subtype(kind, text) ?? K.label), conf: (conf * 100).rounded() / 100, sure: conf >= SURE, folder: folder, stem: stem, renamed: renamed, why: why, date: date, amount: amount, sender: sender, title: title.map { squash($0).head(160) }, alt: alt, rule: rule?.id, proved: proved)
 }

@@ -5,22 +5,23 @@ import UniformTypeIdentifiers
 // MARK: All files
 
 struct AllFilesPage: View {
-    @Environment(AppModel.self) var m; @State private var folder: String?; @State private var sort = "new"; @State private var grid = true; @State private var picked = Set<String>(); @State private var last: String?; @State private var columns = 6; @FocusState private var focus: Bool
+    @Environment(AppModel.self) var m; @State private var folder: String?; @State private var site: String?; @State private var sort = "new"; @State private var grid = true; @State private var picked = Set<String>(); @State private var last: String?; @State private var columns = 6; @FocusState private var focus: Bool
     private var list: [Card] {
-        let l = m.cards.filter { folder == nil || (folder! == "" ? $0.folder.isEmpty : $0.folder == folder! || $0.folder.hasPrefix(folder! + "/")) }
+        let l = m.cards.filter { (folder == nil || (folder! == "" ? $0.folder.isEmpty : $0.folder == folder! || $0.folder.hasPrefix(folder! + "/"))) && (site == nil || $0.site == site) }
         switch sort { case "name": return l.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }; case "size": return l.sorted { $0.size > $1.size }; case "day": return l.sorted { $0.day > $1.day }; default: return l.sorted { $0.birth > $1.birth } }
     }
     var body: some View {
-        let l = list, tops = Dictionary(grouping: m.cards, by: { String($0.folder.split(separator: "/").first ?? "") }).mapValues(\.count).sorted { $0.key < $1.key }
+        let l = list, tops = Dictionary(grouping: m.cards, by: { String($0.folder.split(separator: "/").first ?? "") }).mapValues(\.count).sorted { $0.key < $1.key }, sites = Dictionary(grouping: m.cards.filter { $0.site != nil }, by: { $0.site! }).mapValues(\.count).sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(40)
         Scroll {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 7) { Heading(parts: [("Everything, ", false), ("in one place", true)]); Text("\(files(l.count)). Arrow keys to move, space to look, return to open.").type(13).foregroundStyle(Tint.soft) }; Spacer()
+                if !sites.isEmpty || site != nil { Picker("Website", selection: $site) { Text("Any website").tag(String?.none); ForEach(sites, id: \.key) { s, n in Text(verbatim: "\(s)  \(n.formatted())").tag(String?.some(s)) } }.labelsHidden().frame(maxWidth: 190).help(Text("Show only files downloaded from one website")) }
                 Picker("Order", selection: $sort) { Text("Newest first").tag("new"); Text("By date on it").tag("day"); Text("By name").tag("name"); Text("Largest first").tag("size") }.labelsHidden().fixedSize()
                 Picker("View", selection: $grid) { Image(systemName: "square.grid.2x2").tag(true).accessibilityLabel("Grid"); Image(systemName: "list.bullet").tag(false).accessibilityLabel("List") }.pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             Flow(spacing: 7) { chip(nil, String(localized: "All"), m.cards.count); ForEach(tops, id: \.key) { k, n in chip(k, k.isEmpty ? String(localized: "Loose") : k, n) } }
             if picked.count > 1 { HStack(spacing: 10) { Text("\(picked.count) chosen").type(12.5, .semibold).foregroundStyle(Tint.ink); Button("New Names…") { m.rename = m.resettle(renameTray(l.filter { picked.contains($0.path) }, ctx: m.ctx)); Windows.open("rename") }.buttonStyle(QuietButton()); Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(picked.map { URL(fileURLWithPath: $0) }) }.buttonStyle(QuietButton()); Button("Set Aside") { let c = l.filter { picked.contains($0.path) }.map { CleanItem(file: $0.info, reason: String(localized: "You chose it")) }; picked = []; Task { await m.setAside(c) } }.buttonStyle(QuietButton()); Button("Clear") { picked = [] }.buttonStyle(LinkButton(tint: Tint.soft)) } }
-            if l.isEmpty { Empty(title: "Nothing here yet", text: "Files show up as I read your folders.") }
+            if l.isEmpty { if site != nil { Empty(title: "No files here", text: "No file from this website is in this folder.") } else { Empty(title: "Nothing here yet", text: "Files show up as I read your folders.") } }
             if grid { LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 180), spacing: 12, alignment: .top)], spacing: 14) { ForEach(l) { c in cell(c, l) } }.onGeometryChange(for: Int.self) { max(1, Int(($0.size.width + 12) / 140)) } action: { columns = $0 } } else { LazyVStack(spacing: 2) { ForEach(l) { c in row(c, l) } }.padding(8).panel(16) }
         }.focusable().focusEffectDisabled().focused($focus).onAppear { focus = true }
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .space, .return], phases: [.down, .repeat]) { k in

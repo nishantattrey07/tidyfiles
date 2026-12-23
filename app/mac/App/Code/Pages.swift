@@ -127,5 +127,5 @@ struct RulesPage: View {
         }
     }
     private func add() { if case .success(let r) = read { m.settings.rules.append(r); text = "" } }
-    private func fits(_ r: Rule) -> Int { m.desks.values.flatMap(\.items).filter { matches(r.when, kind: $0.card.kind, ext: $0.card.ext, name: $0.card.name, text: $0.card.text, sender: $0.plan.sender ?? "") }.count }
+    private func fits(_ r: Rule) -> Int { m.desks.values.flatMap(\.items).filter { matches(r.when, kind: $0.card.kind, ext: $0.card.ext, name: $0.card.name, text: $0.card.text, sender: $0.plan.sender ?? "", site: $0.card.site) }.count }
 }

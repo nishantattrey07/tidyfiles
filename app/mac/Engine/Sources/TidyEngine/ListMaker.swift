@@ -4,8 +4,8 @@ import Foundation
 
 /// Everything about a file that a decision depends on. Labels and search vectors are results, so they are not here.
 public struct DecisionInput: Hashable, Sendable {
-    var name: String, ext: String, group: String, birth: Double, reading: Reading, says: ModelSays?
-    public init(_ c: Card) { name = c.name; ext = c.ext; group = c.group; birth = c.birth; reading = c.reading; says = c.says }
+    var name: String, ext: String, group: String, birth: Double, reading: Reading, says: ModelSays?, site: String?
+    public init(_ c: Card) { name = c.name; ext = c.ext; group = c.group; birth = c.birth; reading = c.reading; says = c.says; site = c.site }
 }
 
 public actor ListMaker {

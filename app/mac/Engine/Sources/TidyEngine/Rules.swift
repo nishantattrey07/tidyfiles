@@ -98,11 +98,11 @@ public func explain(_ when: Rule.When) -> String {
 public func explain(_ r: Rule) -> String { "\(explain(r.when)) → \(r.then.leave ? "left alone" : (r.then.folder ?? "") + (r.then.by.map { ", \($0.text)" } ?? ""))" }
 
 private let rxNameGap = Rx(#"[_\-.]+"#)
-public func matches(_ w: Rule.When, kind: String, ext: String, name: String, text: String = "", sender: String = "") -> Bool {
+public func matches(_ w: Rule.When, kind: String, ext: String, name: String, text: String = "", sender: String = "", site: String? = nil) -> Bool {
     if let k = w.kinds, !k.contains(kind) { return false }
     if let e = w.exts, !e.contains(ext) { return false }
     if let n = w.nameHas, !fold(name).contains(fold(n)) { return false }
-    if let s = w.sender { let x = fold(s); if ![sender, String(text.prefix(4000)), rxNameGap.sub(name, " ")].contains(where: { wordFind(Array(fold($0).utf8), Array(x.utf8)) >= 0 }) { return false } }
+    if let s = w.sender, !isFrom(site, s) { let x = fold(s); if ![sender, String(text.prefix(4000)), rxNameGap.sub(name, " ")].contains(where: { wordFind(Array(fold($0).utf8), Array(x.utf8)) >= 0 }) { return false } }
     if let t = w.textHas { let x = fold(t); if !fold(text).contains(x) && !fold(name).contains(x) { return false } }
     return true
 }

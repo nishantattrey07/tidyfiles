@@ -35,7 +35,7 @@ public func parseOrder(_ sentence: String, _ cards: [Card], now: Date = Date()) 
     let subject = dates != nil ? q.clean : rest, w = readSubject(subject)
     if w.isEmpty, before == nil, bigger == nil, folder == nil, dates == nil { return nil }
     let hits = cards.filter { c in
-        if !w.isEmpty, !matches(w, kind: c.kind, ext: c.ext, name: c.name, text: c.text, sender: c.sender ?? "") { return false }
+        if !w.isEmpty, !matches(w, kind: c.kind, ext: c.ext, name: c.name, text: c.text, sender: c.sender ?? "", site: c.site) { return false }
         if let b = before, max(c.mtime, c.birth) > b { return false }
         if let b = bigger, Double(c.size) < b { return false }
         if let f = folder, c.folder != f { return false }
