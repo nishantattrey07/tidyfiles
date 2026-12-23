@@ -77,31 +77,34 @@ struct Flow: Layout {
 
 /// ⌘K: search and commands from anywhere.
 struct Palette: View {
-    @Environment(AppModel.self) var m; @FocusState private var typing: Bool; @State private var at = 0
+    @Environment(AppModel.self) var m; @FocusState private var typing: Bool; @State private var at = 0; @State private var tall: CGFloat = 820; @State private var keyed = 0
     private struct Go: Identifiable { var id: String; var icon: String; var title: String; var words: String? = nil; var run: () -> Void }
-    private var goes: [Go] {
-        let q = fold(m.query); var l: [Go] = []
+    private var every: [Go] {
+        var l: [Go] = []
         if case .folder(let r) = m.page, m.desk(r).phase == .ready, !m.desk(r).ready.isEmpty { l.append(Go(id: "sort", icon: "square.grid.3x3.fill", title: String(localized: "Sort \(files(m.desk(r).ready.count)) in \(m.title(r))")) { Task { await m.sort(r) } }) }
         if let r = m.runs.first(where: { !$0.done.isEmpty }) { l.append(Go(id: "undo", icon: "arrow.uturn.backward", title: undoTitle(r), words: String(localized: "Undo the last sort (\(r.kind == "code" ? folders(r.done.count) : files(r.done.count)))")) { Task { await m.undo(r.id) } }) }
         l.append(Go(id: "auto", icon: "bolt", title: m.settings.auto ? String(localized: "Turn auto-sort off") : String(localized: "Turn auto-sort on")) { m.setAuto(!m.settings.auto) })
         l.append(Go(id: "private", icon: "lock", title: String(localized: "Make a folder private")) { m.privatesOpen = true })
         l.append(Go(id: "clean", icon: "sparkles", title: String(localized: "Find files you may not need")) { m.page = .clean }); l.append(Go(id: "code", icon: "hammer", title: String(localized: "Clear space in code projects")) { m.page = .projects }); l.append(Go(id: "history", icon: "clock.arrow.circlepath", title: String(localized: "Open History")) { m.page = .history }); l.append(Go(id: "together", icon: "rectangle.stack", title: String(localized: "Trips, tax years and receipts")) { m.page = .together }); l.append(Go(id: "map", icon: "square.split.bottomrightquarter", title: String(localized: "Open the File Map")) { m.page = .map }); l.append(Go(id: "rules", icon: "text.badge.checkmark", title: String(localized: "Write a rule")) { m.page = .rules }); l.append(Go(id: "add", icon: "plus", title: String(localized: "Add a folder")) { m.addFolder() })
-        return q.isEmpty ? l : l.filter { fold($0.words ?? $0.title).contains(q) } // the folder and the time do not count: "downloads" and Return must not undo a sort
+        return l
     }
+    /// The folder and the time of the last sort do not count: "downloads" and Return must not undo it.
+    private func matching(_ l: [Go]) -> [Go] { let q = fold(m.query); return q.isEmpty ? l : l.filter { fold($0.words ?? $0.title).contains(q) } }
     private func undoTitle(_ r: Run) -> String { let n = r.kind == "code" ? folders(r.done.count) : files(r.done.count); return r.inOneFolder ? String(localized: "Undo the last sort: \(m.title(r.root)), \(r.when()) (\(n))") : String(localized: "Undo the last sort: \(r.when()) (\(n))") }
     var body: some View {
-        @Bindable var m = m; let g = goes, files = m.query.isEmpty ? [] : Array(m.found.prefix(7)), n = g.count + files.count
+        @Bindable var m = m; let every = every, g = matching(every), high = max(420, CGFloat(every.count) * 42 + 10), top = min(96, max(24, tall - 24 - 58 - high)), files = m.query.isEmpty ? [] : Array(m.found.prefix(7)), n = g.count + files.count
+        // Every command fits: each is 36 high with 6 between them, under a search field of 58. In a low window the list sits higher; if that is not enough it scrolls, and the arrow keys take it along.
         VStack(spacing: 0) {
             HStack(spacing: 11) { Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(Tint.green); TextField("Find a file, ask a question, or say what to do", text: $m.query).textFieldStyle(.plain).type(17).focused($typing).onSubmit { go(g, files) }.onChange(of: m.query) { at = 0 } }.padding(18)
             if m.order != nil || m.answer != nil || n > 0 { Rectangle().fill(Tint.cardEdge).frame(height: 1) }
-            ScrollView { VStack(alignment: .leading, spacing: 6) {
+            ScrollViewReader { sc in ScrollView { VStack(alignment: .leading, spacing: 6) {
                 if let o = m.order { OrderCard(order: o) }; if let a = m.answer { AnswerCard(answer: a) }
-                ForEach(Array(g.enumerated()), id: \.element.id) { i, x in line(i, Image(systemName: x.icon), x.title, nil) { close(); x.run() } }
-                ForEach(Array(files.enumerated()), id: \.element.id) { i, f in Button { close(); m.viewer = ViewerState(cards: files.map(\.card), at: i, moment: f.moment?.at) } label: { HStack(spacing: 11) { Thumb(card: f.card, size: 28); Text(verbatim: f.card.name).type(13).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Spacer(); Text(verbatim: f.reasons.first ?? "").type(11).foregroundStyle(Tint.faint).lineLimit(1) }.padding(.horizontal, 10).frame(height: 40).background(RoundedRectangle(cornerRadius: 9).fill(at == g.count + i ? Tint.card : .clear)).contentShape(Rectangle()) }.buttonStyle(.plain) }
+                ForEach(Array(g.enumerated()), id: \.element.id) { i, x in line(i, Image(systemName: x.icon), x.title, nil) { close(); x.run() }.id("line \(i)") }
+                ForEach(Array(files.enumerated()), id: \.element.id) { i, f in Button { close(); m.viewer = ViewerState(cards: files.map(\.card), at: i, moment: f.moment?.at) } label: { HStack(spacing: 11) { Thumb(card: f.card, size: 28); Text(verbatim: f.card.name).type(13).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Spacer(); Text(verbatim: f.reasons.first ?? "").type(11).foregroundStyle(Tint.faint).lineLimit(1) }.padding(.horizontal, 10).frame(height: 40).background(RoundedRectangle(cornerRadius: 9).fill(at == g.count + i ? Tint.card : .clear)).contentShape(Rectangle()) }.buttonStyle(.plain).id("line \(g.count + i)") }
                 if n == 0, m.order == nil, m.answer == nil { Text("Nothing matches. Try “rename receipts from last month”.").type(12.5).foregroundStyle(Tint.soft).padding(14) }
-            }.padding(8) }.frame(maxHeight: 420).fixedSize(horizontal: false, vertical: true)
-        }.frame(width: 620).background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Tint.marble).shadow(color: .black.opacity(0.3), radius: 40, y: 18)).overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Tint.cardEdge)).padding(.top, 96).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).transition(.move(edge: .top).combined(with: .opacity))
-            .onAppear { typing = true }.onKeyPress(.downArrow) { at = min(max(0, n - 1), at + 1); return .handled }.onKeyPress(.upArrow) { at = max(0, at - 1); return .handled }
+            }.padding(8) }.frame(maxHeight: max(160, min(high, tall - top - 58 - 24))).fixedSize(horizontal: false, vertical: true).onChange(of: keyed) { sc.scrollTo("line \(at)") } }
+        }.frame(width: 620).background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Tint.marble).shadow(color: .black.opacity(0.3), radius: 40, y: 18)).overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Tint.cardEdge)).padding(.top, top).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 }.transition(.move(edge: .top).combined(with: .opacity))
+            .onAppear { typing = true }.onKeyPress(.downArrow) { at = min(max(0, n - 1), at + 1); keyed += 1; return .handled }.onKeyPress(.upArrow) { at = max(0, at - 1); keyed += 1; return .handled }
     }
     private func close() { m.palette = false }
     private func go(_ g: [Go], _ f: [Found]) { if at < g.count { close(); g[at].run() } else if at - g.count < f.count { close(); m.viewer = ViewerState(cards: f.map(\.card), at: at - g.count, moment: f[at - g.count].moment?.at) } else if !m.query.isEmpty { close(); m.page = .search } }

@@ -32,6 +32,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "commands" { m.welcome = false; await commands(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
         await wait(2.6); await snap("01-welcome")
         await m.startPractice(); let r = m.practiceRoot, d = m.desk(r); note("read: \(d.items.count) files, \(d.ready.count) ready, \(d.waiting.count) to check, \(d.copies.count) copies; model: \(m.modelState)")
@@ -95,6 +96,18 @@ import TidyEngine
         await test("late two.xyz", "auto-sort on, a name is being typed"); await snap("82-to-check-auto-on")
         if let l = list(), let v = l.documentView { v.scroll(NSPoint(x: 0, y: v.frame.height)); await wait(0.6); await snap("83-to-check-end") }
         m.setAuto(false); NotificationCenter.default.post(name: .init("TidyOpenCard"), object: nil); await wait(0.5); await snap("84-after-arrivals")
+    }
+    /// The command list with every line it can have, in a large and in a small window.
+    private static func commands(_ m: AppModel) async {
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) else { note("commands: no window"); return }
+        let made = join(m.support, "Demo/Downloads"); try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath
+        func bill(_ day: Int) { let p = join(r, "print (\(day)).txt"); try? "Nimbus Broadband\nTax invoice\nInvoice date: \(day) December 2026\nTotal: ₹1,\(day)78.00".write(toFile: p, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86400)], ofItemAtPath: p) }
+        for i in 1...4 { bill(i) }; m.settings.appleModel = false; m.settings.meaning = false; m.settings.motion = false; m.add(r); _ = await until(20) { m.desk(r).phase == .ready }; await m.sort(r); m.toast = nil; bill(5)
+        await m.read(r); note("commands: \(m.desk(r).ready.count) ready, \(m.runs.count) runs"); await wait(1.5); m.palette = true; await wait(0.8); await snap("85-commands"); m.palette = false; await wait(0.4)
+        w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true); await wait(0.8); m.palette = true; await wait(0.8); await snap("86-commands-small")
+        for _ in 0..<12 { if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: "\u{F701}", charactersIgnoringModifiers: "\u{F701}", isARepeat: false, keyCode: 125) { w.sendEvent(e) }; await wait(0.05) }
+        await wait(0.6); await snap("87-commands-small-end"); m.palette = false; await wait(0.4); w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true); await wait(0.5)
+        m.palette = true; m.query = "downloads"; await wait(1.2); await snap("88-commands-downloads"); m.query = ""; m.palette = false
     }
     /// Stops in the middle of reading, as when you quit, and then takes the folder away while it is read. Made-up files only.
     private static func saving(_ m: AppModel) async {
