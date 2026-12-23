@@ -32,6 +32,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "reminders" { m.welcome = false; await reminders(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "spending" { m.welcome = false; await spending(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "commands" { m.welcome = false; await commands(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
@@ -109,6 +110,22 @@ import TidyEngine
         for _ in 0..<12 { if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: "\u{F701}", charactersIgnoringModifiers: "\u{F701}", isARepeat: false, keyCode: 125) { w.sendEvent(e) }; await wait(0.05) }
         await wait(0.6); await snap("87-commands-small-end"); m.palette = false; await wait(0.4); w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true); await wait(0.5)
         m.palette = true; m.query = "downloads"; await wait(1.2); await snap("88-commands-downloads"); m.query = ""; m.palette = false
+    }
+    /// Bills and expiry dates on made-up papers. What would be said is only written in the log: a test never sends a notification.
+    private static func reminders(_ m: AppModel) async {
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) else { note("reminders: no window"); return }
+        let made = join(m.support, "Demo/Papers"); try? Disk().mkdirAll(join(made, "Kept")); let r = (made as NSString).resolvingSymlinksInPath
+        func day(_ n: Int) -> String { let f = DateFormatter(); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "d MMMM yyyy"; return f.string(from: Date(timeIntervalSinceNow: Double(n) * 86400)) }
+        func write(_ n: String, _ t: String) { let p = join(r, "Kept/\(n).txt"); try? t.write(toFile: p, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86400)], ofItemAtPath: p) }
+        write("broadband", "Orchid Telecom\nBroadband bill\nBill number 88120\nBill date \(day(-6))\nTotal payable ₹999.00\nDue date: \(day(5))"); write("power", "Harbour Electric Company\nElectricity bill\nBill number 5512\nBill date   Due date\n\(day(-16))   \(day(-2))\nNet amount payable ₹1,764.00")
+        write("water", "Lakeside Water Board\nWater bill\nBill number 310\nBill date: \(day(-9))\nAmount payable ₹420.00\nDue date: \(day(4))"); write("water paid", "Lakeside Water Board\nPayment receipt\nReceipt no 7001\n\(day(-3))\nAmount paid ₹420.00\nMode: net banking")
+        write("card", "River Bank\nCredit card statement\nStatement date: \(day(-8))\nTotal amount due ₹14,300.00\nMinimum amount due ₹715.00\nPayment due date: \(day(9))"); write("car insurance", "Banyan General Insurance\nMotor Insurance Policy\nPolicy schedule\nInsured: Asha Verma\nPeriod of insurance from \(day(-341)) to \(day(24))\nPremium ₹6,200.00")
+        write("passport", "REPUBLIC OF EXAMPLE\nPassport\nSurname VERMA\nGiven names ASHA\nDate of issue   Date of expiry\n\(day(-3600))   \(day(51))"); write("quote", "Lotus Interiors\nQuotation 77\nTotal ₹80,000.00\nValid until \(day(12))")
+        let c = m.reminders; m.settings.meaning = false; m.settings.motion = false; m.settings.appleModel = false; m.add(r, open: false); await m.indexAll(); m.page = .today; _ = await until(20) { c.all.count >= 5 }; await wait(1)
+        for d in c.all { note("reminders: \(d.sort) \(d.title), \(d.amount?.text ?? "no amount"), \(d.day)") }; note("reminders: off at first: \(!c.on && c.planned.isEmpty)"); await snap("96-coming-up"); c.turnOn(true); for n in c.planned { note("reminders: would say on \(n.id): \(n.title). \(n.body)") }
+        if let d = c.soon.first(where: { $0.sort == .card }) { c.finish(d); note("reminders: after Done: \(!c.planned.flatMap(\.keys).contains(d.id)), kept after a new start: \(RemindersModel(m).done.contains(d.id))") }
+        if let d = c.soon.first(where: { $0.card.name == "broadband.txt" }) { m.money.say(.paid, d.card); note("reminders: after I paid this it is gone: \(await until(5) { !c.all.contains { $0.id == d.id } })") }
+        await wait(0.5); await snap("97-coming-up-after"); w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 640), display: true); await wait(0.8); await snap("98-coming-up-small"); w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true); m.page = .spending; await wait(0.8); await snap("99-spending-due"); m.page = nil
     }
     /// The Spending page on made-up papers: pictures, your three answers, and how long the window is stuck with 1,500 papers more.
     private static func spending(_ m: AppModel) async {

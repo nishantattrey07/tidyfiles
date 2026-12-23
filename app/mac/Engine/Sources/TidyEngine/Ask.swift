@@ -45,10 +45,12 @@ private func whatIPaid(_ q: String, _ Q: Query, _ near: [Card], _ book: MoneyBoo
     let text = spent.count == 1 ? "\(sum)\(first.who.map { ", \($0)" } ?? "")\(first.day.map { ", on \(niceDate($0))" } ?? "")." : "\(sum) across \(spent.count) payments\(rxLast.test(Q.clean) ? first.day.map { ", on \(niceDate($0))" } ?? "" : "")."
     return Answer(text: text, note: notes.isEmpty ? nil : notes.joined(separator: " "), from: from)
 }
-private let rxIn = Rx(#"\b(received from|money received|you (have )?received|credited to|you requested)\b"#), rxOut = Rx(#"\b(paid to|sent to|you (have )?(paid|sent)|debited|requested money from you)\b"#), rxSide = Rx(#"(?:^|\n)\s*(to|from)\b"#)
+private let rxIn = Rx(#"\b(received from|money received|you (have )?received|credited to|you requested)\b"#), rxOut = Rx(#"\b(paid to|sent to|payment to|you (have )?(paid|sent)|debited|requested money from you)\b"#), rxSide = Rx(#"(?:^|\n)\s*(to|from)\b"#)
+private let rxFromLine = Rx(#"^\s*(from|paid by|debited from)\b"#)
 /// True for a picture of a UPI payment that came to you. The word that comes first counts: the rest of the page names the other side too.
-func cameToMe(_ c: Card) -> Bool {
-    guard c.kind == "upi" else { return false }; let t = fold(c.text)
+func cameToMe(_ c: Card, owner: [String] = []) -> Bool {
+    guard c.kind == "upi" else { return false }; let t = fold(c.text), me = owner.map { squash(fold($0)) }.filter { $0.count > 2 }
+    if t.split(separator: "\n").contains(where: { l in rxFromLine.test(String(l)) && me.contains { l.contains($0) } }) { return false } // it left your account
     if let i = rxIn.first(t)?.at { return (rxOut.first(t)?.at ?? .max) >= i }
     return !rxOut.test(t) && rxSide.first(t)?[1] == "from"
 }

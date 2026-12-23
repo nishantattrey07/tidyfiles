@@ -91,7 +91,7 @@ public func moneyLine(_ c: Card, says: MoneyMeaning?, owner: [String], fix: Mone
     }
     if s.statement, fix != .sent { return out(.notCounted, "A statement repeats other payments") } // also when you paid it: its purchases have papers of their own
     switch fix { case .paid: return out(.spent, "You said you paid this"); case .sent: return out(.notCounted, "You sent this"); case .skip: return out(.notCounted, "You said not to count this"); case nil: break }
-    let proof = s.done || s.receipt || s.open == 0, openNow = (s.open ?? 0) > 0 || s.unpaid, came = s.came || cameToMe(c)
+    let proof = s.done || s.receipt || s.open == 0, openNow = (s.open ?? 0) > 0 || s.unpaid, came = s.came || cameToMe(c, owner: owner)
     if s.mine { return says == .paid ? out(.check, "It looks like an invoice you sent") : out(.notCounted, "An invoice you sent") }
     guard let says else { // no model: only what is plain to see
         if s.noGo { return out(.notCounted, "The payment did not go through") }; if s.offer { return out(.notCounted, "An offer, not a payment") }
@@ -122,6 +122,7 @@ public func moneyLine(_ c: Card, says: MoneyMeaning?, owner: [String], fix: Mone
 
 // MARK: All papers together
 
+private let rxPaperWord = Rx(#"\b(receipt|invoice|bill|tax|payment|paid|cash|memo|statement|upi|original|copy|page|welcome|thank|date|total|order|successful|completed)\b|\d"#)
 private let rxFirm = Rx(#"\b(pvt|private|ltd|limited|llp|llc|inc|gmbh|co|company|corp|the|store|stores)\b\.?|[^\p{L}\p{N} ]"#)
 /// One name for one shop: "KAVERI CAFE" and "Kaveri Café Pvt Ltd" are the same.
 public func shopKey(_ s: String) -> String { let f = fold(s).folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US")), k = squash(rxFirm.sub(f, " ")); return k.isEmpty ? squash(f) : k }
@@ -136,7 +137,9 @@ public func joinPayments(_ all: [MoneyLine]) -> [MoneyLine] {
     var kept: [MoneyLine] = [], by: [String: [Int]] = [:]; var numbers: [String: Set<String>] = [:]
     func key(_ l: MoneyLine) -> String { l.amount.map { "\($0.sign)\(Int(($0.value * 100).rounded()))" } ?? "" }
     func nos(_ c: Card) -> Set<String> { if let n = numbers[c.path] { return n }; let n = paperNumbers(c); numbers[c.path] = n; return n }
+    func head(_ l: MoneyLine) -> String { let h = shopKey(String(l.card.text.split(separator: "\n").first ?? "")); return h.count > 5 && !rxPaperWord.test(h) ? h : "" }
     func same(_ a: MoneyLine, _ b: MoneyLine) -> Bool { // one shop, or the name of one stands on the other paper
+        if a.who == nil, b.who == nil { return !head(a).isEmpty && head(a) == head(b) } // no known name on both: the same first line, when it is a name
         guard let x = a.who.map(shopKey), let y = b.who.map(shopKey) else { let n = (a.who ?? b.who).map(shopKey) ?? "", t = shopKey((a.who == nil ? a : b).card.text.head(1500)); return n.count > 3 && t.contains(n) }
         return x == y || x.count > 3 && shopKey(b.card.text.head(1500)).contains(x) || y.count > 3 && shopKey(a.card.text.head(1500)).contains(y)
     }
@@ -149,11 +152,14 @@ public func joinPayments(_ all: [MoneyLine]) -> [MoneyLine] {
         if let twin { kept[twin].with.append(l.card) } else { by[k, default: []].append(kept.count); kept.append(l) }
     }
     // A bill and the payment for it. One payment settles one bill, the oldest first.
-    var used = Set<Int>(), rest: [MoneyLine] = []
-    for l in all.filter({ $0.place == .toPay }).sorted(by: { ($0.day ?? "", $0.id) < ($1.day ?? "", $1.id) }) {
+    var used = Set<Int>(), rest: [MoneyLine] = [], bills: [MoneyLine] = []
+    for l in all.filter({ $0.place == .toPay }).sorted(by: { ($0.day ?? "", $0.id) < ($1.day ?? "", $1.id) }) { // one bill saved twice: same day, shop, sum and number
+        if let i = bills.lastIndex(where: { $0.day != nil && $0.day == l.day && key($0) == key(l) && !key(l).isEmpty && same($0, l) && !twoPayments($0.card, l.card) }) { bills[i].with.append(l.card) } else { bills.append(l) }
+    }
+    for l in bills {
         let hit = by[key(l), default: []].filter { !used.contains($0) }.first { i in let o = kept[i]; if !nos(o.card).isDisjoint(with: nos(l.card)) { return true }
             guard let a = dayNo(l.day), let b = dayNo(o.day) else { return false }; return b - a >= -3 && b - a <= 60 && same(o, l) }
-        if let hit { used.insert(hit); kept[hit].with.append(l.card) } else { rest.append(l) }
+        if let hit { used.insert(hit); kept[hit].with += [l.card] + l.with } else { rest.append(l) }
     }
     // Money back is taken off only when the payment it belongs to is known.
     for var l in all where l.place == .cameBack {

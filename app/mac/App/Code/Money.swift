@@ -73,6 +73,7 @@ private actor MoneyCounter {
         for c in cards { if let s = kept.said[text(c)], s.asked == q { says[c.path] = s.says } else { new.insert(c.path) }; if let f = kept.fixes[file(c)] { fixes[c.path] = f; typed[c.path] = kept.typed[file(c)] } }
         let (b, p) = await counter.count(cards, says: says, fixes: fixes, typed: typed, owner: owner); guard t == turn else { return }
         let changed = b.lines != book.lines; book = b; page = p; counted = true; if changed { m.answerAgain() }; unread = canAsk ? Set(b.lines.flatMap { [$0.card] + $0.with }.filter { new.contains($0.path) && fixes[$0.path] == nil }.map(\.path)) : []
+        Task { await m.reminders.refresh() }
         if !unread.isEmpty, asking == nil { asking = Task(priority: .utility) { await ask(); asking = nil } }
     }
     /// One paper after the other, newest first. Reading, sorting and the second look come before it.
@@ -91,7 +92,7 @@ private actor MoneyCounter {
     }
 }
 /// Tells the model above that a file changed, without drawing the window again.
-struct MoneyWatch: View { @Environment(AppModel.self) var m; var body: some View { Color.clear.frame(width: 0, height: 0).onChange(of: m.changes, initial: true) { m.money.count() }.onChange(of: m.settings.appleModel) { m.money.count() }.onChange(of: m.modelState) { m.money.count() }.accessibilityHidden(true) } }
+struct MoneyWatch: View { @Environment(AppModel.self) var m; var body: some View { Color.clear.frame(width: 0, height: 0).onChange(of: m.changes, initial: true) { m.money.count() }.onChange(of: m.indexing == nil) { m.money.count() }.onChange(of: m.settings.appleModel) { m.money.count() }.onChange(of: m.modelState) { m.money.count() }.accessibilityHidden(true) } }
 
 private enum MoneyAsk {
     enum Reply { case said(MoneyMeaning?), later }

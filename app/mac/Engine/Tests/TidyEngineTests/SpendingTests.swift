@@ -70,6 +70,7 @@ final class SpendingTests: XCTestCase {
     func testAPictureOfMoneyThatCameToYou() {
         for t in ["From Asha Example\n₹80\nCompleted\nTo: Me\nUPI transaction ID 540011110003", "You requested money from Ravi Example\n₹30\nCompleted\nUPI transaction ID 540011110004"] { var c = paper("p.png", t); c.kind = "upi"
             XCTAssertEqual(moneyLine(c, says: nil, owner: me).place, .notCounted, t); XCTAssertEqual(moneyLine(c, says: .received, owner: me).place, .notCounted, t); XCTAssertEqual(moneyLine(c, says: .paid, owner: me).place, .check, "the model may be wrong: you decide") }
+        for t in ["UPI\nPayment to City Laundry\n₹1,200\nSuccessful\nFrom: Asha Verma, River Bank 0042", "City Laundry\n₹1,200\nCompleted\nFrom: Asha Verma, River Bank 0042"] { var c = paper("o.png", t); c.kind = "upi"; XCTAssertEqual(moneyLine(c, says: nil, owner: me).place, .spent, "from you: \(t)") }
         var c = paper("q.png", "Willow Dance School requested money from you\n₹610\nCompleted\nUPI transaction ID 540011110005"); c.kind = "upi"; XCTAssertEqual(moneyLine(c, says: .paid, owner: me).place, .spent)
     }
     func testSearchSaysTheSameAsTheSpendingPage() {

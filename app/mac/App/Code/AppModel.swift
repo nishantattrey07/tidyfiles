@@ -61,6 +61,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     @ObservationIgnored var arrivals = ArrivalPanel()
     @ObservationIgnored private(set) lazy var projects = ProjectsModel(self)
     @ObservationIgnored private(set) lazy var money = MoneyModel(self)
+    @ObservationIgnored private(set) lazy var reminders = RemindersModel(self)
     /// Goes up when any file's card changed.
     var changes: Int { stamp }
     func noteChange() { touch() }
@@ -96,7 +97,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if settings.sources.isEmpty { welcome = true } else { page = .folder(settings.sources[0].path); watch(); Task { await indexAll(); await learnFromFinder() } }
         applyLook()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { n in let p = (n.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL)?.path; MainActor.assumeIsolated { if let p { self.mounted(p) } } }
-        Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(90)); await projects.remindIfDue(); try? await Task.sleep(for: .seconds(3600)) } }
+        Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(90)); await projects.remindIfDue(); if money.counted { await reminders.refresh() }; try? await Task.sleep(for: .seconds(3600)) } }
         for v in (try? disk.list("/Volumes")) ?? [] { mounted("/Volumes/\(v)") }
     }
     private func save() { store.save(settings, "settings.json") }

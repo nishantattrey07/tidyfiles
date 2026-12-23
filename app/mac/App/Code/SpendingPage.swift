@@ -92,7 +92,7 @@ struct SpendingPage: View {
         return lay {
             Button { m.viewer = ViewerState(cards: [l.card] + l.with, at: 0) } label: {
                 HStack(spacing: 11) { Thumb(card: l.card, size: 32)
-                    VStack(alignment: .leading, spacing: 2) { Text(verbatim: l.who ?? l.card.name).type(13, .medium).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Dots(items: [l.day.map(niceDate) ?? "", l.with.isEmpty ? "" : String(localized: "\(l.with.count + 1) papers, counted once"), l.back > 0 ? String(localized: "\(formatMoney(l.amount?.sign ?? "", l.back)) came back") : "", l.place == .spent && money.fix(l.card) == nil ? "" : NSLocalizedString(l.why, comment: "")]).lineLimit(1) }
+                    VStack(alignment: .leading, spacing: 2) { Text(verbatim: l.who ?? l.card.name).type(13, .medium).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Dots(items: [l.day.map(niceDate) ?? "", l.with.isEmpty ? "" : String(localized: "\(l.with.count + 1) papers, counted once"), l.back > 0 ? String(localized: "\(formatMoney(l.amount?.sign ?? "", l.back)) came back") : "", l.place == .toPay && m.reminders.due[l.id] != nil ? String(localized: "Due \(niceDate(m.reminders.due[l.id]!))") : l.place == .spent && money.fix(l.card) == nil ? "" : NSLocalizedString(l.why, comment: "")]).lineLimit(1) }
                     Spacer(minLength: 8); Text(verbatim: l.amount?.text ?? "").type(13, .semibold).monospacedDigit().foregroundStyle(l.place == .notCounted ? Tint.faint : Tint.ink) }.contentShape(Rectangle())
             }.buttonStyle(.plain).help(l.card.name)
             HStack(spacing: 6) { buttons() }.padding(.leading, below ? 43 : 0)
@@ -117,7 +117,7 @@ private struct MoreButton: View {
     }
 }
 /// "I paid this". When no amount could be read, it asks for it.
-private struct PaidButton: View {
+struct PaidButton: View {
     @Environment(AppModel.self) var m; var line: MoneyLine; @State private var typing = false; @State private var text = ""
     private var sign: String { line.amount?.sign ?? spentSums(m.money.lines(.spent)).first?.sign ?? "" }
     private var value: Double? { let t = text.replacingOccurrences(of: ",", with: "").trimmingCharacters(in: .whitespaces); return Double(t).flatMap { $0 > 0 && $0 < 1e9 ? $0 : nil } }

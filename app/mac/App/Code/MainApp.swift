@@ -48,7 +48,7 @@ enum MenuIcon {
         Task { try? await Task.sleep(for: .milliseconds(500)); let w = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
             if atLogin, m.settings.menuBar, !m.welcome { w?.close() } else if w?.isVisible != true { Windows.open("main") } }
     }
-    nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async { let page = r.notification.request.content.userInfo["page"] as? String; await MainActor.run { if page == "projects" { AppModel.shared.projects.openQuiet() } else { Windows.open("main") } } }
+    nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async { let page = r.notification.request.content.userInfo["page"] as? String; await MainActor.run { if page == "projects" { AppModel.shared.projects.openQuiet() } else if page == "today" { AppModel.shared.page = .today; Windows.open("main") } else { Windows.open("main") } } }
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list] }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { let s = AppModel.shared.settings; return !s.menuBar && !s.auto }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { Windows.open("main") }; return true }
