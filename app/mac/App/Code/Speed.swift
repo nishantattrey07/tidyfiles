@@ -37,10 +37,11 @@ import TidyEngine
         note(String(format: "speed: %@: longest wait %.0f ms, %d waits over 100 ms (%.1f s in all), took %.1f s, %.1f s of computing", name, r.longest, r.over, r.stuck, Date().timeIntervalSince(t), cpu() - c))
     }
 
-    static func run(_ m: AppModel, note: @escaping (String) -> Void, memory: () -> Int) async {
+    static func run(_ m: AppModel, note: @escaping (String) -> Void, memory: @escaping () -> Int) async {
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
         func until(_ limit: Double, _ ok: () -> Bool) async { let end = Date().addingTimeInterval(limit); while Date() < end, !ok() { await wait(0.02) } }
         func open(_ f: String?) { NotificationCenter.default.post(name: .init("TidyOpenCard"), object: f) }
+        if ProcessInfo.processInfo.environment["TIDYFILES_FLOOD"] != nil { await flood(m, note: note, memory: memory); return }
         let made = join(m.support, "Practice/Speed"); make(made); let root = (made as NSString).resolvingSymlinksInPath; let start = names(root)
         for i in 0..<5000 { var c = Card(FileInfo(path: "/nowhere/Archive/old \(i).pdf"), root: "/nowhere/Archive"), r = Reading(); r.text = page(i, 1500); c.keep(r); c.readAt = 2; m.shelf.put(c) }
         m.welcome = false; m.settings.camera = false; m.settings.motion = false; await wait(1); note("speed: \(start.count) files, 5,000 more remembered, memory \(memory()) MB")
@@ -74,6 +75,21 @@ import TidyEngine
         } else { note("speed: NO QUESTION, its speed was not measured") }
         m.settings.meaning = false; await until(15) { m.measuring == nil }; let off = m.measuring == nil; m.settings.meaning = true; await until(5) { m.prepared != nil }; note("speed: search by meaning stops when switched off: \(off), starts again when switched on: \(m.prepared != nil)")
     }
+    /// Another program adds 50 files one after another to a folder with 800, while "To check" is open.
+    /// `TIDYFILES_ONLY=speed TIDYFILES_FLOOD=off` (or `on`, for auto-sort; `model` for auto-sort off with the second look running)
+    private static func flood(_ m: AppModel, note: @escaping (String) -> Void, memory: @escaping () -> Int) async {
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        func until(_ limit: Double, _ ok: () -> Bool) async { let end = Date().addingTimeInterval(limit); while Date() < end, !ok() { await wait(0.1) } }
+        let way = ProcessInfo.processInfo.environment["TIDYFILES_FLOOD"] ?? "off", made = join(m.support, "Practice/Flood"), out = join(m.support, "Practice/Outside"); make(made, 800); make(out, 50, from: 5000)
+        let root = (made as NSString).resolvingSymlinksInPath, new = Set(names(out)), d = m.desk(root); m.welcome = false; m.settings.camera = false; m.settings.motion = false; m.settings.meaning = false; m.settings.appleModel = way == "model"
+        m.add(root); await until(100) { d.phase == .ready }; if way != "model" { await until(20) { !d.looking } }; if way == "on" { m.settings.sources[0].auto = true; m.setAuto(true) }
+        NotificationCenter.default.post(name: .init("TidyOpenCard"), object: "?"); await wait(2); let was = d.waiting.count, start = memory(); note("flood \(way): \(d.items.count) files, \(was) to check, second look runs: \(d.looking), in front: \(NSApp.isActive), memory \(start) MB")
+        func there() -> Int { d.items.filter { new.contains($0.card.name) }.count + m.runs.filter { $0.kind == "auto" }.reduce(0) { $0 + $1.done.count } }
+        var most = start, busy = 0, all = 0; let watch = Task { while !Task.isCancelled { most = max(most, memory()); all += 1; if d.phase != .ready { busy += 1 }; await wait(0.1) } }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = ["-c", "for f in \"$1\"/*.p*; do cp \"$f\" \"$2\"/; sleep 0.4; done", "sh", out, root]; let t = Date(); var fed = 0.0, last = 0.0
+        await measure("flood \(way)", note) { try? p.run(); await until(40) { !p.isRunning }; fed = Date().timeIntervalSince(t); await until(30) { there() >= new.count }; last = Date().timeIntervalSince(t); await until(5) { d.phase == .ready } }
+        watch.cancel(); note(String(format: "flood %@: %d of %d arrived; all copied after %.1f s, last one seen after %.1f s; page not ready %d%% of the time; to check %d -> %d; memory %d -> most %d, now %d MB; in front: %@", way, there(), new.count, fed, last, busy * 100 / max(all, 1), was, d.waiting.count, start, most, memory(), "\(NSApp.isActive)"))
+    }
     private static func names(_ root: String) -> [String] { ((try? Disk().list(root)) ?? []).filter { !$0.hasPrefix(".") && $0.contains(".") }.sorted() }
     /// Scrolls the open list up and down for five seconds, as fingers would.
     private static func scroll() async {
@@ -90,9 +106,9 @@ import TidyEngine
 
     // MARK: Made-up files
 
-    private static func make(_ root: String) {
+    private static func make(_ root: String, _ count: Int = 440, from: Int = 0) {
         let d = Disk(); try? d.mkdirAll(root); let old = Date(timeIntervalSinceNow: -86400)
-        for i in 0..<440 {
+        for i in from..<from + count {
             let unclear = i % 5 < 2, p = join(root, i % 88 == 3 ? "poster \(i).psd" : unclear ? "scan\(1000 + i).pdf" : "document (\(i)).pdf")
             if p.hasSuffix(".psd") { try? Data("layers \(i)".utf8).write(to: URL(fileURLWithPath: p)) } else { pdf(page(i, [300, 1200, 4000, 15000][i / 5 % 4], unclear: unclear), p) }
             try? FileManager.default.setAttributes([.modificationDate: old.addingTimeInterval(Double(-i))], ofItemAtPath: p)

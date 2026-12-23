@@ -13,6 +13,13 @@ final class TrayTests: XCTestCase {
         let r = try w.mover.run(root: w.root, steps: steps(t, root: w.root)); XCTAssertTrue(r.results.allSatisfy { $0.state == "done" }, "\(r)"); XCTAssertEqual(try scan(w.root, disk: w.disk).files, []); XCTAssertEqual(w.tree().values.sorted(), before.values.sorted())
         XCTAssertTrue(w.mover.list()[0].ops.allSatisfy { !($0.note?.why ?? []).isEmpty }, "every move can say why"); w.mover.undo(w.mover.list()[0]); XCTAssertEqual(w.tree(), before)
     }
+    func testAnOpenListKeepsItsPlaces() throws {
+        let w = World(["blot 1.xyz": "1", "blot 2.xyz": "2"]); func waiting() -> [String] { makeTray(cards(w, [:]).sorted { $0.mtime > $1.mtime }, ctx: Context()).filter(\.waits).map(\.card.name) }
+        w.put("blot 1.xyz", "1", age: 9000); w.put("blot 2.xyz", "2", age: 8000); let open = waiting(); XCTAssertEqual(open, ["blot 2.xyz", "blot 1.xyz"])
+        w.put("late one.xyz", "3", age: 60); XCTAssertEqual(waiting().first, "late one.xyz", "a new list starts with the newest file")
+        XCTAssertEqual(keepPlaces(open, waiting()), ["blot 2.xyz", "blot 1.xyz", "late one.xyz"], "an open one gets it at the end")
+        XCTAssertEqual(keepPlaces(open, ["blot 1.xyz"]), open, "a file that has its answer keeps its row"); XCTAssertEqual(keepPlaces([], ["a", "b"]), ["a", "b"])
+    }
     func testRenameInPlace() throws {
         let w = World(["document (3).pdf": "x"]); let t = settle(renameTray(cards(w, ["document (3).pdf": bill]), ctx: Context()), root: w.root, existing: [], disk: w.disk); XCTAssertEqual(t[0].final, "2026-12-04 Nimbus Broadband bill ₹1,178.pdf")
         _ = try w.mover.run(root: w.root, steps: steps(t, root: w.root), kind: "rename"); XCTAssertEqual(w.tree().keys.sorted(), ["2026-12-04 Nimbus Broadband bill ₹1,178.pdf"])

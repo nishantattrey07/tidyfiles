@@ -29,16 +29,16 @@ final class FindTests: XCTestCase {
         XCTAssertEqual(readQuery("marble tiles", now: NOW).from, nil); XCTAssertEqual(readQuery("decide", now: NOW).from, nil)
     }
     func testAnswersNameTheirFiles() {
-        let ix = WordIndex(docs); func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: NOW), now: NOW) }
-        let a = ask("how much did I spend at Kaveri Cafe in November"); XCTAssertTrue(a.text.hasPrefix("₹760 across 2 files"), a.text); XCTAssertEqual(a.from.count, 2)
+        let ix = WordIndex(docs.map { d in var c = d; if d.kind == "receipt" { c.text += "\nReceipt\nPaid by card" }; return c }); func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: NOW), now: NOW) }
+        let a = ask("how much did I spend at Kaveri Cafe in November"); XCTAssertTrue(a.text.hasPrefix("₹760 across 2 payments"), a.text); XCTAssertEqual(a.from.count, 3, "the copy is shown, and counted once")
         XCTAssertTrue(ask("when is the rent due").text.contains("5th of each month")); XCTAssertTrue(answer("zebra", []).text.contains("found nothing"))
         let h = search(ix, "electricity", now: NOW); XCTAssertTrue(checked("You paid ₹1,840 [1]", h)); XCTAssertFalse(checked("You paid ₹1,900", h))
     }
     func testASumUsesOnlyFilesAboutTheThing() {
-        let d = [card("a.pdf", "receipt", "Kaveri Cafe dosa total 640", date: "2026-11-08", amount: 640, sender: "Kaveri Cafe"), card("b.pdf", "upi", "Paid to Kaveri Cafe 640", date: "2026-11-08", amount: 640, sender: "Kaveri Cafe"), card("c.pdf", "receipt", "Kaveri Cafe coffee total 200", date: "2026-12-01", amount: 200, sender: "Kaveri Cafe"), card("d.pdf", "receipt", "Harbour Restaurant dinner order total 900", date: "2026-12-02", amount: 900, sender: "Harbour Restaurant"), card("e.pdf", "bill", "broadband bill payable 1178", date: "2026-12-04", amount: 1178, sender: "Airtel"), card("f.pdf", "payslip", "salary net pay 50000", date: "2026-12-01", amount: 50000, sender: "Acme")]
+        let d = [card("a.pdf", "receipt", "Kaveri Cafe dosa receipt total 640 paid by card", date: "2026-11-08", amount: 640, sender: "Kaveri Cafe"), card("b.pdf", "upi", "Paid to Kaveri Cafe 640", date: "2026-11-08", amount: 640, sender: "Kaveri Cafe"), card("c.pdf", "receipt", "Kaveri Cafe coffee receipt total 200 paid by card", date: "2026-12-01", amount: 200, sender: "Kaveri Cafe"), card("d.pdf", "receipt", "Harbour Restaurant dinner order receipt total 900 paid by card", date: "2026-12-02", amount: 900, sender: "Harbour Restaurant"), card("e.pdf", "bill", "broadband bill payable 1178", date: "2026-12-04", amount: 1178, sender: "Airtel"), card("f.pdf", "payslip", "salary net pay 50000", date: "2026-12-01", amount: 50000, sender: "Acme")]
         let ix = WordIndex(d); func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: NOW), now: NOW) }
-        let a = ask("how much did I spend at Kaveri Cafe?"); XCTAssertTrue(a.text.hasPrefix("₹840 across 2 files"), a.text); XCTAssertNotNil(a.note)
-        XCTAssertTrue(ask("how much did I spend in december 2026").text.hasPrefix("₹2,278 across 3 files"), ask("how much did I spend in december 2026").text)
+        let a = ask("how much did I spend at Kaveri Cafe?"); XCTAssertTrue(a.text.hasPrefix("₹840 across 2 payments"), a.text); XCTAssertNotNil(a.note)
+        let dec = ask("how much did I spend in december 2026"); XCTAssertTrue(dec.text.hasPrefix("₹1,100 across 2 payments"), dec.text); XCTAssertEqual(dec.note, "1 bill without a payment is not counted.")
         XCTAssertTrue(ask("how much was the Harbour restaurant dinner").text.hasPrefix("₹900, Harbour")); XCTAssertTrue(ask("how many receipts").text.hasPrefix("3 receipts"), ask("how many receipts").text)
     }
     /// Payment pictures: ₹ is often read as ₴, a double letter gets lost, and a bill of a shop can hold the same words in its address.
@@ -46,9 +46,9 @@ final class FindTests: XCTestCase {
         XCTAssertEqual(bestAmount("To Willow Dance School ₴12,300 Completed")?.text, "₹12,300"); XCTAssertNil(bestAmount("Оплачено ₴12,300"), "a paper from Ukraine is not in rupees")
         let d = [card("order.pdf", "invoice", "Harbour Repairs. Ship to: Shed 9, Willow Dance School. Willow Dance School Lane. Total 2,360", date: "2026-10-04", amount: 2360, sender: "Harbour Repairs"), pay("a.png", "Willow Dance School requested money from you ₴6,100 Completed", "2026-10-11"), pay("b.png", "Wilow Dance School requested money from you ₴3,200 Completed", "2026-10-12"), pay("c.png", "To Wilow Dance School ₴12,300 Completed", "2026-10-09"), card("d.pdf", "study", "lecture on graphs")]
         func ask(_ q: String, _ more: [Card] = []) -> String { answer(q, search(WordIndex(d + more), q, now: NOW), now: NOW).text }
-        for q in ["what was the amount i paid to willow dance school?", "how much did I pay to Wilow Dance School"] { XCTAssertTrue(ask(q).hasPrefix("₹21,600 across 3 files"), ask(q)) }
+        for q in ["what was the amount i paid to willow dance school?", "how much did I pay to Wilow Dance School"] { XCTAssertTrue(ask(q).hasPrefix("₹21,600 across 3 payments"), ask(q)) }
         XCTAssertTrue(ask("what was the last amount I paid to willow dance school").hasPrefix("₹3,200"))
-        let last = ask("last amount I paid to willow dance school", [pay("e.png", "To Willow Dance School ₴1,900 Completed", "2026-10-12")]); XCTAssertTrue(last.hasPrefix("₹5,100 across 2 files"), last)
+        let last = ask("last amount I paid to willow dance school", [pay("e.png", "To Willow Dance School ₴1,900 Completed", "2026-10-12")]); XCTAssertTrue(last.hasPrefix("₹5,100 across 2 payments"), last)
         XCTAssertTrue(ask("how much was the Harbour Repairs invoice").hasPrefix("₹2,360"))
     }
     private func pay(_ n: String, _ text: String, _ day: String) -> Card { var c = card(n, "upi", text, date: day, sender: "Paytm"); c.amount = bestAmount(text); return c }
@@ -64,7 +64,7 @@ final class FindTests: XCTestCase {
         let out = [pay("a.png", "Paid to Asha Example\n₹700\nTransaction Successful\nDebited from\nXX11", "2026-11-02"), pay("b.png", "To Asha Example\n₹150\nCompleted\nFrom: Me\nIf a payment failed, contact your bank", "2026-11-03")]
         let not = [pay("c.png", "Received from Asha Example\n₹900\nTransaction Successful\nCredited to\nXX11", "2026-11-04"), pay("d.png", "To Asha Example\n₹260\nFailed", "2026-11-05"), pay("e.png", "From Asha Example\n₹80\nCompleted\nTo: Me", "2026-11-06"), pay("f.png", "Payment to Asha Example was not completed\n₹45", "2026-11-07"), pay("g.png", "You requested money from Asha Example\n₹30\nCompleted", "2026-11-08")]
         func ask(_ q: String, _ l: [Card]) -> Answer { answer(q, search(WordIndex(l), q, now: NOW), now: NOW) }
-        for q in ["how much did I pay to Asha Example?", "how much have I sent to Asha Example"] { let a = ask(q, out + not); XCTAssertTrue(a.text.hasPrefix("₹850 across 2 files"), a.text) }
+        for q in ["how much did I pay to Asha Example?", "how much have I sent to Asha Example"] { let a = ask(q, out + not); XCTAssertTrue(a.text.hasPrefix("₹850 across 2 payments"), a.text) }
         XCTAssertTrue(ask("what was the last amount I paid to Asha Example", out + not).text.hasPrefix("₹150"))
         let none = ask("how much did I pay to Asha Example?", not); XCTAssertFalse(none.text.contains("₹"), none.text); XCTAssertEqual(none.from.count, 5)
         XCTAssertTrue(ask("how much money came from Asha Example", [not[0]]).text.hasPrefix("₹900"), "a question about money that came in still finds it")
@@ -155,7 +155,8 @@ final class FindTests: XCTestCase {
     }
     func testBundlesAndPack() throws {
         let c = [card("t1.pdf", "ticket", "Delhi to Mumbai boarding pass", date: "2026-12-22"), card("h.pdf", "hotel", "hotel", date: "2026-12-23"), card("t2.pdf", "ticket", "Mumbai to Delhi", date: "2026-12-27"), card("t3.pdf", "ticket", "x", date: "2026-03-01")] + docs
-        XCTAssertEqual(trips(c).map(\.title).first, "Trip to Mumbai"); XCTAssertEqual(trips(c).first?.cards.count, 3); XCTAssertEqual(receiptMonths(c).first?.title, "November 2026"); XCTAssertEqual(receiptMonths(c).first?.totals.first?.text, "₹2,600"); XCTAssertEqual(taxYears(c).first?.title, "FY 2026-27")
+        XCTAssertEqual(trips(c).map(\.title).first, "Trip to Mumbai"); XCTAssertEqual(trips(c).first?.cards.count, 3); XCTAssertEqual(receiptMonths(c).first?.title, "November 2026"); XCTAssertEqual(receiptMonths(c).first?.cards.count, 4, "every paper stays in the month")
+        let real = c.map { x -> Card in var y = x; if x.kind == "receipt" { y.text += "\nReceipt\nTotal ₹\(Int(x.amount!.value)).00\nPaid by card" }; return y }; XCTAssertEqual(receiptMonths(real).first?.totals.map(\.text), ["₹760"], "the unpaid bill is not spent, and a copy counts once"); XCTAssertEqual(taxYears(c).first?.title, "FY 2026-27")
         XCTAssertEqual(studies([card("Graph theory lecture 1.pdf", "study", ""), card("graph notes.pdf", "study", ""), card("Poems.pdf", "book", "")]).map(\.title), ["Graph", "Everything else you study"])
         let w = World(["r1.pdf": "one", "r2.pdf": "two"]); let p = walk(w.root).map { f -> Card in var k = Card(f, root: w.root); k.kind = "receipt"; k.date = "2026-11-08"; k.amount = Money(sign: "₹", value: 10); k.sender = "=cmd"; return k }
         let zip = join(w.home, "pack.zip"), r = try makePack(p, to: zip, by: .month); XCTAssertEqual(r.count, 2); let z = ZipReader(FileManager.default.contents(atPath: zip)!)!

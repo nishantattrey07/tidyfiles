@@ -6,7 +6,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var m = m
         ZStack(alignment: .topLeading) {
-            Backdrop(season: m.settings.seasons ? .now : nil)
+            Backdrop(season: m.settings.seasons ? .now : nil); MoneyWatch()
             HStack(spacing: 0) {
                 if m.sidebar { Sidebar().frame(width: 218).transition(.move(edge: .leading)) }
                 VStack(spacing: 0) { PageView().frame(maxWidth: .infinity, maxHeight: .infinity) }.overlay(alignment: .topLeading) { ToolPill().padding(.leading, m.sidebar ? 16 : 92).padding(.top, 12) }
@@ -44,7 +44,7 @@ struct PageView: View {
     var body: some View {
         switch m.page {
         case .folder(let r): SortPage(desk: m.desk(r)).id(r)
-        case .search: SearchPage(); case .all: AllFilesPage(); case .together: TogetherPage(); case .map: MapPage(); case .projects: ProjectsPage(); case .today: TodayPage(); case .history: HistoryPage(); case .clean: CleanPage(); case .rules: RulesPage()
+        case .search: SearchPage(); case .all: AllFilesPage(); case .together: TogetherPage(); case .spending: SpendingPage(); case .details: DetailsPage(); case .map: MapPage(); case .projects: ProjectsPage(); case .today: TodayPage(); case .history: HistoryPage(); case .clean: CleanPage(); case .rules: RulesPage()
         case nil: Color.clear
         }
     }
@@ -81,7 +81,7 @@ struct Sidebar: View {
                 VStack(alignment: .leading, spacing: 2) {
                     title("Folders"); ForEach(m.sources) { s in SourceRow(source: s) }
                     SideRow(on: false, icon: m.privatesLost ? "exclamationmark.triangle" : "lock", title: Text("Private Folders"), count: m.privates.count) { m.privatesOpen = true }.help("Folders that TidyFiles never opens")
-                    title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
+                    title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.spending, "creditcard", "Spending", m.money.asks.count); row(.details, "tablecells", "Details"); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
                     title("Activity"); row(.today, "sun.horizon", "Today", today); row(.history, "clock.arrow.circlepath", "History"); row(.clean, "sparkles", "Clean Up", m.clean.reduce(0) { $0 + $1.items.count }); row(.rules, "text.badge.checkmark", "Rules", m.offers.count)
                 }.padding(.top, 6)
             }
@@ -115,11 +115,21 @@ struct SourceRow: View {
 }
 struct AutoCard: View {
     @Environment(AppModel.self) var m
+    private var line: Text {
+        let n = m.heldCount; if !m.settings.auto { return Text("Off") }; if m.sortingHeld, n > 0 { return Text("Sorting…") }; if m.settings.autoWhen == .once { return Text("Filing new files") }
+        return n == 0 ? Text("No new files") : n == 1 ? Text("1 new file") : Text("\(n) new files")
+    }
     var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: m.settings.auto ? "bolt.fill" : "bolt").font(.system(size: 13, weight: .semibold)).foregroundStyle(m.settings.auto ? Tint.gold : Tint.faint)
-            VStack(alignment: .leading, spacing: 1) { Text("Auto-sort").type(12.5, .semibold).foregroundStyle(Tint.ink); Text(m.settings.auto ? "Filing new files" : "Off").type(11).foregroundStyle(Tint.soft) }; Spacer()
-            Toggle("Sort new files as they arrive", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })).toggleStyle(.switch).controlSize(.mini).labelsHidden().help("Files new downloads by themselves. Files that are there already wait for you.")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 9) {
+                Image(systemName: m.settings.auto ? "bolt.fill" : "bolt").font(.system(size: 13, weight: .semibold)).foregroundStyle(m.settings.auto ? Tint.gold : Tint.faint)
+                VStack(alignment: .leading, spacing: 1) { Text("Auto-sort").type(12.5, .semibold).foregroundStyle(Tint.ink); line.type(11).foregroundStyle(Tint.soft) }; Spacer()
+                Toggle("Sort new files as they arrive", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })).toggleStyle(.switch).controlSize(.mini).labelsHidden().help("Files new downloads by themselves. Files that are there already wait for you.")
+            }
+            if m.settings.auto, m.settings.autoWhen != .once, !m.nextText.isEmpty {
+                Text("Next sort \(m.nextText)").type(11).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true)
+                if m.heldCount > 0, !m.sortingHeld { Button("Sort Now") { Task { await m.sortHeld() } }.buttonStyle(LinkButton()) }
+            }
         }.padding(11).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(m.settings.auto ? Tint.gold.opacity(0.13) : Tint.well))
     }
 }
