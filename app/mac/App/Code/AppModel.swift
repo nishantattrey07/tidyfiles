@@ -52,6 +52,9 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     private(set) var number = 0; @ObservationIgnored private(set) var ctx = Context()
     @ObservationIgnored let maker = ListMaker(); @ObservationIgnored private var readings = 0; @ObservationIgnored private var memories = 0; @ObservationIgnored private var labelling: Task<Void, Never>?; @ObservationIgnored private var saving: Task<Void, Never>?; @ObservationIgnored private(set) var unsaved = false; @ObservationIgnored private var savedAt = ContinuousClock.now; @ObservationIgnored private var historyTurn = 0
     private(set) var measuring: Task<Void, Never>?
+    /// Rules from an older version that this one reads differently, and what is different.
+    private(set) var olderRules: [String: String] = [:]
+    private func checkRules() { let o = Dictionary(settings.rules.compactMap { r in olderReading(r).map { (r.id, $0) } }, uniquingKeysWith: { a, _ in a }); if o != olderRules { olderRules = o } }
     /// How many files are ready for search by meaning, of how many. Nothing when there is no work.
     private(set) var prepared: (Int, Int)?
     @ObservationIgnored var shelf = Shelf()
@@ -93,7 +96,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func begin() {
         voiceReady = Voice.ready(settings.speech); showPrivates()
         settings.memory.dropUnmarked(); bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
-        let fixed = mover.recoverAll(); runs = mover.list()
+        checkRules(); let fixed = mover.recoverAll(); runs = mover.list()
         if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
         // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
         if (settings.readers ?? 1) < 2 { shelf = Shelf(shelf.all.map { var c = $0; c.readAt = 0; return c }); saveCards(); settings.readers = 2 }
@@ -214,6 +217,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         let s = settings; if s.meaning, !old.meaning { prepareSearch() }
         if s.memory != old.memory, s.memory == Memory() || s.memory.papers.isEmpty && !old.memory.papers.isEmpty { memories += 1 }
         if s.memory.papers != old.memory.papers { let l = s.memory.papers; Task { let b = await Task.detached { Bayes(extra: l) }.value; if settings.memory.papers == l { bayes = b; contextChanged(labels: true) } } }
+        if s.rules != old.rules { checkRules() }
         func alone(_ p: Prefs) -> [Rule] { p.rules.filter { $0.on && $0.then.leave } }
         if s.rules != old.rules || s.folderNames != old.folderNames || s.rename != old.rename || s.dateAt != old.dateAt || s.photoGroups != old.photoGroups || s.fyStart != old.fyStart { contextChanged(labels: alone(s) != alone(old)) }
     }

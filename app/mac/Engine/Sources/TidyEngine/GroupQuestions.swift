@@ -55,7 +55,7 @@ public func alwaysOffer(_ q: GroupQuestion, ticked: Set<String>, folder: String,
     }
     return o
 }
-private func fits(_ w: Rule.When, _ i: TrayItem) -> Bool { matches(w, kind: i.plan.kind, ext: i.card.ext, name: i.card.name, text: i.card.text, sender: i.plan.sender ?? "", site: i.card.site) }
+public func fits(_ w: Rule.When, _ i: TrayItem) -> Bool { matches(w, kind: i.plan.kind, ext: i.card.ext, name: i.card.name, text: i.card.text, sender: i.plan.sender ?? "", site: i.card.site, locked: i.card.locked) }
 /// How many other files on the list a new rule would send to another folder.
 public func changedBy(_ r: Rule, _ all: [TrayItem]) -> Int { all.filter { !$0.waits && !$0.byHand && $0.copyOf == nil && $0.folder != r.then.folder && fits(r.when, $0) }.count }
 

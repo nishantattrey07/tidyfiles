@@ -43,7 +43,7 @@ final class GroupQuestionTests: XCTestCase {
             guard let o = RuleOffer(id: "k:\(k.id)", subject: k.plural, folder: f, say: "") else { not.append(k.id); continue }
             let r = try parseRule(o.text); XCTAssertEqual(r.when.kinds, [k.id]); XCTAssertEqual(r.then.folder, f)
         } }
-        XCTAssertEqual(Set(not), ["font", "duplicate"], "these are never asked about"); XCTAssertNil(RuleOffer(id: "k:bill", subject: "bills", folder: "Home by year", say: ""), "it would be read as something else")
+        XCTAssertEqual(Set(not), ["font", "duplicate"], "these are never asked about"); let hard = try XCTUnwrap(RuleOffer(id: "k:bill", subject: "bills", folder: "Home by year", say: "")); XCTAssertEqual(hard.text, "bills go to “Home by year”"); XCTAssertEqual(try parseRule(hard.text).then, .init(folder: "Home by year"), "not a folder Home with years in it")
     }
     func testAHabitAsksButDecidesNothing() {
         var m = Memory(); let t = Taught(sender: nil, kind: "meeting", folder: "Minutes", was: "Work"); m.learn([t]); XCTAssertTrue(m.offers().isEmpty); m.learn([t]); let o = m.offers(); XCTAssertEqual(o.map(\.ask), ["Always put meeting notes in Minutes?"])

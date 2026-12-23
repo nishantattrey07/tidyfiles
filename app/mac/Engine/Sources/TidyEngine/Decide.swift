@@ -222,7 +222,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     // Folder: your rule first, then the drawer for the kind.
     func named(_ f: String) -> String { ctx.folderNames[f] ?? f }
     var folder = named(K.folder), by: SplitBy?
-    let rule = ctx.rules.first { $0.on && matches($0.when, kind: kind, ext: file.ext, name: file.name, text: text, sender: sender ?? "", site: file.site) }
+    let rule = ctx.rules.first { $0.on && matches($0.when, kind: kind, ext: file.ext, name: file.name, text: text, sender: sender ?? "", site: file.site, locked: read.locked) }
     if let r = rule, r.then.leave { log?.stage("folder", kind, 1, ["Your rule: \(r.text)"], "leave"); log?.change { $0.folderBy = "leave"; $0.folderWhy = r.text }; return Suggestion(kind: kind, label: K.label, conf: 1, sure: true, folder: "", stem: stemOf(file.name), renamed: false, why: ["Your rule: \(r.text)"], rule: r.id, leave: true) }
     if let r = rule, let f = r.then.folder { folder = named(f); by = r.then.by; why.insert("Your rule: \(r.text)", at: 0)
         // A rule about a type is as good as the type. When that is a guess, the file waits, with the folder of the rule as the suggestion.

@@ -186,3 +186,16 @@ Two changes to rules about a type:
 - A rule about a type is as good as the type. When the type is a guess, the file waits with the folder of the rule as the suggestion.
 
 To see it with made-up files, run the pictures with `TIDYFILES_ONLY=cards`.
+
+## Rules in plain words
+
+A sentence is read by fixed patterns, not by a model. **Every word is used, or named as not understood.** Nothing is dropped, and nothing is saved while a part is not understood.
+
+- It knows types, endings, "locked", "from", "name has" and "mentions". Several names, senders or words can be joined with "or".
+- A word in a name stands alone: "KT" is in "KT-12", "KT_2026" and "KT12", but not in "Marktplan" or "KTM". Capital and small letters are the same.
+- Words in quotation marks are one name, whatever they say. This also works for a folder.
+- It says no to "not", "except", "if", sizes, ages and two rules in one sentence. "Marks and Lines" can be one name or two, so it asks.
+- "Nimbus bills" is a guess: Nimbus may be the sender. The page says so. When no file shows that the guess is right, it asks before it can be added.
+- "Passports" are a part of a type, so the rule also asks for the word in the file.
+- Rules from an older version keep working as they were saved, except that a word in a name must now stand alone. When the sentence is read differently today, the rule says what is different.
+- The command list uses the same reader. A command with a part that is not understood is not offered.

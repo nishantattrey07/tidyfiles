@@ -17,9 +17,11 @@ public struct RuleOffer: Identifiable, Hashable, Sendable {
     public static func == (a: RuleOffer, b: RuleOffer) -> Bool { a.id == b.id && a.text == b.text && a.say == b.say }
     public func hash(into h: inout Hasher) { h.combine(id); h.combine(text) }
     public init?(id: String, subject: String, folder: String, say: String) {
-        let t = "\(subject) go to \(folder)"; guard let r = try? parseRule(t), r.then == .init(folder: folder), r.when == readSubject(subject), !r.when.isEmpty else { return nil }
+        // Quotation marks only where the words would be read as something else: "marks and spencer".
+        var t = "", made: Rule?; for f in [folder, "“\(folder)”"] { t = "\(subject) go to \(f)"; if let r = try? parseRule(t), r.then == .init(folder: folder) { made = r; break } }
+        guard let r = made, let w = try? readSubject(subject), r.when == w, !w.isEmpty else { return nil }
         let p = id.split(separator: ":", maxSplits: 2).map(String.init), k = p[0] == "k" ? p.last : p[0] == "w" && p.count > 2 ? p[2] : nil, from = p[0] == "k" ? nil : p[1]
-        guard r.when.kinds == k.map({ [$0] }), r.when.sender == from, r.when.exts == nil, r.when.nameHas == nil, r.when.textHas == nil else { return nil }
+        guard r.when.kinds == k.map({ [$0] }), r.when.sender == from, r.when.orSenders == nil, r.when.locked == nil, r.when.exts == nil, r.when.nameHas == nil, r.when.textHas == nil else { return nil }
         self.id = id; text = t; self.say = say; ask = "Always put \(subject) in \(folder)?"; rule = r
     }
 }
@@ -50,7 +52,7 @@ public extension Memory {
             m.sorted { $0.key < $1.key }.filter { $0.value.n >= 2 && !rests("\(mark):\($0.key)", now) && !offered.contains("\(mark):\($0.key):\($0.value.folder)") }
                 .compactMap { k, v in RuleOffer(id: "\(mark):\(k)", subject: subject(k), folder: v.folder, say: "You moved the last \(v.n) \(subject(k)) to \(v.folder).") }
         }
-        let from = list(sender, "s") { "files from \($0)" }, asked = Set(from.compactMap(\.rule.then.folder))
+        let from = list(sender, "s") { s in let t = "files from \(s)"; return (try? readSubject(t))?.senders == [s] ? t : "files from “\(s)”" }, asked = Set(from.compactMap(\.rule.then.folder))
         return from + list(kind, "k") { KINDS[$0]?.plural ?? $0 }.filter { !asked.contains($0.rule.then.folder ?? "") } // one question for one change
     }
     /// True for a month after "just this time".

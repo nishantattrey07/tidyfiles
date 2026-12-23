@@ -73,6 +73,9 @@ import TidyEngine
             await measure("one answer for \(q.files.count) waiting files", note) { m.answer(d, q, Set(q.files), "Household"); await until(5) { d.ask != nil }; await wait(0.5) }
             if let o = d.ask { await measure("a yes that makes a rule", note) { m.accept(o); d.ask = nil; await until(10) { d.madeFrom == m.number }; await wait(0.5) } }
         } else { note("speed: NO QUESTION, its speed was not measured") }
+        m.page = .rules; await wait(0.8)
+        await measure("typing a rule, letter by letter", note) { let t = "any pdf that is locked and name has scan1005 or document goes to finance"; for n in 5...t.count { NotificationCenter.default.post(name: .init("TidyRule"), object: String(t.prefix(n))); await wait(0.05) }; await wait(1); NotificationCenter.default.post(name: .init("TidyRule"), object: "pdfs go to Finance"); await wait(1); NotificationCenter.default.post(name: .init("TidyRule"), object: true); await wait(1) }
+        m.page = .folder(root); await wait(0.5)
         m.settings.meaning = false; await until(15) { m.measuring == nil }; let off = m.measuring == nil; m.settings.meaning = true; await until(5) { m.prepared != nil }; note("speed: search by meaning stops when switched off: \(off), starts again when switched on: \(m.prepared != nil)")
     }
     /// Another program adds 50 files one after another to a folder with 800, while "To check" is open.
@@ -121,7 +124,7 @@ import TidyEngine
         while s.utf8.count < length { s += "\n" + more[k % 5] + (k % 11 == 0 ? " on \(1 + k % 27) March 2026" : ""); k = (k &* 7 &+ 3) % 1009 }
         return s
     }
-    private static func pdf(_ text: String, _ path: String) {
+    static func pdf(_ text: String, _ path: String) {
         var box = CGRect(x: 0, y: 0, width: 595, height: 842); guard let c = CGContext(URL(fileURLWithPath: path) as CFURL, mediaBox: &box, nil) else { return }
         let l = text.split(separator: "\n"), f = CTFontCreateWithName("Helvetica" as CFString, 11, nil)
         for a in stride(from: 0, to: l.count, by: 50) { c.beginPDFPage(nil); for (k, s) in l[a..<min(l.count, a + 50)].enumerated() { c.textPosition = CGPoint(x: 60, y: 780 - Double(k) * 14.5); CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: String(s), attributes: [.font: f])), c) }; c.endPDFPage() }

@@ -82,7 +82,7 @@ struct Sidebar: View {
                     title("Folders"); ForEach(m.sources) { s in SourceRow(source: s) }
                     SideRow(on: false, icon: m.privatesLost ? "exclamationmark.triangle" : "lock", title: Text("Private Folders"), count: m.privates.count) { m.privatesOpen = true }.help("Folders that TidyFiles never opens")
                     title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.spending, "creditcard", "Spending", m.money.asks.count); row(.details, "tablecells", "Details"); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
-                    title("Activity"); row(.today, "sun.horizon", "Today", today); row(.history, "clock.arrow.circlepath", "History"); row(.clean, "sparkles", "Clean Up", m.clean.reduce(0) { $0 + $1.items.count }); row(.rules, "text.badge.checkmark", "Rules", m.offers.count)
+                    title("Activity"); row(.today, "sun.horizon", "Today", today); row(.history, "clock.arrow.circlepath", "History"); row(.clean, "sparkles", "Clean Up", m.clean.reduce(0) { $0 + $1.items.count }); row(.rules, "text.badge.checkmark", "Rules", m.offers.count + m.olderRules.count)
                 }.padding(.top, 6)
             }
             Button { m.addFolder() } label: { Label("Add Folder…", systemImage: "plus") }.buttonStyle(LinkButton()).padding(.vertical, 10)

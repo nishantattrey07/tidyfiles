@@ -9,7 +9,7 @@ public enum Command: Hashable, Sendable {
 }
 public struct Order: Hashable, Sendable { public var command: Command; public var what: String; public var cards: [Card] }
 
-private let rxMoveTo = Rx(any: #"^(?:please\s+)?(?:move|put|send|file|sort)\s+(.+?)\s+(?:to|in|into)\s+(?:the\s+|my\s+)?(.+?)(?:\s+folder)?$"#), rxAside = Rx(any: #"^(?:please\s+)?(?:set aside|put away|archive|clear(?: out)?|clean up)\s+(.+)$"#), rxTrashIt = Rx(any: #"^(?:please\s+)?(?:trash|bin|delete|remove|throw away)\s+(.+)$"#), rxRename = Rx(any: #"^(?:please\s+)?(?:rename|name|give (?:clear|better|new) names? to)\s+(.+)$"#)
+private let rxMoveTo = Rx(any: #"^(?:please\s+)?(?:move|put|send|file|sort)\s+(.+?)\s+(?:to|in|into)\s+(?!(?:the|its|their)\s+(?:(?:file\s?)?(?:names?|titles?)|text|contents?)\s+\S|(?:file\s?)?(?:names?|titles?)\s+(?:to|in|into)\s)(?:the\s+|my\s+)?(.+?)(?:\s+folder)?$"#), rxAside = Rx(any: #"^(?:please\s+)?(?:set aside|put away|archive|clear(?: out)?|clean up)\s+(.+)$"#), rxTrashIt = Rx(any: #"^(?:please\s+)?(?:trash|bin|delete|remove|throw away)\s+(.+)$"#), rxRename = Rx(any: #"^(?:please\s+)?(?:rename|name|give (?:clear|better|new) names? to)\s+(.+)$"#)
 private let rxOlder = Rx(any: #"\s*\b(?:that are |which are )?(?:older than|not opened (?:for|in)|from more than|over)\s+(\d+|an?|one|two|three|six)\s+(day|week|month|year)s?(?:\s+(?:old|ago))?\b"#), rxBigger = Rx(any: #"\s*\b(?:larger|bigger|over|above|more) than (\d+(?:\.\d+)?)\s*(kb|mb|gb)\b|\s*\bover (\d+(?:\.\d+)?)\s*(kb|mb|gb)\b"#), rxIn = Rx(any: #"\s+in\s+(?:the\s+)?(.+?)(?:\s+folder)?$"#)
 
 public func parseOrder(_ sentence: String, _ cards: [Card], now: Date = Date()) -> Order? {
@@ -32,10 +32,11 @@ public func parseOrder(_ sentence: String, _ cards: [Card], now: Date = Date()) 
     if let m = rxBigger.first(rest) { let n = Double(m.has(1) ? m[1] : m[3]) ?? 0; let unit: [String: Double] = ["kb": 1e3, "mb": 1e6, "gb": 1e9]; bigger = n * (unit[(m.has(2) ? m[2] : m[4]).lowercased()] ?? 1e6); rest = rest.replacingOccurrences(of: m[0], with: " ") }
     if let m = rxIn.first(rest), let f = Set(cards.map(\.folder)).first(where: { nameKey($0) == nameKey(m[1]) }) { folder = f; rest = rest.replacingOccurrences(of: m[0], with: " ") }
     let q = readQuery(rest, now: now), dates = q.from != nil ? q : nil
-    let subject = dates != nil ? q.clean : rest, w = readSubject(subject)
+    let subject = dates != nil ? q.clean : rest, w: Rule.When
+    do { w = try readSubject(subject) } catch { return nil } // a part that is not understood must not be left out of a command
     if w.isEmpty, before == nil, bigger == nil, folder == nil, dates == nil { return nil }
     let hits = cards.filter { c in
-        if !w.isEmpty, !matches(w, kind: c.kind, ext: c.ext, name: c.name, text: c.text, sender: c.sender ?? "", site: c.site) { return false }
+        if !w.isEmpty, !matches(w, kind: c.kind, ext: c.ext, name: c.name, text: c.text, sender: c.sender ?? "", site: c.site, locked: c.locked) { return false }
         if let b = before, max(c.mtime, c.birth) > b { return false }
         if let b = bigger, Double(c.size) < b { return false }
         if let f = folder, c.folder != f { return false }

@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import SwiftUI
 import TidyEngine
 
@@ -31,6 +32,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "cards" { m.welcome = false; await cards(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "rules" { m.welcome = false; await rules(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "reminders" { m.welcome = false; await reminders(m); return }
@@ -89,6 +91,26 @@ import TidyEngine
         let before = names(); await m.sort(r); await wait(0.5); note("cards: sorted, \(before.count) loose files before and \(names().count) after"); await snap("87-cards-sorted")
         if let x = m.runs.first { await m.undo(x.id); _ = await until(20) { d.phase == .ready }; note("cards: undo gave every name back: \(names() == before)") }
         m.settings.rules = []; await wait(1.5); note("cards: with the rule deleted, meeting notes go to \(Set(d.items.filter { $0.plan.kind == "meeting" && $0.plan.sure }.map(\.folder)))")
+    }
+    /// Sentences on the Rules page: understood, not understood, a guess, and rules from an older version. Made-up files only, three of them locked.
+    private static func rules(_ m: AppModel) async {
+        let made = join(m.support, "Practice/Papers"); try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath, old = Date(timeIntervalSinceNow: -86400)
+        for (n, lock) in [("KT march", true), ("KT_2026", true), ("B Traders ledger", true), ("KT open", false), ("Marktplan", true), ("KTM manual", true), ("Fence plan", false)] {
+            let p = join(r, n + ".pdf"); Speed.pdf("Nimbus Broadband\nBroadband bill\nBill date: 4 December 2026\nAmount payable ₹900.00\n\(n)", p)
+            if lock, let d = PDFDocument(url: URL(fileURLWithPath: p)) { d.write(toFile: p, withOptions: [.userPasswordOption: "open sesame", .ownerPasswordOption: "open sesame"]) }
+            try? FileManager.default.setAttributes([.modificationDate: old, .creationDate: old], ofItemAtPath: p)
+        }
+        m.settings.appleModel = false; m.add(r); let d = m.desk(r); _ = await until(60) { d.phase == .ready && !d.items.isEmpty }; await wait(1); m.page = .rules; await wait(0.6)
+        func list(_ s: String) { note("rules: \(s): \(d.items.map { "\($0.card.name)\($0.card.locked ? " (locked)" : "") -> \($0.waits ? "to check" : $0.folder)" }.sorted())") }
+        func say(_ x: Any?) async { NotificationCenter.default.post(name: .init("TidyRule"), object: x); await wait(0.8) }
+        list("before"); let s = "any pdf that is locked and name has KT or B Traders goes to finance"
+        await say(s); await snap("30-rule-read"); await say(true); await snap("31-rule-files"); if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) { let f = w.frame; w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true); await wait(1); await snap("32-rule-small"); w.setFrame(f, display: true); await wait(0.6) }
+        await say("photos older than 2024 go to Old"); await say(nil); note("rules: a sentence that is not understood was saved: \(!m.settings.rules.isEmpty)"); await snap("33-rule-not-understood")
+        await say("Orchid bills go to Home"); await say(nil); note("rules: a guess without a file was saved: \(!m.settings.rules.isEmpty)"); await snap("34-rule-guess")
+        await say("locked pdfs whose name has Maple go to Home"); await snap("35-rule-no-files"); await say(nil); note("rules: a rule without files was saved: \(m.settings.rules.map(\.text))")
+        await say(s); await say(nil); await wait(1); list("with the rule")
+        let older = #"[{"id":"a","text":"locked pdfs go to Finance","when":{"exts":["pdf"],"sender":"locked"},"then":{"folder":"Finance","leave":false},"on":true},{"id":"b","text":"files named KT go to Finance","when":{"nameHas":"kt"},"then":{"folder":"Finance","leave":false},"on":true},{"id":"c","text":"bank statements go to Finance","when":{"kinds":["statement"]},"then":{"folder":"Finance","leave":false},"on":true}]"#
+        if let l = try? JSONDecoder().decode([Rule].self, from: Data(older.utf8)) { m.settings.rules += l } else { note("rules: THE OLDER RULES DID NOT LOAD") }; await wait(1); note("rules: notes on older rules: \(m.olderRules.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" })"); await snap("36-older-rules")
     }
     /// Marks three copied practice files as downloads from made-up websites, and shows where that is seen.
     private static func sites(_ m: AppModel) async {
