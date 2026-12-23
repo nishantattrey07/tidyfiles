@@ -9,9 +9,31 @@ import Vision
 /// How a picture looks to Apple's picture comparison, and its colours in a small grid.
 public struct PicturePrint: Hashable, Sendable {
     public var seen: [Float], fine: [Float]
-    public init(seen: [Float], fine: [Float]) { self.seen = seen; self.fine = fine }
+    /// The picture in grey, 48 by 48, to compare it place by place.
+    var grey: [UInt8]
+    /// How much there is of each light and of each colour, without where it is: it stays the same in another shape.
+    var light: [Float], tones: [Float]
+    public init(seen: [Float], fine: [Float], grey: [UInt8] = []) {
+        self.seen = seen; self.fine = fine; self.grey = grey; let n = fine.count / 3, size = max(1e-6, (fine.reduce(0) { $0 + $1 * $1 } / Float(max(1, fine.count))).squareRoot())
+        func mix(_ f: (Int) -> Float) -> [Float] { let v = (0..<n).map(f).sorted(); return stride(from: 4, to: n, by: 9).map { v[$0] / size } }
+        light = (0..<3).flatMap { k in mix { fine[$0 * 3 + k] } }; tones = (0..<2).flatMap { k in mix { fine[$0 * 3 + k] - fine[$0 * 3 + k + 1] } }
+    }
     /// 0 is the same, above 1 has nothing in common.
     func away(_ o: PicturePrint) -> Float { guard seen.count == o.seen.count, !seen.isEmpty else { return .infinity }; return zip(seen, o.seen).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot() }
+    /// About as much of each light and colour in both.
+    func sameMix(_ o: PicturePrint) -> Bool {
+        func off(_ a: [Float], _ b: [Float]) -> Float { a.count == b.count && !a.isEmpty ? zip(a, b).reduce(0) { $0 + abs($1.0 - $1.1) } / Float(a.count) : a.count == b.count ? 0 : .infinity }
+        return off(tones, o.tones) <= 0.05 && off(light, o.light) <= 0.2
+    }
+    /// How much the place that differs most is off, after an even change of light. A number that was not read, or a word that one of them lacks, shows here.
+    func worstPlace(_ o: PicturePrint) -> Float {
+        guard grey.count == 2304, o.grey.count == 2304 else { return 0 }
+        func flat(_ g: [UInt8]) -> [Float] { let v = g.map(Float.init), m = v.reduce(0, +) / 2304; return v.map { $0 - m } }
+        let x = flat(grey), y = flat(o.grey), xx = max(1, x.reduce(0) { $0 + $1 * $1 }), yy = max(1, y.reduce(0) { $0 + $1 * $1 }), xy = zip(x, y).reduce(0) { $0 + $1.0 * $1.1 }, dx = (xx / 2304).squareRoot(), dy = (yy / 2304).squareRoot(); var worst: Float = 0
+        for r in stride(from: 0, to: 48, by: 4) { for c in stride(from: 0, to: 48, by: 4) { var s: Float = 0
+            for i in r..<(r + 4) { for j in c..<(c + 4) { let k = i * 48 + j, e = min(abs(x[k] * xy / xx - y[k]) / dy, abs(y[k] * xy / yy - x[k]) / dx); s += e * e } }; worst = max(worst, s / 16) } }
+        return worst.squareRoot()
+    }
     /// 1 when the colours are spread in the same way.
     func colours(_ o: PicturePrint) -> Float { guard fine.count == o.fine.count else { return 0 }; return zip(fine, o.fine).reduce(0) { $0 + $1.0 * $1.1 } }
 }
@@ -34,18 +56,23 @@ public func picturePrint(_ path: String, disk: Disk = Disk()) -> PicturePrint? {
         guard (try? VNImageRequestHandler(cgImage: img).perform([q])) != nil, let o = q.results?.first, o.elementType == .float else { return nil }
         let seen = o.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }, n = 24; var d = [UInt8](repeating: 0, count: n * n * 4)
         guard d.withUnsafeMutableBytes({ p -> Bool in guard let c = CGContext(data: p.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }; c.interpolationQuality = .high; c.draw(img, in: CGRect(x: 0, y: 0, width: n, height: n)); return true }) else { return nil }
+        var g = [UInt8](repeating: 0, count: 2304); g.withUnsafeMutableBytes { p in let c = CGContext(data: p.baseAddress, width: 48, height: 48, bitsPerComponent: 8, bytesPerRow: 48, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue); c?.interpolationQuality = .high; c?.draw(img, in: CGRect(x: 0, y: 0, width: 48, height: 48)) }
         var v: [Float] = []; for i in 0..<(n * n) { for k in 0..<3 { v.append(Float(d[i * 4 + k])) } }
-        let mean = v.reduce(0, +) / Float(v.count); v = v.map { $0 - mean }; let size = max(1e-6, v.reduce(0) { $0 + $1 * $1 }.squareRoot()); return PicturePrint(seen: seen, fine: v.map { $0 / size })
+        let mean = v.reduce(0, +) / Float(v.count); v = v.map { $0 - mean }; let size = max(1e-6, v.reduce(0) { $0 + $1 * $1 }.squareRoot()); return PicturePrint(seen: seen, fine: v.map { $0 / size }, grey: g)
     }
 }
 
 /// A picture with what is needed to compare it.
 private struct Seen {
     var card: Card, look: Look, words: Set<String>, numbers: Set<String>
+    /// A round icon is read as a 0 or an O on a line of its own. It is left out of the words.
+    var signs = false, zero = false
     init?(_ c: Card) {
         guard c.group == "image", let l = c.look, l.mark != 0 else { return nil }; card = c; look = l
-        let w = fold(String(c.text.prefix(6000))).split { !$0.isLetter && !$0.isNumber }.map(String.init)
-        numbers = Set(w.filter { $0.contains(where: \.isNumber) }); words = Set(w.filter { !$0.contains(where: \.isNumber) })
+        var sign = false, nought = false
+        let lines = fold(String(c.text.prefix(6000))).split(separator: "\n").filter { l in let k = l.filter { $0.isLetter || $0.isNumber }; guard k == "0" || k == "o" else { return true }; sign = true; if k == "0" { nought = true }; return false }
+        let w = lines.joined(separator: "\n").split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        numbers = Set(w.filter { $0.contains(where: \.isNumber) }); words = Set(w.filter { !$0.contains(where: \.isNumber) }); signs = sign; zero = nought
     }
     var speaks: Bool { words.filter { $0.count > 1 }.count + numbers.count >= 5 }
     var shape: Double { Double(look.w) / Double(max(1, look.h)) }
@@ -77,8 +104,9 @@ public func alikeSets(_ cards: [Card], anyShape: Bool = false, stop: () -> Bool 
     func alike(_ a: Seen, _ b: Seen) -> Bool {
         let same = abs(a.shape - b.shape) < 0.02; if !same, !anyShape { return false }; if a.speaks ? !sameWords(a.words, b.words, sameShape: same) : !same { return false }
         if same, distance(a.look.mark, b.look.mark) > 8 { return false }
+        if !same, a.zero && !b.signs || b.zero && !a.signs { return false } // the 0 may be a number that was not read in the other one
         guard let p = look(a), let q = look(b) else { return false }
-        return same ? p.away(q) <= (a.speaks ? 0.5 : 0.35) && p.colours(q) >= 0.98 : p.away(q) <= 0.75 && p.colours(q) >= 0.65
+        return same ? p.away(q) <= (a.speaks ? 0.5 : 0.35) && p.colours(q) >= 0.98 && (!a.speaks || p.worstPlace(q) <= 1.5) : p.away(q) <= 0.8 && p.colours(q) >= 0.65 && p.sameMix(q)
     }
     // Other numbers are another payment, another date or another ticket. So only pictures with the same numbers are compared.
     struct Key: Hashable { var speaks: Bool, numbers: Set<String> }

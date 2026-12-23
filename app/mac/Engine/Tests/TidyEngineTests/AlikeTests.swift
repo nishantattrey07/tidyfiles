@@ -20,6 +20,21 @@ final class AlikeTests: XCTestCase {
         XCTAssertEqual(sets([pic("a.png", poster), pic("b.png", poster, w: 300, h: 300)]), [], "never for the Clean up page"); XCTAssertEqual(sets([pic("a.png", poster), pic("b.png", poster.replacingOccurrences(of: "Farm", with: "Fanm"), w: 300, h: 300)], any: true), [["a.png", "b.png"]], "one design in two shapes, with a reading mistake")
         XCTAssertEqual(sets([pic("a.png"), pic("b.png", "", mark ^ 0xFF), pic("c.png", "", mark ^ 0xFFFF)]), [["a.png", "b.png"]], "a is like b and b is like c, but a is not like c")
     }
+    /// A round icon is often read as a 0 or an O. Real numbers still count.
+    func testAnIconIsNotANumber() {
+        func sets(_ a: String, _ b: String, w: Int = 400, _ p: @escaping (Card) -> PicturePrint = { _ in PicturePrint(seen: [1, 0], fine: [1, 0]) }) -> Int { alikeSets([pic("a.png", a), pic("b.png", b, w: w)], anyShape: true, print: p).count }
+        XCTAssertEqual(sets("0\n" + poster, "O.\n" + poster), 1); XCTAssertEqual(sets("0\n" + poster, poster), 1); XCTAssertEqual(sets("0\n" + poster, "O.\n" + poster, w: 300), 1, "in two shapes too")
+        XCTAssertEqual(sets("0\n" + poster, poster, w: 300), 0, "in two shapes, the 0 may be a number that was not read in the other"); XCTAssertEqual(sets("1\n" + poster, "2\n" + poster), 0); XCTAssertEqual(sets("0\n" + poster, "3\n" + poster), 0); XCTAssertEqual(sets("Level 1\n" + poster, "Level 2\n" + poster), 0); XCTAssertEqual(sets(poster + "\nRow 0", poster + "\nRow O"), 0, "only on a line of its own")
+        var g = (0..<2304).map { UInt8($0 % 48 * 3) }; let plain = g, lighter = g.map { $0 / 2 + 90 }; for y in 20..<28 { for x in 20..<28 { g[y * 48 + x] = 255 } }; let other = g
+        func grey(_ b: [UInt8]) -> (Card) -> PicturePrint { { PicturePrint(seen: [1, 0], fine: [1, 0], grey: $0.name == "a.png" ? plain : b) } }
+        XCTAssertEqual(sets(poster, poster, grey(lighter)), 1, "only lighter"); XCTAssertEqual(sets("0\n" + poster, poster, grey(other)), 0, "one place is different: a number that was not read")
+    }
+    /// In another shape, about as much of each colour must be there.
+    func testTwoShapesNeedTheSameColours() {
+        func fine(_ red: Int) -> [Float] { let v = (0..<576).flatMap { i -> [Float] in i < red ? [0.6, -0.2, -0.2] : [-0.1, 0.1, 0.1] }, n = v.reduce(0) { $0 + $1 * $1 }.squareRoot(); return v.map { $0 / n } }
+        func sets(_ a: Int, _ b: Int) -> Int { alikeSets([pic("a.png", poster), pic("b.png", poster, w: 300)], anyShape: true) { PicturePrint(seen: [1, 0], fine: fine($0.name == "a.png" ? a : b)) }.count }
+        XCTAssertEqual(sets(200, 200), 1); XCTAssertEqual(sets(200, 300), 0)
+    }
     private func tray(_ l: [Card], _ fn: (inout Context) -> Void = { _ in }, before: [TrayItem] = []) -> [String: TrayItem] {
         var c = Context(); c.bayes = Bayes(); fn(&c); let s = alikeSets(l, anyShape: true) { _ in same }
         return Dictionary(uniqueKeysWithValues: makeTray(l, ctx: c, alike: s, before: before).map { ($0.card.name, $0) })
