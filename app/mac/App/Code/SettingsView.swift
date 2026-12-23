@@ -72,7 +72,7 @@ private struct ArrivalsTab: View {
     var body: some View {
         @Bindable var m = m
         Form {
-            Section { Toggle("Sort new files as they arrive", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })); note("Only files that arrive after you turn this on. A file I’m not sure about stays, and I tell you. A download is left alone until it is complete.") }
+            Section { Toggle("Sort new files as they arrive", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })); AutoWhenRows(); note("Only files that arrive after you turn this on. A file I’m not sure about stays, and I tell you. A download is left alone until it is complete.") }
             Section { Picker("Tell me about it", selection: $m.settings.arrivals) { Text("At the top of the screen").tag("top"); Text("As a notification").tag("note"); Text("Not at all").tag("none") }.onChange(of: m.settings.arrivals) { if m.settings.arrivals == "note" { ArrivalPanel.askForNotes() } }; Toggle("Stay quiet while an app fills the screen", isOn: $m.settings.quietFull); Toggle("Stay quiet in Focus", isOn: $m.settings.quietFocus); note("macOS does not tell every app about Focus. When it does not, use “As a notification”: macOS holds those back in Focus by itself.") }
         }.formStyle(.grouped)
     }

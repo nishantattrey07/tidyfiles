@@ -115,11 +115,21 @@ struct SourceRow: View {
 }
 struct AutoCard: View {
     @Environment(AppModel.self) var m
+    private var line: Text {
+        let n = m.heldCount; if !m.settings.auto { return Text("Off") }; if m.sortingHeld, n > 0 { return Text("Sorting…") }; if m.settings.autoWhen == .once { return Text("Filing new files") }
+        return n == 0 ? Text("No new files") : n == 1 ? Text("1 new file") : Text("\(n) new files")
+    }
     var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: m.settings.auto ? "bolt.fill" : "bolt").font(.system(size: 13, weight: .semibold)).foregroundStyle(m.settings.auto ? Tint.gold : Tint.faint)
-            VStack(alignment: .leading, spacing: 1) { Text("Auto-sort").type(12.5, .semibold).foregroundStyle(Tint.ink); Text(m.settings.auto ? "Filing new files" : "Off").type(11).foregroundStyle(Tint.soft) }; Spacer()
-            Toggle("Sort new files as they arrive", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })).toggleStyle(.switch).controlSize(.mini).labelsHidden().help("Files new downloads by themselves. Files that are there already wait for you.")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 9) {
+                Image(systemName: m.settings.auto ? "bolt.fill" : "bolt").font(.system(size: 13, weight: .semibold)).foregroundStyle(m.settings.auto ? Tint.gold : Tint.faint)
+                VStack(alignment: .leading, spacing: 1) { Text("Auto-sort").type(12.5, .semibold).foregroundStyle(Tint.ink); line.type(11).foregroundStyle(Tint.soft) }; Spacer()
+                Toggle("Sort new files as they arrive", isOn: Binding(get: { m.settings.auto }, set: { m.setAuto($0) })).toggleStyle(.switch).controlSize(.mini).labelsHidden().help("Files new downloads by themselves. Files that are there already wait for you.")
+            }
+            if m.settings.auto, m.settings.autoWhen != .once, !m.nextText.isEmpty {
+                Text("Next sort \(m.nextText)").type(11).foregroundStyle(Tint.soft).fixedSize(horizontal: false, vertical: true)
+                if m.heldCount > 0, !m.sortingHeld { Button("Sort Now") { Task { await m.sortHeld() } }.buttonStyle(LinkButton()) }
+            }
         }.padding(11).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(m.settings.auto ? Tint.gold.opacity(0.13) : Tint.well))
     }
 }

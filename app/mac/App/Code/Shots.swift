@@ -33,6 +33,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "reminders" { m.welcome = false; await reminders(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "autotime" { m.welcome = false; await autoTime(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "spending" { m.welcome = false; await spending(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "commands" { m.welcome = false; await commands(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
@@ -98,6 +99,32 @@ import TidyEngine
         await test("late two.xyz", "auto-sort on, a name is being typed"); await snap("82-to-check-auto-on")
         if let l = list(), let v = l.documentView { v.scroll(NSPoint(x: 0, y: v.frame.height)); await wait(0.6); await snap("83-to-check-end") }
         m.setAuto(false); NotificationCenter.default.post(name: .init("TidyOpenCard"), object: nil); await wait(0.5); await snap("84-after-arrivals")
+    }
+    /// Auto-sort every hour and in the evening, on made-up files: what waits, what is filed, and what is said.
+    private static func autoTime(_ m: AppModel) async {
+        let made = join(m.support, "Demo/Papers"), off = join(m.support, "Demo/Other"), outside = join(m.support, "Demo/Outside"); for f in [made, off, outside] { try? Disk().mkdirAll(f) }; let r = (made as NSString).resolvingSymlinksInPath, o = (off as NSString).resolvingSymlinksInPath
+        func write(_ dir: String, _ n: String, _ t: String, fresh: Bool = false) { let p = join(outside, n); try? t.write(toFile: p, atomically: true, encoding: .utf8); if !fresh { try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86400)], ofItemAtPath: p) }; let q = Process(); q.executableURL = URL(fileURLWithPath: "/bin/cp"); q.arguments = ["-p", p, join(dir, n)]; try? q.run(); q.waitUntilExit() } // the app does not look at what it does itself
+        func bill(_ i: Int) -> String { "Nimbus Broadband\nTax invoice\nInvoice number \(400 + i)\nInvoice date: \(i % 27 + 1) November 2026\nTotal: ₹1,\(100 + i).00" }
+        func here(_ dir: String) -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { $0.hasSuffix(".txt") || $0.hasSuffix(".xyz") }.count }
+        func filed() -> Int { m.runs.filter { $0.kind == "auto" }.reduce(0) { $0 + $1.done.count } }
+        let d = m.desk(r); m.settings.appleModel = false; m.settings.meaning = false; m.settings.motion = false; write(r, "old one.txt", bill(90)); m.add(o, open: false); m.add(r); _ = await until(20) { d.phase == .ready }
+        m.setAuto(true); m.setAutoWhen(.evening); let c = Calendar.current.dateComponents([.hour, .minute], from: Date()); note("autotime: next \(m.nextText)"); await wait(1); await snap("60-nothing-waits")
+        for i in 1...3 { write(r, "print (\(i)).txt", bill(i)) }; write(r, "blot.xyz", "river stone"); write(r, "saving.txt", bill(40), fresh: true)
+        note("autotime: all counted: \(await until(20) { m.heldCount == 5 }), waiting \(m.heldCount), filed \(filed()), on the open list \(d.items.count)"); await snap("61-files-wait")
+        if let it = d.items.first(where: { $0.card.name == "print (3).txt" }) { m.setFolder(d, it.id, "My Own Choice", remember: false) }; if let it = d.items.first(where: { $0.card.name == "print (2).txt" }) { m.leaveOut(d, it.id) }
+        await m.sortHeld(); note("autotime: Sort Now: filed \(filed()), chosen by hand kept: \(here(join(r, "My Own Choice")) == 1), left out stayed: \((try? Disk().stat(join(r, "print (2).txt"))) ?? nil != nil), old one stayed: \((try? Disk().stat(join(r, "old one.txt"))) ?? nil != nil), waiting \(m.heldCount)")
+        await wait(1); if let p = NSApp.windows.first(where: { $0 is NSPanel && $0.isVisible && $0.level == .statusBar }) { shoot(p, "62-one-message") } else { note("autotime: no message") }; await snap("63-after")
+        // The real clock: the evening is the next minute.
+        for i in 4...6 { write(r, "print (\(i)).txt", bill(i)) }; let before = filed(), min = ((c.hour ?? 0) * 60 + (c.minute ?? 0) + 2) % 1440, at = Calendar.current.date(bySettingHour: min / 60, minute: min % 60, second: 0, of: Date())!
+        if at > Date() { m.setAutoAt(at); note("autotime: next \(m.nextText)"); await wait(2); let early = filed() - before, ok = await until(at.timeIntervalSinceNow + 15) { filed() - before == 3 && !m.sortingHeld }; await wait(1); note("autotime: filed before the time \(early), at the time \(ok): \(filed() - before) of 3, next \(m.nextText)") }
+        // The time passed while the app was closed.
+        for i in 7...8 { write(r, "print (\(i)).txt", bill(i)) }; _ = await until(10) { m.heldCount == 2 }; m.settings.autoLast = Date(timeIntervalSinceNow: -3 * 86400).timeIntervalSince1970; let was = filed(); m.planAuto(); let caught = await until(10) { filed() - was == 2 && !m.sortingHeld }; await wait(1); note("autotime: missed for days: \(caught), next \(m.nextText)")
+        write(r, "by hand.txt", bill(60)); let seen = await until(12) { m.heldCount == 1 && d.phase == .ready && d.items.contains { $0.card.name == "by hand.txt" } }; await m.sort(r); note("autotime: sorted by hand while it waited: counted \(seen), then waiting 0: \(await until(5) { m.heldCount == 0 })"); m.page = .today; await wait(0.3); m.page = .folder(r); await wait(1)
+        // A folder without auto-sort, when the app starts.
+        write(o, "stays.txt", bill(50)); if let i = m.settings.sources.firstIndex(where: { $0.path == o }) { m.settings.sources[i].auto = false }; m.setAutoWhen(.once); await m.sortHeld(); await wait(1); m.watch(); await wait(4); note("autotime: a folder without auto-sort is left alone: \(here(o) == 1)")
+        m.setAutoWhen(.hour); note("autotime: every hour, next \(m.nextText)"); for i in 10...59 { write(r, "scan \(i).txt", bill(i)) }; note("autotime: 50 counted: \(await until(15) { m.heldCount == 50 })"); let meter = Speed.Meter(), t = Date(), f = filed(); m.setAutoWhen(.once); _ = await until(40) { filed() - f == 50 && !m.sortingHeld }; let s = Date().timeIntervalSince(t), e = meter.end(); note(String(format: "autotime: back to at once: %d of 50 filed in %.1f s, longest wait of the window %.0f ms, %d over 100 ms", filed() - f, s, e.longest, e.over))
+        if let u = m.runs.first(where: { $0.kind == "auto" }) { let n = here(r); await m.undo(u.id); await wait(3); note("autotime: undo gave one back and it stays: \(here(r) == n + 1)") }
+        m.setAuto(o, true); await wait(0.5); m.setAutoWhen(.evening); await wait(1); note("autotime: that folder switched on again: old files stay: \(here(o) == 1 && m.heldCount == 0)"); m.setAuto(false); await wait(0.5); note("autotime: off: waiting \(m.heldCount), next “\(m.nextText)”"); m.setAuto(true); Windows.settings?(); await wait(1.4); NotificationCenter.default.post(name: .init("TidySettingsTab"), object: "arrivals"); await wait(1); await snap("64-settings", "settings")
     }
     /// The command list with every line it can have, in a large and in a small window.
     private static func commands(_ m: AppModel) async {
