@@ -9,7 +9,11 @@ public struct FileInfo: Codable, Hashable, Sendable {
 }
 public struct Segment: Codable, Hashable, Sendable { public var at: Double; public var text: String; public init(at: Double, text: String) { self.at = at; self.text = text } }
 /// How a picture looks, in a few numbers: enough to find near-copies and pick the sharpest.
-public struct Look: Codable, Hashable, Sendable { public var mark: UInt64; public var sharp: Double; public var pixels: Int; public var w: Int; public var h: Int; public init(mark: UInt64, sharp: Double, pixels: Int, w: Int, h: Int) { self.mark = mark; self.sharp = sharp; self.pixels = pixels; self.w = w; self.h = h } }
+public struct Look: Codable, Hashable, Sendable { public var mark: UInt64; public var sharp: Double; public var pixels: Int; public var w: Int; public var h: Int
+    /// The picture shows something with the shape of a bank card. Nil when that was not looked at.
+    public var card: Bool? = nil
+    public init(mark: UInt64, sharp: Double, pixels: Int, w: Int, h: Int, card: Bool? = nil) { self.mark = mark; self.sharp = sharp; self.pixels = pixels; self.w = w; self.h = h; self.card = card }
+}
 
 /// What was read inside a file.
 public struct Reading: Codable, Hashable, Sendable {
@@ -85,6 +89,19 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
             fixed("photo", text.count > 120 ? 0.6 : 0.9, read.takenDate != nil ? "It has a camera date inside" : "The name comes from a camera or phone")
             if text.count > 120 { why.append("It has a lot of text, so it may be a photo of a paper") }
         } else { hits = []; fixed("photo", text.count > 120 ? 0.5 : 0.72, "A picture") }
+        // An ID needs the words and the look of a card. With the words alone it waits, because letters and forms about a person say the same.
+        if let card = read.look?.card, !shot, kind == "photo" || kind == "identity" || conf < SURE {
+            let id = idSigns(text, card: card)
+            if weak == "identity" { weak = nil } // one weak word and the opinion of a model do not make an ID
+            if id.words, id.against.isEmpty, kind != "identity" || conf < SURE {
+                if kind != "photo" { alt = kind }
+                kind = "identity"; hits = []; words = card ? "identity" : nil; conf = card ? 0.88 : 0.6
+                why = [card ? "It looks like a card and says " + id.signs.prefix(4).map { "“\($0)”" }.joined(separator: ", ") : "It has the words of an ID but not the shape of a card, so please check"]
+            } else if kind == "identity", !card, id.against.contains(where: { ["bank", "exam", "travel"].contains($0) }) {
+                conf = min(conf, 0.6); words = nil // so that Apple's model, which reads the same words, cannot make it sure again
+                why.append("It also reads like a paper of a bank, an exam or a journey, so please check")
+            }
+        }
     case "pdf", "office", "oldoffice", "text":
         let j = enough || speaks ? paper() : none; words = j.kind
         if let e = ENDING[file.ext] { hits = []; words = nil; fixed(e, 0.93, ".\(file.ext) files are \(KINDS[e]!.plural)") }

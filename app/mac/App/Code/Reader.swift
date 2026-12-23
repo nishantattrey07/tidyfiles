@@ -86,8 +86,9 @@ enum Reader {
         let W = props[kCGImagePropertyPixelWidth] as? Int ?? 0, H = props[kCGImagePropertyPixelHeight] as? Int ?? 0
         let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 2400, kCGImageSourceCreateThumbnailWithTransform: true]
         guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary) else { return r }
-        r.look = look(img, w: W, h: H); r.text = ocr(img)
-        r.text = rupeeSign(r.text); if r.text.count > 25 { r.how = "ocr" }
+        var letters: [Double] = []
+        r.look = look(img, w: W, h: H); r.text = ocr(img) { letters = $0 }
+        r.text = rupeeSign(r.text); if r.text.count > 25 { r.how = "ocr"; r.look?.card = cardShape(img, letters) }
         let shot = Rx(any: #"^(screen ?shot|simulator screen|bildschirmfoto)|\bscreenshot\b"#).test(f.name)
         if shot { r.title = headline(r.text) } else {
             let s = see(img); r.labels = s.labels; r.photoGroup = r.text.count > 220 ? "Text and notes" : s.group
@@ -96,10 +97,11 @@ enum Reader {
         return r
     }
     /// Reads the letters in a picture with the Mac's own reader. Where that is unsure of much of the page, the Hindi reader looks at it too.
-    static func ocr(_ img: CGImage, hindi: Bool = false) -> String {
+    static func ocr(_ img: CGImage, hindi: Bool = false, letters: (([Double]) -> Void)? = nil) -> String {
         let q = VNRecognizeTextRequest(); q.recognitionLevel = .accurate; q.usesLanguageCorrection = true; q.automaticallyDetectsLanguage = true
         do { try VNImageRequestHandler(cgImage: img).perform([q]) } catch { return "" }
         let l = (q.results ?? []).compactMap { o in o.topCandidates(1).first.map { (o.boundingBox, $0) } }
+        if let letters { let w = Double(img.width), h = Double(img.height); letters((q.results ?? []).filter { ($0.topCandidates(1).first?.string.count ?? 0) > 3 }.map { hypot(($0.topLeft.x - $0.bottomLeft.x) * w, ($0.topLeft.y - $0.bottomLeft.y) * h) }) }
         notes?.lines += l.count; notes?.sureness += l.reduce(0) { $0 + Double($1.1.confidence) }; notes?.unsure += l.filter { $0.1.confidence < 0.55 }.count
         if trace { for (b, c) in l { print("  \(c.confidence)  \(c.string)  \(String(format: "%.2f %.2f", b.minX, 1 - b.maxY))") } }
         let odd = l.filter { $0.1.confidence < 0.55 || $0.1.string.unicodeScalars.contains { (0x0370...0x058F).contains($0.value) || (0x0590...0x08FF).contains($0.value) || (0x0E00...0x0FFF).contains($0.value) } }.count
@@ -108,6 +110,18 @@ enum Reader {
             if let t = joinReadings(mac: mac, hindi: h) { return t }
         }
         return linesOf(l.filter { $0.1.confidence > 0.28 }.map { b, c in SeenWord(c.string, x: b.minX, y: 1 - b.maxY, w: b.width, h: b.height, sure: Double(c.confidence)) })
+    }
+    /// Finds the paper in the picture and says whether it has the shape of a card. `letters` holds the height of each line of text, in pixels.
+    static func cardShape(_ img: CGImage, _ letters: [Double]) -> Bool {
+        guard !letters.isEmpty else { return false }
+        let w = Double(img.width), h = Double(img.height), q = VNDetectDocumentSegmentationRequest(); var long = max(w, h), short = min(w, h)
+        try? VNImageRequestHandler(cgImage: img).perform([q])
+        if let o = q.results?.first, o.confidence >= 0.7 { // when none is found, the picture may be cut to the edges of the card
+            func side(_ a: CGPoint, _ b: CGPoint) -> Double { hypot((a.x - b.x) * w, (a.y - b.y) * h) }
+            let a = (side(o.topLeft, o.topRight) + side(o.bottomLeft, o.bottomRight)) / 2, b = (side(o.topLeft, o.bottomLeft) + side(o.topRight, o.bottomRight)) / 2
+            if a * b >= 0.08 * w * h { long = max(a, b); short = min(a, b) }
+        }
+        return looksLikeCard(long: long, short: short, letter: letters.sorted()[letters.count / 2], lines: letters.count)
     }
     nonisolated(unsafe) static var trace = false
     /// What the reader noticed about the file it reads now, for the log. Nil in normal use.

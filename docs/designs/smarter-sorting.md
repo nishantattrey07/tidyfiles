@@ -127,4 +127,17 @@ These files only hold a text. A saved web page can be a lesson, a prototype, a r
 
 Known mistake: a made-up school folder of physics practicals goes to Work, because the words and Apple's model both call it a report. The rule that lets those two agree got 2 more right and this 1 wrong in 150 made-up papers. It is kept for now.
 
+## ID cards in pictures
+
+A letter from a college and a student card use the same words: a name, a student number, the college, a date until which it is valid. So the words alone never make a picture an ID. `IDCard.swift` asks for two things:
+
+- **The words of an ID.** They are grouped by meaning: a number that belongs to a person ("enrolment no", "employee code"), the person, who issued it, how long it is valid, and the words of a card ("if found", "not transferable"). It needs signs from different groups, and the same words count once. A label counts only when a value follows. A card that names itself, such as "identity card", needs fewer.
+- **The look of a card.** The paper in the picture has the shape of a bank card, and its letters are big next to it. A page has small letters.
+
+With both it is ready. With the words alone it waits, with IDs as the suggestion. Signs of a bank, an exam, a journey, a bill or a shop speak against it, and Apple's model cannot make a picture an ID without these signs. A face is not used, because it could not be tested on made-up pictures.
+
+On 20 made-up cards and 20 lookalikes that were not used to build it, it found 14 cards instead of 4. The rule tried first called a SIM card an ID; the check that an ID is about a person came from that.
+
+Not covered: an ID saved as a PDF, two cards in one picture, and pictures read before this change. To read those again, stop keeping the folder tidy and add it again.
+
 Not solved: a price calculator can look like a receipt, and a lesson about planning like a plan. Other code files, such as `.css` and `.js`, are still judged by their ending.
