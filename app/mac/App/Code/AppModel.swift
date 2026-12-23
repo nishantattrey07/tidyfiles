@@ -458,6 +458,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     func rebase(_ root: String) { baseline[root] = Set(((try? disk.list(root)) ?? []).compactMap { (try? disk.stat(join(root, $0)))?.inode }); saveBaseline() }
     private func saveBaseline() { store.save(baseline.mapValues(Array.init), "baseline.json") }
     func setAuto(_ on: Bool) { if on { for s in settings.sources { rebase(s.path) } }; settings.auto = on; watch() }
+    /// Auto-sort for one folder. As with the main switch, only files that come after this are new.
+    func setAuto(_ root: String, _ on: Bool) { guard let i = settings.sources.firstIndex(where: { $0.path == root }) else { return }; if on { rebase(root) }; settings.sources[i].auto = on }
     func watch() {
         let l = settings.sources.filter { $0.on }.map(\.path); watcher?.stop(); watcher = l.isEmpty ? nil : Watcher(l + (settings.mail ? [Self.mailFolder] : [])) { changed in Task { @MainActor in await self.changed(changed) } }
         if settings.auto { Task { for s in self.settings.sources { await self.arrive(s.path) } } }
@@ -491,7 +493,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         baseline["mail"] = seen; saveBaseline()
     }
     func arrive(_ root: String) async {
-        guard settings.auto else { return }; guard arriving.insert(root).inserted else { again.insert(root); return }; defer { arriving.remove(root); if again.remove(root) != nil { Task { await changed([root]) } } } // one that came meanwhile is not forgotten
+        guard settings.auto, settings.sources.contains(where: { $0.path == root && $0.auto }) else { return }; guard arriving.insert(root).inserted else { again.insert(root); return }; defer { arriving.remove(root); if again.remove(root) != nil { Task { await changed([root]) } } } // one that came meanwhile is not forgotten
         let disk = disk, base = baseline[root] ?? []
         guard let s = try? await Task.detached(operation: { try scan(root, disk: disk) }).value, s.refused == nil else { return }
         let fresh = s.files.filter { !base.contains($0.inode) }
