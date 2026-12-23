@@ -8,6 +8,8 @@ final class GroupQuestionTests: XCTestCase {
         let l = (1...4).map { i -> Card in var c = Card(FileInfo(path: "/r/talk \(i).pdf"), root: "/r"), r = Reading(); r.text = "Green suits the hedge number \(i). Grey hides the dust. Tomas likes neither of them, and Ira has not looked yet."; c.keep(r); return c }
         var c = Context(); c.bayes = Bayes(); let t = makeTray(l, ctx: c); XCTAssertEqual(t.filter(\.waits).count, 4); XCTAssertTrue(t.allSatisfy { !$0.on })
         var h = t[0]; h.folder = "Garden"; h.byHand = true; h.on = true; let u = makeTray(l, ctx: c, before: [h]); XCTAssertEqual(u.filter(\.waits).count, 3); XCTAssertEqual(u.filter(\.on).map(\.folder), ["Garden"]); XCTAssertEqual(makeTray(l, ctx: c).filter(\.waits).count, 4, "a log does not know your answers")
+        var n = t[1]; n.rename("Paint for the hedge"); XCTAssertTrue(n.waits); XCTAssertFalse(n.on); let v = makeTray(l, ctx: c, before: [n]); XCTAssertEqual(v.filter(\.waits).count, 4, "a new name is not a folder"); XCTAssertTrue(v.allSatisfy { !$0.on }); XCTAssertEqual(v[1].stem, "Paint for the hedge", "and your name is kept")
+        n = v[1]; n.folder = "Garden"; n.byHand = true; n.on = true; let x = makeTray(l, ctx: c, before: [n])[1]; XCTAssertFalse(x.waits); XCTAssertEqual([x.folder, x.stem], ["Garden", "Paint for the hedge"]); n.rename("Hedge"); XCTAssertTrue(n.on)
         let text = "Minutes of the meeting. Agenda, budget, invoice, total, lesson, exam, flight and hotel."; XCTAssertEqual(Bayes().guess(text).map(\.p), Bayes().guess(text).map(\.p))
     }
     private func item(_ n: String, _ kind: String, _ conf: Double, _ folder: String, site: String? = nil, hand: Bool = false) -> TrayItem {

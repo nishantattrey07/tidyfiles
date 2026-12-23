@@ -64,8 +64,8 @@ final class FindTests: XCTestCase {
     func testNoTotalsAndEveryPaperIsFound() {
         let l = [pay("a.png", "Paid to Asha Example\n₹700\nTransaction Successful", "2026-11-02"), pay("b.png", "To Asha Example\n₹150\nFailed", "2026-11-03"), card("c.pdf", "bill", "electricity bill amount payable 1840", date: "2026-11-05", amount: 1840, sender: "Lantern Power"), card("d.pdf", "bill", "electricity bill amount payable 1910", date: "2026-10-05", amount: 1910, sender: "Lantern Power")], ix = WordIndex(l)
         func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: NOW), now: NOW) }
-        listed(ask("how much did I pay to Asha Example?"), 2); listed(ask("how much have I sent to Asha Example"), 2); listed(ask("what is the total of all my electricity bills?"), 2); listed(ask("how much did I spend in November 2026?"), 3); listed(ask("बिजली का कुल कितना?"), 2)
-        XCTAssertTrue(ask("how much was the last electricity bill").text.hasPrefix("₹1,840"), "one paper, with what stands on it")
+        listed(ask("how much did I pay to Asha Example?"), 2); listed(ask("how much have I sent to Asha Example"), 2); listed(ask("what is the total of all my electricity bills?"), 2); listed(ask("what is the total of my electricity bills?"), 2); listed(ask("total amount of electricity bills?"), 2); listed(ask("how much did I spend in November 2026?"), 3); listed(ask("बिजली का कुल कितना?"), 2)
+        XCTAssertTrue(ask("how much was the last electricity bill").text.hasPrefix("₹1,840"), "one paper, with what stands on it"); XCTAssertTrue(ask("what is the total of the last electricity bill?").text.hasPrefix("₹1,840"), "the total printed on one bill")
     }
     /// The bank in the payment details did not send the paper.
     func testTheBankInThePaymentDetailsIsNotTheSender() {

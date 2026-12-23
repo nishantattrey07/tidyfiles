@@ -189,7 +189,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         d.phase = .ready; if d.madeFrom != number { plan(d, rush: true) }; touch(); d.epoch = stamp; saveCards()
         let closer = Task { await lookCloser(d) }; d.closer = closer; await closer.value
         // Files saved a moment ago were left out. Look once more when they have settled, unless you are at work on the list.
-        if d.turn == turn, s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }) { Task { try? await Task.sleep(for: .seconds(6)); if case .folder(root) = self.page, d.phase == .ready, !d.items.contains(where: { $0.byHand }), self.why == nil, self.viewer == nil { await self.read(root) } } }
+        if d.turn == turn, s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }) { Task { try? await Task.sleep(for: .seconds(6)); if case .folder(root) = self.page, d.phase == .ready, !d.items.contains(where: { $0.byHand || $0.named }), self.why == nil, self.viewer == nil { await self.read(root) } } }
     }
     /// Sets of pictures that look almost the same, worked out away from the window.
     private func alikeNow(_ l: [Card], anyShape: Bool = false) async -> [[String]] { let p = prints, d = disk; return await Task.detached(priority: .userInitiated) { alikeSets(l, anyShape: anyShape) { p.print($0, disk: d) } }.value }
@@ -282,7 +282,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     func change(_ d: Desk, _ id: String, _ fn: (inout TrayItem) -> Void) { change(d, [id], fn) }
     func change(_ d: Desk, _ ids: Set<String>, _ fn: (inout TrayItem) -> Void) { var l = d.items, n = 0; for i in l.indices where ids.contains(l[i].id) { fn(&l[i]); n += 1 }; guard n > 0 else { return }; d.items = settle(l, root: d.root, existing: d.existing, disk: disk); d.revision += 1; if d.run != nil { plan(d, rush: true) } }
-    func setName(_ d: Desk, _ id: String, _ raw: String) { let ext = d.items.first { $0.id == id }?.card.ext ?? "", s = cleanStem(raw.hasSuffix(".\(ext)") ? String(raw.dropLast(ext.count + 1)) : raw, ext: ext); if !s.isEmpty { change(d, id) { $0.stem = s; $0.byHand = true; $0.on = true } } }
+    func setName(_ d: Desk, _ id: String, _ raw: String) { let ext = d.items.first { $0.id == id }?.card.ext ?? "", s = cleanStem(raw.hasSuffix(".\(ext)") ? String(raw.dropLast(ext.count + 1)) : raw, ext: ext); if !s.isEmpty { change(d, id) { $0.rename(s) } } }
     /// "It's something else": file it there, and count it. After two of the same kind the app asks whether to do it always. A type that was only a guess is not counted.
     func setFolder(_ d: Desk, _ id: String, _ folder: String, remember: Bool = true) {
         guard let it = d.items.first(where: { $0.id == id }) else { return }; let f = cleanFolder(folder); guard !f.isEmpty, !refusePrivate([join(d.root, matchFolder(f, d.existing))]) else { return }

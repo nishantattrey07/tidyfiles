@@ -92,6 +92,7 @@ import TidyEngine
         if again { await tell("restarted"); return }
         await tell("read"); await snap("60-numbers-read")
         for (k, c) in d.found { var c = c; c.says = nil; d.found[k] = c; m.shelf.put(c) }; await m.read(r); _ = await until(120) { !d.looking }; await wait(1.5); await tell("asked-again")
+        if let i = d.waiting.first(where: { i in !d.openQuestions.contains { $0.files.contains(i.id) } }) { m.setName(d, i.id, "A name of my own"); await wait(1); await tell("named"); note("numbers: the name is kept: \(d.items.contains { $0.stem == "A name of my own" && $0.waits })") }
         while let q = d.openQuestions.first { m.answer(d, q, Set(q.files), "Garden"); await wait(0.5) }; await wait(1); await tell("answered"); await snap("61-numbers-answered")
     }
     /// Start it with a support folder that an older version wrote: what it kept, the pages, and a question about payments.

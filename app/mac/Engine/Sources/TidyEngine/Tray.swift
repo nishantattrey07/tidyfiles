@@ -11,7 +11,8 @@ public struct TrayItem: Identifiable, Hashable, Sendable {
     public var on = true
     public var copyOf: String? = nil // the file it is an exact copy of
     public var near: String? = nil   // it has the folder of this picture, which looks almost the same
-    public var byHand = false        // you changed the folder or the name yourself
+    public var byHand = false        // you chose the folder, or changed the name of a file that was ready
+    public var named = false         // you gave a waiting file a name: it keeps the name and still waits for a folder
     public var barred = false        // its folder is private, so it waits for another one
     public var still = false         // already right where it is
     public var id: String { card.path }
@@ -19,11 +20,13 @@ public struct TrayItem: Identifiable, Hashable, Sendable {
     public var top: String { String(folder.split(separator: "/").first ?? "") }
     public var renamed: Bool { final != card.name }
     public var waits: Bool { barred || !plan.sure && !byHand && copyOf == nil }
+    /// Your name for it. A name says nothing about the folder, so a file that waits still waits.
+    public mutating func rename(_ s: String) { stem = s; if waits { named = true } else { byHand = true; on = true } }
 }
 
 /// Puts the list together. Files you left out, and files a rule leaves alone, are not on it.
 public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [], alike: [[String]] = [], leaveOut: Set<String> = [], before: [TrayItem] = [], decide: ((Card) -> Suggestion)? = nil) -> [TrayItem] {
-    let hand = Dictionary(before.filter(\.byHand) // only what you changed yourself: a file that was off because it was unclear may be clear now
+    let hand = Dictionary(before.filter { $0.byHand || $0.named } // only what you changed yourself: a file that was off because it was unclear may be clear now
         .map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     var extra: [String: String] = [:]; for s in sets { for e in s.extra { extra[e.path] = s.keep.name } }
     var out: [TrayItem] = cards.compactMap { c in
@@ -32,7 +35,7 @@ public func makeTray(_ cards: [Card], ctx: Context, copies sets: [CopySet] = [],
         var c = c; c.label(s)
         var it = TrayItem(card: c, plan: s, folder: s.folder, stem: s.stem)
         if let k = extra[c.path] { it.copyOf = k; it.folder = ctx.folderNames["Duplicates"] ?? "Duplicates"; it.stem = stemOf(c.name) } else if !s.sure { it.on = false }
-        if let h = hand[c.path] { it.folder = h.folder; it.stem = h.stem; it.byHand = true; it.on = h.on || h.barred }
+        if let h = hand[c.path], !h.byHand { it.stem = h.stem; it.named = true } else if let h = hand[c.path] { it.folder = h.folder; it.stem = h.stem; it.byHand = true; it.on = h.on || h.barred }
         return it
     }
     keepTogether(&out, alike, ctx); return out

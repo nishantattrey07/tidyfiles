@@ -28,6 +28,7 @@ private func paidTo(_ Q: Query, _ l: [Card]) -> [Card] {
     let own = l.filter { $0.kind == "upi" || $0.sender == nil || !about.isDisjoint(with: tokens("\($0.sender ?? "") \($0.name)").map(single)) }
     return own.isEmpty ? l : own
 }
+private let rxTotal = Rx(#"\b(total|sum)\b"#)
 private let rxToMe = Rx(#"\b(was|were|am|been) i paid\b|\b(paid|pay|sent|send|gave|give) me\b"#)
 /// What was paid, spent or adds up to: the app does not add up money. It lists the papers.
 func asksForASum(_ q: String) -> Bool { rxMoney.test(q) && !rxMany.test(q) && !rxToMe.test(q) && (rxPaidTo.test(q) || rxMine.test(q) || rxSum.test(q)) }
@@ -63,7 +64,7 @@ public func answer(_ question: String, _ hits: [Found], now: Date = Date()) -> A
     if asksForASum(q) { let all = (near.isEmpty ? hits : near).map(\.card), paid = all.filter { SPENT.contains($0.kind) }, l = paid.isEmpty ? all : paid; return papers(latest(rxPaidTo.test(q) ? paidTo(Q, l) : l)) }
     func one(_ d: Card) -> String { "\(d.amount!.text)\(d.sender.map { ", \($0)" } ?? "")\(d.date.map { ", on \(niceDate($0))" } ?? "")." }
     if rxMoney.test(q) {
-        let paid = latest(near.map(\.card).filter { $0.amount != nil }); if rxLast.test(Q.clean), onePerPayment(paid).count > 1 { return papers(paid) }
+        let paid = latest(near.map(\.card).filter { $0.amount != nil }); if rxLast.test(Q.clean) || rxTotal.test(q), onePerPayment(paid).count > 1 { return papers(paid) }
         if let d = paid.first { return Answer(text: one(d), from: [d]) }
     }
     if rxWhen.test(q) {
