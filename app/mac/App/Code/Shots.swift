@@ -123,6 +123,12 @@ import TidyEngine
         tell("read"); await snap("50-alike-sort"); if let i = d.items.first(where: { $0.near != nil }) { m.why = WhyState(item: i); await wait(0.6); await snap("51-alike-why"); m.why = nil }
         if let i = d.items.first(where: { $0.card.name == "garden poster.png" }) { m.setFolder(d, i.id, "Garden", remember: false); await wait(1); tell("the poster put in Garden by hand") }
         m.page = .clean; await wait(1); _ = await until(20) { !m.cleaning }; await wait(0.5); note("alike: clean up: \(m.clean.map { "\($0.id): \($0.items.map { "\($0.file.name) like \(baseOf($0.keep ?? ""))" })" })"); await snap("52-alike-clean"); if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) { w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true); await wait(1); await snap("53-alike-clean-small") }
+        // Many of them, many alike: is the window ever stuck while they are read, compared and answered?
+        for k in 0..<60 { for (n, w) in [("", 1200), (" small", 900), (" low", 700), (" wide", 1000)] { draw("many \(k)\(n).jpg", w, n == " wide" ? w * 3 / 4 : w / 2, ["Notice \(k * 37) of the garden club", "Bring \(k + 2) chairs to the lake"], Double(k % 20) / 20, dots: k % 7) } }
+        m.page = .folder(r); await wait(1); let meter = Speed.Meter(), t = Date(); await m.read(r); _ = await until(120) { d.items.count > 200 && d.phase == .ready && !d.looking }; await wait(2); let a = meter.end()
+        let two = Speed.Meter(); if let i = d.items.first(where: { $0.card.name == "many 5.jpg" }) { m.setFolder(d, i.id, "Garden", remember: false) }; await wait(1.5); let b = two.end(), three = Speed.Meter(); m.page = .clean; await wait(1); _ = await until(60) { !m.cleaning }; await wait(1); let c = three.end()
+        let main = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
+        note(String(format: "alike: %d pictures, %d follow another. Longest wait: reading %.0f ms, a choice %.0f ms, clean up %.0f ms. Over 100 ms: %d. Took %.1f s. Window %.0f wide, on screen: %@", d.items.count, d.items.filter { $0.near != nil }.count, a.longest, b.longest, c.longest, a.over + b.over + c.over, Date().timeIntervalSince(t), main?.frame.width ?? 0, main?.occlusionState.contains(.visible) == true ? "yes" : "NO"))
     }
     /// The middle of the Sort page: with and without copies, waiting files and questions. No folder may move when a sort starts. Made-up files only.
     private static func board(_ m: AppModel) async {
