@@ -6,7 +6,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var m = m
         ZStack(alignment: .topLeading) {
-            Backdrop(season: m.settings.seasons ? .now : nil)
+            Backdrop(season: m.settings.seasons ? .now : nil); MoneyWatch()
             HStack(spacing: 0) {
                 if m.sidebar { Sidebar().frame(width: 218).transition(.move(edge: .leading)) }
                 VStack(spacing: 0) { PageView().frame(maxWidth: .infinity, maxHeight: .infinity) }.overlay(alignment: .topLeading) { ToolPill().padding(.leading, m.sidebar ? 16 : 92).padding(.top, 12) }
@@ -44,7 +44,7 @@ struct PageView: View {
     var body: some View {
         switch m.page {
         case .folder(let r): SortPage(desk: m.desk(r)).id(r)
-        case .search: SearchPage(); case .all: AllFilesPage(); case .together: TogetherPage(); case .map: MapPage(); case .projects: ProjectsPage(); case .today: TodayPage(); case .history: HistoryPage(); case .clean: CleanPage(); case .rules: RulesPage()
+        case .search: SearchPage(); case .all: AllFilesPage(); case .together: TogetherPage(); case .spending: SpendingPage(); case .map: MapPage(); case .projects: ProjectsPage(); case .today: TodayPage(); case .history: HistoryPage(); case .clean: CleanPage(); case .rules: RulesPage()
         case nil: Color.clear
         }
     }
@@ -81,7 +81,7 @@ struct Sidebar: View {
                 VStack(alignment: .leading, spacing: 2) {
                     title("Folders"); ForEach(m.sources) { s in SourceRow(source: s) }
                     SideRow(on: false, icon: m.privatesLost ? "exclamationmark.triangle" : "lock", title: Text("Private Folders"), count: m.privates.count) { m.privatesOpen = true }.help("Folders that TidyFiles never opens")
-                    title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
+                    title("Browse"); row(.all, "square.grid.2x2", "All Files"); row(.together, "rectangle.stack", "Together"); row(.spending, "creditcard", "Spending", m.money.asks.count); row(.map, "square.split.bottomrightquarter", "File Map"); row(.projects, "hammer", "Code Projects")
                     title("Activity"); row(.today, "sun.horizon", "Today", today); row(.history, "clock.arrow.circlepath", "History"); row(.clean, "sparkles", "Clean Up", m.clean.reduce(0) { $0 + $1.items.count }); row(.rules, "text.badge.checkmark", "Rules", m.offers.count)
                 }.padding(.top, 6)
             }

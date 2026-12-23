@@ -81,15 +81,16 @@ private func amount(_ c: Card, _ m: MoneyPlace, _ s: MoneySigns) -> Money? {
 }
 
 /// The answer for one paper. `says` is what the model answered, or nil when it was not asked or gave none.
-public func moneyLine(_ c: Card, says: MoneyMeaning?, owner: [String], fix: MoneyFix? = nil) -> MoneyLine {
+/// `typed` is an amount you wrote yourself, for a paper where none could be read.
+public func moneyLine(_ c: Card, says: MoneyMeaning?, owner: [String], fix: MoneyFix? = nil, typed: Money? = nil) -> MoneyLine {
     let s = MoneySigns(c.text, owner: owner)
     func out(_ p: MoneyPlace, _ why: String) -> MoneyLine {
-        let a = amount(c, p, s), day = c.date ?? findDates(c.text).first?.iso
+        let a = typed ?? amount(c, p, s), day = c.date ?? findDates(c.text).first?.iso
         if p == .spent || p == .cameBack, a == nil { return MoneyLine(card: c, place: .check, amount: nil, day: day, who: c.sender, why: "I can’t tell the amount") }
         return MoneyLine(card: c, place: p, amount: a, day: day, who: c.sender, why: why)
     }
+    if s.statement, fix != .sent { return out(.notCounted, "A statement repeats other payments") } // also when you paid it: its purchases have papers of their own
     switch fix { case .paid: return out(.spent, "You said you paid this"); case .sent: return out(.notCounted, "You sent this"); case .skip: return out(.notCounted, "You said not to count this"); case nil: break }
-    if s.statement { return out(.notCounted, "A statement repeats other payments") }
     let proof = s.done || s.receipt || s.open == 0, openNow = (s.open ?? 0) > 0 || s.unpaid
     if s.mine { return says == .paid ? out(.check, "It looks like an invoice you sent") : out(.notCounted, "An invoice you sent") }
     guard let says else { // no model: only what is plain to see
@@ -128,9 +129,10 @@ private func dayNo(_ iso: String?) -> Int? { iso.flatMap(dateOf(iso:)).map { Int
 
 /// Every paper about money, with papers for one payment put together. Newest first.
 public func moneyLines(_ cards: [Card], says: (Card) -> MoneyMeaning?, owner: [String], fix: (Card) -> MoneyFix? = { _ in nil }) -> [MoneyLine] {
-    joined(cards.filter { fix($0) != nil || mayBeMoney($0) }.map { moneyLine($0, says: says($0), owner: owner, fix: fix($0)) })
+    joinPayments(cards.filter { fix($0) != nil || mayBeMoney($0) }.map { moneyLine($0, says: says($0), owner: owner, fix: fix($0)) })
 }
-func joined(_ all: [MoneyLine]) -> [MoneyLine] {
+/// Puts papers for one payment together, and takes off what came back.
+public func joinPayments(_ all: [MoneyLine]) -> [MoneyLine] {
     var kept: [MoneyLine] = [], by: [String: [Int]] = [:]; var numbers: [String: Set<String>] = [:]
     func key(_ l: MoneyLine) -> String { l.amount.map { "\($0.sign)\(Int(($0.value * 100).rounded()))" } ?? "" }
     func nos(_ c: Card) -> Set<String> { if let n = numbers[c.path] { return n }; let n = paperNumbers(c); numbers[c.path] = n; return n }
@@ -164,6 +166,28 @@ func joined(_ all: [MoneyLine]) -> [MoneyLine] {
 public func spentSums(_ l: [MoneyLine]) -> [Money] {
     var by: [String: Double] = [:]; for x in l where x.place == .spent { if let a = x.amount { by[a.sign, default: 0] += a.value - x.back } }
     return by.map { Money(sign: $0.key, value: ($0.value * 100).rounded() / 100) }.sorted { ($0.value, $1.sign) > ($1.value, $0.sign) }
+}
+
+/// All lines, and where each paper went. Together, the tax pack and the table take their totals from here.
+public struct MoneyBook: Sendable {
+    public var lines: [MoneyLine]; private var at: [String: Int] = [:]
+    public init(_ l: [MoneyLine] = []) { lines = l; for (i, x) in l.enumerated() { at[x.id] = i; for w in x.with { at[w.path] = i } } }
+    /// Only what the papers themselves show: used where nobody asked the model.
+    public init(papers: [Card]) { self.init(moneyLines(papers, says: { _ in nil }, owner: [])) }
+    public func line(_ path: String) -> MoneyLine? { at[path].map { lines[$0] } }
+    /// What was paid with these papers. A payment belongs to the paper that shows it, not to its bill, so it is in one month only.
+    public func paid(_ cards: [Card]) -> [Money] { let s = Set(cards.map(\.path)); return spentSums(lines.filter { s.contains($0.id) }) }
+    /// The papers of these kinds, and every payment whatever its kind, each with its day.
+    func dated(_ cards: [Card], _ kinds: Set<String>) -> [(card: Card, day: String)] { cards.compactMap { c in let l = line(c.path), pays = l?.place == .spent && l?.id == c.path; return pays || kinds.contains(c.kind) ? (pays ? l?.day ?? c.date : c.date).map { (c, $0) } : nil } }
+    /// What was spent on these papers, also when only the bill is among them. A payment with two papers counts once.
+    public func total(_ cards: [Card]) -> [Money] { spentSums(Set(cards.compactMap { at[$0.path] }).map { lines[$0] }) }
+}
+/// What was spent, as a table: one line for each payment, then a total for each currency.
+public func spendingCSV(_ l: [MoneyLine]) -> String {
+    let s = l.filter { $0.place == .spent }.sorted { ($0.day ?? "", $0.id) < ($1.day ?? "", $1.id) }; var o = ["Date,Paid to,Amount,Came back,Currency,Kind,File"]
+    for x in s { o.append([x.day ?? "", x.who ?? "", String(format: "%.2f", x.amount?.value ?? 0), x.back > 0 ? String(format: "%.2f", x.back) : "", x.amount?.sign.trimmingCharacters(in: .whitespaces) ?? "", x.card.label, x.card.name].map(csvField).joined(separator: ",")) }
+    let t = spentSums(s); if !t.isEmpty { o.append("") }; for m in t { o.append("Total,,\(String(format: "%.2f", m.value)),,\(m.sign.trimmingCharacters(in: .whitespaces)),,") }
+    return "\u{FEFF}" + o.joined(separator: "\r\n") + "\r\n"
 }
 
 // MARK: The question for Apple's model

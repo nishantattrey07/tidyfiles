@@ -4,7 +4,7 @@ import ServiceManagement
 import SwiftUI
 import TidyEngine
 
-enum Page: Hashable { case folder(String), search, all, together, map, projects, today, history, clean, rules }
+enum Page: Hashable { case folder(String), search, all, together, spending, map, projects, today, history, clean, rules }
 
 /// One folder on the sort page.
 @MainActor @Observable final class Desk: Identifiable {
@@ -60,6 +60,10 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     @ObservationIgnored private var listed: (Int, [Card]) = (-1, [])
     @ObservationIgnored var arrivals = ArrivalPanel()
     @ObservationIgnored private(set) lazy var projects = ProjectsModel(self)
+    @ObservationIgnored private(set) lazy var money = MoneyModel(self)
+    /// Goes up when any file's card changed.
+    var changes: Int { stamp }
+    func noteChange() { touch() }
     /// Runs that filed files. Folders cleared from code projects are in History only.
     var filings: [Run] { runs.filter { $0.kind != "code" } }
 
@@ -434,7 +438,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         await pool.rest()
     }
     private func keep(_ c: Card) { shelf.put(c) }
-    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); let m = maker; Task { await m.forget() }; saveCards() }
+    fileprivate func readingsForgotten() { readings += 1; labelling?.cancel(); shelf = Shelf(); let m = maker; Task { await m.forget() }; money.forget(); saveCards() }
     private func addRename(_ c: Card) { rename = resettle(rename + renameTray([c], ctx: ctx)) }
     func resettle(_ l: [TrayItem]) -> [TrayItem] { Dictionary(grouping: l, by: { dirOf($0.id) }).flatMap { settle($1, root: $0, existing: [], disk: disk) }.sorted { $0.card.name.localizedStandardCompare($1.card.name) == .orderedAscending } }
     func renameNow() async {

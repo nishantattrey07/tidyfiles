@@ -56,6 +56,17 @@ final class SpendingTests: XCTestCase {
         let bill = "Orchid Telecom\nBroadband bill\n20 November 2026\nTotal payable ₹999.00"; XCTAssertEqual(one(bill, .owed, fix: .paid).place, .spent); XCTAssertEqual(one(bill, .owed, fix: .paid).amount?.value, 999); XCTAssertEqual(one(bill, .owed, fix: .sent).place, .notCounted)
         XCTAssertEqual(one("Kaveri Cafe\nReceipt no 41\n4 November 2026\nTotal ₹250.00\nPaid by card", .paid, fix: .skip).place, .notCounted)
     }
+    func testAnAmountYouTypedAndAStatement() {
+        let toll = paper("t.pdf", "NORTH GATE TOLL\nLane 3\n20 November 2026\nToll 145.00\nTag balance after 355.00"); let l = moneyLine(toll, says: nil, owner: me, fix: .paid, typed: Money(sign: "₹", value: 145)); XCTAssertEqual(l.place, .spent); XCTAssertEqual(l.amount?.value, 145)
+        XCTAssertEqual(one("River Bank\nAccount statement\nOpening balance 20,000.00\nClosing balance ₹56,360.00", .paid, fix: .paid).place, .notCounted, "its payments have papers of their own")
+    }
+    func testAllTotalsAgree() {
+        let rent = paper("rent.pdf", "RENT RECEIPT\nReceived with thanks from Ms. Asha Verma a sum of ₹18,000.00 towards rent\n1 December 2026"), bill = paper("bill.pdf", "Harbour Electric Company\nElectricity bill\nBill number 5512\nBill date: 24 November 2026\nNet amount payable ₹1,764.00\nDue date: 9 December 2026"), paid = paper("paid.pdf", "Harbour Electric Company\nPayment receipt\nReceipt no 9911\n4 December 2026\nAmount paid ₹1,764.00\nMode: net banking"), open = paper("open.pdf", "Orchid Telecom\nBroadband bill\nBill number 88120\nBill date 2 December 2026\nTotal payable ₹999.00")
+        let all = [rent, bill, paid, open], b = MoneyBook(book([(rent, .received), (bill, .owed), (paid, .paid), (open, .owed)])), months = receiptMonths(all, book: b)
+        XCTAssertEqual(spentSums(b.lines).map(\.text), ["₹19,764"]); XCTAssertEqual(months.map(\.title), ["December 2026", "November 2026"]); XCTAssertEqual(months[0].totals.map(\.text), ["₹19,764"], "the rent too, whatever kind it was given"); XCTAssertEqual(months[1].totals, [], "a bill paid in December is not spent in November as well"); XCTAssertEqual(months.map(\.cards.count), [3, 1], "every paper stays")
+        XCTAssertEqual(taxYears(all, book: b).first?.totals.map(\.text), ["₹19,764"]); XCTAssertTrue(csv(all, book: b).contains("19764")); XCTAssertFalse(csv(all, book: b).contains("20763"))
+        let t = spendingCSV(b.lines); XCTAssertEqual(t.components(separatedBy: "\r\n").filter { $0.contains(".pdf") }.count, 2); XCTAssertTrue(t.contains("Total,,19764.00,,₹")); XCTAssertEqual(b.line(bill.path)?.id, paid.path)
+    }
     func testALongPaperIsAskedWithItsEnd() {
         let p = moneyPrompt(paper("a.pdf", "Maple Stores\n" + String(repeating: "A line of the list\n", count: 400) + "Grand total ₹6,130.00\nPaid by card"), owner: me); XCTAssertTrue(p.text.contains("Grand total ₹6,130.00")); XCTAssertTrue(p.text.contains("Asha Verma")); XCTAssertLessThan(p.text.count, 2700)
     }

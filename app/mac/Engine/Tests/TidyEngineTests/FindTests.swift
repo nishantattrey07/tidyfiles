@@ -155,7 +155,8 @@ final class FindTests: XCTestCase {
     }
     func testBundlesAndPack() throws {
         let c = [card("t1.pdf", "ticket", "Delhi to Mumbai boarding pass", date: "2026-12-22"), card("h.pdf", "hotel", "hotel", date: "2026-12-23"), card("t2.pdf", "ticket", "Mumbai to Delhi", date: "2026-12-27"), card("t3.pdf", "ticket", "x", date: "2026-03-01")] + docs
-        XCTAssertEqual(trips(c).map(\.title).first, "Trip to Mumbai"); XCTAssertEqual(trips(c).first?.cards.count, 3); XCTAssertEqual(receiptMonths(c).first?.title, "November 2026"); XCTAssertEqual(receiptMonths(c).first?.totals.first?.text, "₹2,600"); XCTAssertEqual(taxYears(c).first?.title, "FY 2026-27")
+        XCTAssertEqual(trips(c).map(\.title).first, "Trip to Mumbai"); XCTAssertEqual(trips(c).first?.cards.count, 3); XCTAssertEqual(receiptMonths(c).first?.title, "November 2026"); XCTAssertEqual(receiptMonths(c).first?.cards.count, 4, "every paper stays in the month")
+        let real = c.map { x -> Card in var y = x; if x.kind == "receipt" { y.text += "\nReceipt\nTotal ₹\(Int(x.amount!.value)).00\nPaid by card" }; return y }; XCTAssertEqual(receiptMonths(real).first?.totals.map(\.text), ["₹760"], "the unpaid bill is not spent, and a copy counts once"); XCTAssertEqual(taxYears(c).first?.title, "FY 2026-27")
         XCTAssertEqual(studies([card("Graph theory lecture 1.pdf", "study", ""), card("graph notes.pdf", "study", ""), card("Poems.pdf", "book", "")]).map(\.title), ["Graph", "Everything else you study"])
         let w = World(["r1.pdf": "one", "r2.pdf": "two"]); let p = walk(w.root).map { f -> Card in var k = Card(f, root: w.root); k.kind = "receipt"; k.date = "2026-11-08"; k.amount = Money(sign: "₹", value: 10); k.sender = "=cmd"; return k }
         let zip = join(w.home, "pack.zip"), r = try makePack(p, to: zip, by: .month); XCTAssertEqual(r.count, 2); let z = ZipReader(FileManager.default.contents(atPath: zip)!)!
