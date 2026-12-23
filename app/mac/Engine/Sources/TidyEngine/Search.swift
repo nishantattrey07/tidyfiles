@@ -41,7 +41,7 @@ private let NEAR: [String: [String]] = {
     for (code, city) in AIRPORT { let c = city.lowercased().split(separator: " ").map(String.init); for w in c { add(w, [code]) }; add(code, c) }
     return n
 }()
-private let STOP = Set("the a an of to in on for from my me i is was were are what when where which who how much many did do does show find get with and or by at that this it file files document documents please all any about का के की में से को है और था थी थे कब कहाँ कितना कितने मेरा मेरी मेरे".split(separator: " ").map(String.init))
+private let STOP = Set("have had the a an of to in on for from my me i is was were are what when where which who how much many did do does show find get with and or by at that this it file files document documents please all any about का के की में से को है और था थी थे कब कहाँ कितना कितने मेरा मेरी मेरे".split(separator: " ").map(String.init))
 private let MONEY_TALK = Set("spend spent spending total paid cost costs altogether buy bought".split(separator: " ").map(String.init))
 private func stemWord(_ w: String) -> String {
     guard w.utf8.count > 4, w.utf8.allSatisfy({ $0 >= 97 && $0 <= 122 }) else { return w }

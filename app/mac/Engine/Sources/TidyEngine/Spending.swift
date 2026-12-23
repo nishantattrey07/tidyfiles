@@ -91,12 +91,12 @@ public func moneyLine(_ c: Card, says: MoneyMeaning?, owner: [String], fix: Mone
     }
     if s.statement, fix != .sent { return out(.notCounted, "A statement repeats other payments") } // also when you paid it: its purchases have papers of their own
     switch fix { case .paid: return out(.spent, "You said you paid this"); case .sent: return out(.notCounted, "You sent this"); case .skip: return out(.notCounted, "You said not to count this"); case nil: break }
-    let proof = s.done || s.receipt || s.open == 0, openNow = (s.open ?? 0) > 0 || s.unpaid
+    let proof = s.done || s.receipt || s.open == 0, openNow = (s.open ?? 0) > 0 || s.unpaid, came = s.came || cameToMe(c)
     if s.mine { return says == .paid ? out(.check, "It looks like an invoice you sent") : out(.notCounted, "An invoice you sent") }
     guard let says else { // no model: only what is plain to see
         if s.noGo { return out(.notCounted, "The payment did not go through") }; if s.offer { return out(.notCounted, "An offer, not a payment") }
         if s.back { return out(.check, "Money may have come back") }; if s.iPaid { return out(.spent, "It says you paid") }
-        if c.kind == "payslip" || s.came { return s.receipt || s.done && c.kind != "upi" ? out(.check, "Paid or received?") : out(.notCounted, "Money that came in") }
+        if c.kind == "payslip" || came { return s.receipt || s.done && c.kind != "upi" ? out(.check, "Paid or received?") : out(.notCounted, "Money that came in") }
         if openNow { return proof ? out(.check, "Paid or still open?") : out(.toPay, "No payment seen") }
         if proof, ["receipt", "upi", "invoice", "bill"].contains(c.kind) { return out(.spent, "It shows a payment") }
         return ["bill", "invoice"].contains(c.kind) ? out(.toPay, "No payment seen") : out(.check, "I can’t tell what this is")
@@ -106,14 +106,14 @@ public func moneyLine(_ c: Card, says: MoneyMeaning?, owner: [String], fix: Mone
     case .paid:
         if s.offer { return out(.check, "It looks like an offer") }; if s.unpaid || (s.open ?? 0) > 0 && !s.receipt { return out(.check, "Something may still be open") }
         if s.back { return out(.check, "Money may have come back") }; if c.kind == "payslip" { return out(.check, "Paid or received?") }
-        if s.iPaid { return out(.spent, "It says you paid") }; if s.came, !s.receipt { return out(.check, "Paid or received?") }
+        if s.iPaid { return out(.spent, "It says you paid") }; if came, !s.receipt { return out(.check, "Paid or received?") }
         return proof ? out(.spent, "It shows a payment") : out(.check, "I see no proof of the payment") // the model alone never counts money
     case .owed: return s.open == 0 || s.iPaid || proof && !openNow ? out(.check, "Paid or still open?") : openNow || s.asks || ["bill", "invoice"].contains(c.kind) ? out(.toPay, "No payment seen") : out(.check, "Is this to be paid?")
     case .offer: return proof && !s.offer || s.invoice || !s.offer && !s.price ? out(.check, "An offer or a bill?") : out(.notCounted, "An offer, not a payment")
     case .refund: return s.back && !s.iPaid ? out(.cameBack, "Money that came back") : out(.check, "Did money come back?")
     case .received:
         if s.iPaid { return out(.spent, "It says you paid") }; if s.back { return out(.cameBack, "Money that came back") }
-        return (s.came || c.kind == "payslip") && !s.receipt ? out(.notCounted, "Money that came in") : out(.check, "Paid or received?")
+        return (came || c.kind == "payslip") && !s.receipt ? out(.notCounted, "Money that came in") : out(.check, "Paid or received?")
     case .failed: return out(.check, "It may not have gone through")
     case .sent: return out(.check, "Did you send this?")
     case .none: return ["receipt", "upi", "bill", "invoice"].contains(c.kind) && (proof || openNow) || s.iPaid ? out(.check, "I can’t tell what this is") : out(.notCounted, "Not a payment")
@@ -175,6 +175,8 @@ public struct MoneyBook: Sendable {
     /// Only what the papers themselves show: used where nobody asked the model.
     public init(papers: [Card]) { self.init(moneyLines(papers, says: { _ in nil }, owner: [])) }
     public func line(_ path: String) -> MoneyLine? { at[path].map { lines[$0] } }
+    /// The lines these papers belong to, each once.
+    func lines(_ cards: [Card]) -> [MoneyLine] { Set(cards.compactMap { at[$0.path] }).sorted().map { lines[$0] } }
     /// What was paid with these papers. A payment belongs to the paper that shows it, not to its bill, so it is in one month only.
     public func paid(_ cards: [Card]) -> [Money] { let s = Set(cards.map(\.path)); return spentSums(lines.filter { s.contains($0.id) }) }
     /// The papers of these kinds, and every payment whatever its kind, each with its day.

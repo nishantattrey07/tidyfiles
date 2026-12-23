@@ -72,7 +72,7 @@ private actor MoneyCounter {
         let cards = m.cards, q = question; var says: [String: MoneyMeaning] = [:], fixes: [String: MoneyFix] = [:], typed: [String: Money] = [:], new = Set<String>()
         for c in cards { if let s = kept.said[text(c)], s.asked == q { says[c.path] = s.says } else { new.insert(c.path) }; if let f = kept.fixes[file(c)] { fixes[c.path] = f; typed[c.path] = kept.typed[file(c)] } }
         let (b, p) = await counter.count(cards, says: says, fixes: fixes, typed: typed, owner: owner); guard t == turn else { return }
-        book = b; page = p; counted = true; unread = canAsk ? Set(b.lines.flatMap { [$0.card] + $0.with }.filter { new.contains($0.path) && fixes[$0.path] == nil }.map(\.path)) : []
+        let changed = b.lines != book.lines; book = b; page = p; counted = true; if changed { m.answerAgain() }; unread = canAsk ? Set(b.lines.flatMap { [$0.card] + $0.with }.filter { new.contains($0.path) && fixes[$0.path] == nil }.map(\.path)) : []
         if !unread.isEmpty, asking == nil { asking = Task(priority: .utility) { await ask(); asking = nil } }
     }
     /// One paper after the other, newest first. Reading, sorting and the second look come before it.

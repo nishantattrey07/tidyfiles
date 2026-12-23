@@ -377,11 +377,14 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if q.isEmpty { found = []; return }
         searchTask = Task { try? await Task.sleep(for: .milliseconds(140)); if Task.isCancelled { return }; await look(q) }
     }
+    /// New numbers on the Spending page: an answer that uses them is made again.
+    func answerAgain() { let q = query.trimmingCharacters(in: .whitespaces); if answer != nil, asksWhatIPaid(q) { searchTask?.cancel(); searchTask = Task { await look(q) } } }
     func look(_ q: String) async {
         let i = await ready(), m = meaning, on = settings.meaning; order = parseOrder(q, i.docs)
-        let r = await Task.detached(priority: .userInitiated) { search(i, q, meaning: on ? m.closeness(q) : nil) }.value; if Task.isCancelled { return }
-        found = r; guard isQuestion(q) else { return }
-        answer = TidyEngine.answer(q, r)
+        let r = await Task.detached(priority: .userInitiated) { search(i, q, meaning: on ? m.closeness(q) : nil, limit: asksWhatIPaid(q) ? .max : 60) }.value; if Task.isCancelled { return } // a sum needs every paper, not the best 60
+        found = Array(r.prefix(60)); guard isQuestion(q) else { return }
+        if asksWhatIPaid(q) { while !money.counted { try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return } } }
+        answer = TidyEngine.answer(q, r, book: money.book)
         // The model may say it better, but only with numbers that are really in the files.
         if settings.appleModel, modelState == .ready, !r.isEmpty, answer?.quote == true || answer?.text.hasPrefix("The closest") == true {
             answering = true; defer { answering = false }; let p = askPrompt(q, r)

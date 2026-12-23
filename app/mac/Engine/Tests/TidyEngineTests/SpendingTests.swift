@@ -67,6 +67,21 @@ final class SpendingTests: XCTestCase {
         XCTAssertEqual(taxYears(all, book: b).first?.totals.map(\.text), ["₹19,764"]); XCTAssertTrue(csv(all, book: b).contains("19764")); XCTAssertFalse(csv(all, book: b).contains("20763"))
         let t = spendingCSV(b.lines); XCTAssertEqual(t.components(separatedBy: "\r\n").filter { $0.contains(".pdf") }.count, 2); XCTAssertTrue(t.contains("Total,,19764.00,,₹")); XCTAssertEqual(b.line(bill.path)?.id, paid.path)
     }
+    func testAPictureOfMoneyThatCameToYou() {
+        for t in ["From Asha Example\n₹80\nCompleted\nTo: Me\nUPI transaction ID 540011110003", "You requested money from Ravi Example\n₹30\nCompleted\nUPI transaction ID 540011110004"] { var c = paper("p.png", t); c.kind = "upi"
+            XCTAssertEqual(moneyLine(c, says: nil, owner: me).place, .notCounted, t); XCTAssertEqual(moneyLine(c, says: .received, owner: me).place, .notCounted, t); XCTAssertEqual(moneyLine(c, says: .paid, owner: me).place, .check, "the model may be wrong: you decide") }
+        var c = paper("q.png", "Willow Dance School requested money from you\n₹610\nCompleted\nUPI transaction ID 540011110005"); c.kind = "upi"; XCTAssertEqual(moneyLine(c, says: .paid, owner: me).place, .spent)
+    }
+    func testSearchSaysTheSameAsTheSpendingPage() {
+        let rent = (0..<80).map { paper("rent \($0).pdf", "RENT RECEIPT\nReceipt no 9\($0)\nReceived with thanks from Ms. Asha Verma a sum of ₹1,000.00 towards rent\n\(1 + $0 % 28) \(["October", "November", "December"][$0 % 3]) 2026") }, bill = paper("bill.pdf", "Harbour Electric Company\nElectricity bill\nBill number 5512\nBill date: 24 November 2026\nNet amount payable ₹1,764.00\nDue date: 9 December 2026"), paid = paper("paid.pdf", "Harbour Electric Company\nElectricity payment receipt\nReceipt no 9911\n4 December 2026\nAmount paid ₹1,764.00\nMode: net banking"), open = paper("open.pdf", "Orchid Telecom\nBroadband bill\nBill number 88120\nBill date 2 December 2026\nTotal payable ₹999.00")
+        let all = rent + [bill, paid, open], b = MoneyBook(moneyLines(all, says: { _ in nil }, owner: me)), ix = WordIndex(all), now = dateOf(iso: "2026-12-20")!
+        func ask(_ q: String) -> Answer { answer(q, search(ix, q, now: now, limit: .max), book: b, now: now) }
+        func month(_ m: String) -> String { spentSums(b.lines.filter { $0.month == m }).map(\.text).joined() }
+        for (q, m) in [("how much did I spend in october", "2026-10"), ("how much did I spend in november", "2026-11"), ("how much have I spent this month", "2026-12")] { XCTAssertTrue(ask(q).text.hasPrefix(month(m)), "\(q): \(ask(q).text), the page says \(month(m))") }
+        XCTAssertTrue(ask("how much did I spend in 2026").text.hasPrefix(spentSums(b.lines)[0].text + " across 81 payments"), "more papers than search shows: " + ask("how much did I spend in 2026").text)
+        XCTAssertTrue(ask("how much did I pay to Harbour Electric in december").text.hasPrefix("₹1,764,")); XCTAssertFalse(ask("how much did I pay to Harbour Electric in november").text.contains("₹"), "paid in December, not in November")
+        let o = ask("how much did I pay to Orchid Telecom"); XCTAssertFalse(o.text.contains("₹")); XCTAssertEqual(o.note, "1 bill without a payment is not counted."); XCTAssertFalse(asksWhatIPaid("how much was I paid by Acme")); XCTAssertFalse(asksWhatIPaid("how many receipts"))
+    }
     func testALongPaperIsAskedWithItsEnd() {
         let p = moneyPrompt(paper("a.pdf", "Maple Stores\n" + String(repeating: "A line of the list\n", count: 400) + "Grand total ₹6,130.00\nPaid by card"), owner: me); XCTAssertTrue(p.text.contains("Grand total ₹6,130.00")); XCTAssertTrue(p.text.contains("Asha Verma")); XCTAssertLessThan(p.text.count, 2700)
     }
