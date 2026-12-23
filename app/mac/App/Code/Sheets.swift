@@ -9,7 +9,7 @@ import Translation
 struct FolderSheet: View {
     @Environment(AppModel.self) var m; var desk: Desk; var folder: String; var close: () -> Void
     @State private var at: String?; @State private var editing: String?; @FocusState private var focus: Bool
-    @State private var fixed: [String]? // the files this list opened with: an answer of the model never takes a row away from under your pointer
+    @State private var fixed: [String]? // the files on this list, in their order: an answer of the model never takes a row away from under your pointer, and new files come at the end
     private var waitingOnes: Bool { folder == "?" }
     private var items: [TrayItem] {
         if waitingOnes { guard let fixed else { return desk.waiting }; let l = Dictionary(desk.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); return fixed.compactMap { l[$0] }.filter { !$0.byHand } }
@@ -37,6 +37,7 @@ struct FolderSheet: View {
         .onKeyPress(.upArrow) { step(-1) }.onKeyPress(.downArrow) { step(1) }
         .onKeyPress(keys: [.space, "r", "y", .delete, .deleteForward], phases: .down) { k in guard editing == nil, let id = at, let it = items.first(where: { $0.id == id }) else { return .ignored }
             switch k.key { case .space: m.viewer = ViewerState(cards: items.map(\.card), at: items.firstIndex(of: it) ?? 0); case "r": if desk.phase != .sorted { editing = id }; case "y": m.why = WhyState(item: it); default: if desk.phase != .sorted { _ = step(1); m.leaveOut(desk, id) } }; return .handled }
+        .onChange(of: waitingOnes ? desk.waiting.map(\.id) : []) { _, now in if waitingOnes, let f = fixed { fixed = keepPlaces(f, now) } }
         .onChange(of: items.isEmpty) { if items.isEmpty, waitingOnes { close() } }
     }
     private func step(_ d: Int) -> KeyPress.Result { guard editing == nil, !items.isEmpty else { return .ignored }; let i = items.firstIndex { $0.id == at } ?? -1; at = items[max(0, min(items.count - 1, i + d))].id; return .handled }

@@ -55,7 +55,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     var query = "" { didSet { if query != oldValue { searchSoon() } } }; var found: [Found] = []; var answer: Answer?; var answering = false; var order: Order?
     var clean: [CleanGroup] = []; var cleaning = false; var cleanedAt: Date?; var arrived: [Arrived] = []; var indexing: (Int, Int)?; var camera: CameraPlan?; var cameraBusy: (Int, Int)?
     var modelState = AppleModel.state; var voiceReady = false; var practice = false; var offers: [RuleOffer] = []
-    @ObservationIgnored private var bayes = Bayes(); @ObservationIgnored private var baseline: [String: Set<UInt64>] = [:]; @ObservationIgnored private var index: WordIndex?; @ObservationIgnored private var indexStamp = -1; @ObservationIgnored private var searchTask: Task<Void, Never>?; @ObservationIgnored private var watcher: Watcher?; @ObservationIgnored private var arriving: Set<String> = [];
+    @ObservationIgnored private var bayes = Bayes(); @ObservationIgnored private var baseline: [String: Set<UInt64>] = [:]; @ObservationIgnored private var index: WordIndex?; @ObservationIgnored private var indexStamp = -1; @ObservationIgnored private var searchTask: Task<Void, Never>?; @ObservationIgnored private var watcher: Watcher?; @ObservationIgnored private var arriving: Set<String> = []; @ObservationIgnored private var again: Set<String> = []; @ObservationIgnored private var settling: Set<String> = [];
     private var stamp = 0 // counts up when any file's card changed
     @ObservationIgnored private var listed: (Int, [Card]) = (-1, [])
     @ObservationIgnored var arrivals = ArrivalPanel()
@@ -457,8 +457,25 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     static var mailFolder: String { join(NSHomeDirectory(), "Library/Containers/com.apple.mail/Data/Library/Mail Downloads") }
     private func changed(_ roots: Set<String>) async {
         if settings.mail, roots.contains(where: { $0.hasPrefix(Self.mailFolder) }) { bringMail() }
-        for r in roots { if settings.auto, settings.sources.contains(where: { $0.path == r && $0.auto }) { await arrive(r) } else if case .folder(r) = page, NSApp.isActive == false, desk(r).phase == .ready { desk(r).turnOver(); desk(r).phase = .idle; await read(r) } }
+        for r in roots { if settings.auto, settings.sources.contains(where: { $0.path == r && $0.auto }) { await arrive(r) } else if case .folder(r) = page, desk(r).phase == .ready { await lookAgain(r) } }
     }
+    /// The folder on the page changed: new files join the list, files that went away leave it, and nothing starts over. Nothing is moved.
+    private func lookAgain(_ root: String) async {
+        guard arriving.insert(root).inserted else { again.insert(root); return }; defer { arriving.remove(root); if again.remove(root) != nil { Task { await changed([root]) } } }
+        let d = desk(root), turn = d.turn, disk = disk; guard let s = try? await Task.detached(operation: { try scan(root, disk: disk) }).value, d.turn == turn, d.phase == .ready else { return }
+        if s.refused != nil { d.turnOver(); d.phase = .idle; await read(root); return }
+        d.left = s.left; d.existing = s.folders; var slow: [FileInfo] = []
+        let here = Set(s.files.map(\.path) + s.left.map { join(root, $0.name) }); for p in d.found.keys where !here.contains(p) { drop(d, p) } // one that is being saved stays for now
+        for f in s.files { if let c = d.found[f.path], c.size == f.size, abs(c.mtime - f.mtime) < 1 { continue }; if let c = shelf.known(f, root: root), c.readAt > 0 { d.found[f.path] = c } else if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = Date().timeIntervalSince1970; shelf.put(c); d.found[f.path] = c } else { slow.append(f) } }
+        if !slow.isEmpty { await pool.read(slow, each: { f, r in await self.took(f, r, desk: d, turn: turn, total: slow.count) }); await pool.rest() }
+        let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value; guard d.turn == turn, d.phase == .ready else { return }
+        d.copySets = sets; plan(d, rush: true); await d.run?.value; guard d.turn == turn, d.phase == .ready else { return }; touch(); d.epoch = stamp; saveCards()
+        let before = d.closer; d.closer = Task { await before?.value; if !Task.isCancelled, d.turn == turn { await lookCloser(d) } }
+        // A file saved a moment ago is not finished for sure: look once more when it has settled.
+        if s.left.contains(where: { $0.why.hasPrefix("It changed a moment ago") }), settling.insert(root).inserted { Task { try? await Task.sleep(for: .seconds(6)); self.settling.remove(root); if case .folder(root) = self.page { await self.changed([root]) } } }
+    }
+    /// A file that auto-sort was not sure about joins the open list.
+    private func joins(_ d: Desk, _ c: Card, _ sets: [CopySet]) { guard d.phase == .ready || d.isReading else { return }; d.found[c.path] = c; d.left.removeAll { $0.name == c.name }; if !sets.isEmpty { let names = Set(sets.map(\.keep.path)); d.copySets = d.copySets.filter { !names.contains($0.keep.path) } + sets }; plan(d, rush: true) }
     /// Attachments that you open in Mail land in Mail's own folder. A copy comes to the first folder; Mail keeps its own.
     private func bringMail() {
         guard let to = settings.sources.first?.path else { return }; var seen = baseline["mail"] ?? []
@@ -466,7 +483,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         baseline["mail"] = seen; saveBaseline()
     }
     func arrive(_ root: String) async {
-        guard settings.auto, arriving.insert(root).inserted else { return }; defer { arriving.remove(root) }
+        guard settings.auto else { return }; guard arriving.insert(root).inserted else { again.insert(root); return }; defer { arriving.remove(root); if again.remove(root) != nil { Task { await changed([root]) } } } // one that came meanwhile is not forgotten
         let disk = disk, base = baseline[root] ?? []
         guard let s = try? await Task.detached(operation: { try scan(root, disk: disk) }).value, s.refused == nil else { return }
         let fresh = s.files.filter { !base.contains($0.inode) }
@@ -480,7 +497,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             guard has(root) else { break }; baseline[root, default: []].insert(f.inode); shelf.put(c)
             let twins = shelf.all.filter { $0.root == root && $0.path != f.path && $0.size == f.size }.map(\.info) + [f], sets = await Task.detached { copies(twins, disk: disk) }.value.filter { $0.extra.contains { $0.path == f.path } }
             var t = settle(makeTray([c], ctx: ctx, copies: sets), root: root, existing: s.folders, disk: disk); guard !t.isEmpty else { continue }
-            if t[0].waits || !t[0].on { show(Arrived(path: f.path, name: f.name, was: f.name, folder: "", run: nil, root: root, waits: true)); if desk(root).phase == .ready { desk(root).turnOver(); desk(root).phase = .idle }; continue }
+            if t[0].waits || !t[0].on { show(Arrived(path: f.path, name: f.name, was: f.name, folder: "", run: nil, root: root, waits: true)); joins(desk(root), c, sets); continue }
             t[0].on = true; let step = steps(t, root: root); guard let one = step.first, let out = try? mover.run(root: root, steps: step, kind: "auto"), out.results.first?.state == "done" else { continue }
             follow(f.path, to: one.to, root: root); show(Arrived(path: one.to, name: baseOf(one.to), was: f.name, folder: t[0].folder, run: out.id, root: root))
             if case .folder(root) = page, desk(root).phase == .ready { drop(desk(root), f.path) }

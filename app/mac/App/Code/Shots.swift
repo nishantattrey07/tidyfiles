@@ -31,6 +31,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "saving" { m.welcome = false; await saving(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "private" { m.welcome = false; await privates(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "projects" { m.welcome = false; await projects(m); note("memory: \(memory()) MB"); return }
         await wait(2.6); await snap("01-welcome")
         await m.startPractice(); let r = m.practiceRoot, d = m.desk(r); note("read: \(d.items.count) files, \(d.ready.count) ready, \(d.waiting.count) to check, \(d.copies.count) copies; model: \(m.modelState)")
@@ -69,6 +70,31 @@ import TidyEngine
         if let i = m.desk(r).items.first(where: { $0.card.name == "Inkpot-2.1.dmg" }) { m.page = .folder(r); m.why = WhyState(item: i); await wait(1); await snap("72-sites-why"); m.why = nil }
         if let c = m.cards.first(where: { $0.site == "WhatsApp" }) { m.page = .all; m.viewer = ViewerState(cards: [c], at: 0); await wait(1.5); await snap("73-sites-whatsapp"); m.viewer = nil }
         await m.look("bluebark"); note("sites: search finds \(m.found.map(\.card.name).sorted())")
+    }
+    /// Files that arrive while "To check" is open: with auto-sort on, and with auto-sort off. Another program puts them there, as a browser would.
+    private static func arrivals(_ m: AppModel) async {
+        let made = join(m.support, "Demo/Downloads"), out = join(m.support, "Demo/Outside"); for f in [made, out] { try? Disk().mkdirAll(f) }; let r = (made as NSString).resolvingSymlinksInPath, d = m.desk(r)
+        func write(_ p: String, _ t: String) { try? t.write(toFile: p, atomically: true, encoding: .utf8); try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86400)], ofItemAtPath: p) }
+        func bring(_ n: String) { write(join(out, n), "lamp stone \(n)"); let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/cp"); p.arguments = [join(out, n), join(r, n)]; try? p.run(); p.waitUntilExit() }
+        for i in 1...14 { write(join(r, "blot \(i).xyz"), "river stone lamp \(i)") }
+        for (n, day) in [("print (1).txt", 4), ("print (2).txt", 5), ("print (3).txt", 6)] { write(join(r, n), "Nimbus Broadband\nTax invoice\nInvoice date: \(day) December 2026\nTotal: ₹1,\(day)78.00") }
+        m.settings.appleModel = false; m.settings.meaning = false; m.add(r); _ = await until(30) { d.phase == .ready }; await wait(1); note("arrivals: \(d.waiting.count) to check, \(d.ready.count) ready")
+        guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) else { note("arrivals: no window"); return }
+        func all(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
+        func list() -> NSScrollView? { w.contentView.map(all)?.filter { $0.frame.height <= 461 && ($0.documentView?.frame.height ?? 0) > $0.frame.height }.min { $0.frame.height < $1.frame.height } }
+        func place() -> Int { Int(list()?.contentView.bounds.origin.y ?? -1) }
+        func press(_ c: String, _ code: UInt16) { for t in [NSEvent.EventType.keyDown, .keyUp] { if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: code) { w.sendEvent(e) } } }
+        NotificationCenter.default.post(name: .init("TidyOpenCard"), object: "?"); await wait(1.2); for _ in 0..<9 { press("\u{F701}", 125); await wait(0.1) }; await wait(0.6)
+        func test(_ n: String, _ what: String) async {
+            let was = place(), count = d.waiting.count; bring(n); let came = await until(18) { d.phase == .ready && d.items.contains { $0.card.name == n } }; await wait(1)
+            note("arrivals: \(what): \(came ? "on the list" : "NOT on the list"), to check \(count) -> \(d.waiting.count), phase \(d.phase), scrolled to \(was) -> \(place())")
+        }
+        await snap("80-to-check-before")
+        await test("late one.xyz", "auto-sort off"); await snap("81-to-check-auto-off")
+        m.settings.sources[0].auto = true; m.setAuto(true); await wait(1); press("r", 15); await wait(1.2)
+        await test("late two.xyz", "auto-sort on, a name is being typed"); await snap("82-to-check-auto-on")
+        if let l = list(), let v = l.documentView { v.scroll(NSPoint(x: 0, y: v.frame.height)); await wait(0.6); await snap("83-to-check-end") }
+        m.setAuto(false); NotificationCenter.default.post(name: .init("TidyOpenCard"), object: nil); await wait(0.5); await snap("84-after-arrivals")
     }
     /// Stops in the middle of reading, as when you quit, and then takes the folder away while it is read. Made-up files only.
     private static func saving(_ m: AppModel) async {

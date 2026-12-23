@@ -48,6 +48,8 @@ public func settle(_ items: [TrayItem], root: String, existing: [String], disk: 
     for i in out.indices where !out[i].on { let c = out[i].card.name; out[i].final = out[i].stem + String(c.dropFirst(stemOf(c).count)) }
     return out
 }
+/// A list that is open keeps its order: what is on it stays where it is, and what is new comes at the end.
+public func keepPlaces(_ open: [String], _ now: [String]) -> [String] { let there = Set(open); return open + now.filter { !there.contains($0) } }
 /// The steps for a run. Only what is switched on.
 public func steps(_ items: [TrayItem], root: String) -> [Step] {
     items.filter { $0.on && !$0.still }.map { it in
