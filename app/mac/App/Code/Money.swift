@@ -104,7 +104,7 @@ private enum MoneyAsk {
         do {
             let r = try await LanguageModelSession(instructions: p.instructions).respond(to: p.text, schema: GenerationSchema(root: root, dependencies: []), options: GenerationOptions(temperature: 0))
             return .said(MoneyMeaning(rawValue: try r.content.value(String.self, forProperty: "answer")))
-        } catch let e as LanguageModelSession.GenerationError { switch e { case .rateLimited, .concurrentRequests, .assetsUnavailable: return .later; default: return .said(nil) } } catch { return .said(nil) } // no answer is an answer too, or it would be asked for ever
+        } catch let e as LanguageModelSession.GenerationError { switch e { case .rateLimited, .concurrentRequests, .assetsUnavailable: return .later; default: return await AppleModel.tooBusy() ? .later : .said(nil) } } catch { return await AppleModel.tooBusy() ? .later : .said(nil) } // no answer is an answer too, or it would be asked for ever
         #else
         return .later
         #endif

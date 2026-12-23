@@ -46,6 +46,8 @@ private func isNumber(_ s: String) -> Bool { rxNumber.test(s) }
 public func joinReadings(mac: [SeenWord], hindi: [SeenWord]) -> String? {
     let good = hindi.filter { $0.sure >= 0.45 && hindiLetters($0.text) > 0 }
     guard good.reduce(0, { $0 + hindiLetters($1.text) }) >= 12 else { return nil }
+    // On an English page this reader sees Hindi letters here and there. On a Hindi page most of its words are sure ones.
+    guard Double(good.count) >= 0.15 * Double(hindi.count) else { return nil }
     func over(_ a: SeenWord, _ b: SeenWord) -> Bool { min(a.x + a.w, b.x + b.w) - max(a.x, b.x) > 0.3 * min(a.w, b.w) && min(a.y + a.h, b.y + b.h) - max(a.y, b.y) > 0.3 * min(a.h, b.h) }
     // From macOS: numbers, and Latin words that do not lie on a Hindi word.
     let numbers = mac.filter { isNumber($0.text) }, latin = mac.filter { w in !isNumber(w.text) && w.sure > 0.5 && w.text.count > 2 && w.text.unicodeScalars.allSatisfy { $0.isASCII } && !good.contains { over($0, w) } }

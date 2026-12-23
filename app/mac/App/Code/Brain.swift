@@ -58,8 +58,9 @@ enum AppleModel {
     static func ask(_ text: String, name: String) async -> (says: ModelSays?, busy: Bool) {
         if let a = await facts(text, name: name) { return (a, false) }
         if Speed.on { return (nil, Speed.refuses()) }
-        return (nil, await write("What colour is grass?", instructions: "Answer in one word.") == nil)
+        return (nil, await tooBusy())
     }
+    static func tooBusy() async -> Bool { await write("What colour is grass?", instructions: "Answer in one word.") == nil }
     static func write(_ prompt: String, instructions: String) async -> String? {
         #if canImport(FoundationModels)
         guard #available(macOS 26, *), state == .ready else { return nil }

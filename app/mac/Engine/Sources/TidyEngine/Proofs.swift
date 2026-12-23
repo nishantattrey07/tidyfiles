@@ -19,14 +19,14 @@ private let rxRoute = Rx(#"\b[Ff](?:rom|ROM)\s*:?\s*\p{Lu}[^\n]{0,40}\s(?:to|To|
 private let rxExamTicket = Rx(any: #"\b(?:hall ticket|admit card|admission ticket|exam(?:ination)? (?:entry )?(?:ticket|pass|permit))\b|प्रवेश पत्र"#)
 private let rxExam = Rx(any: #"\b(?:exam|examination|candidate|roll no|seat(?:ing)? number|reporting time|shift|centre|center|invigilator|test)\b|परीक्षा|अनुक्रमांक"#)
 
-struct MoneySigns: Equatable {
+struct MoneyProof: Equatable {
     var sum = false, paid = false, who = false, number = false, names: String?
     /// Somebody pays somebody: a sum to pay or paid, and a sign of whom it is for.
     var real: Bool { sum && paid && (who || number) }
     var all: Bool { sum && paid && who && number }
 }
-func moneySigns(_ text: String) -> MoneySigns {
-    let t = String(text.prefix(6000)), top = String(text.prefix(300)); var m = MoneySigns()
+func moneySigns(_ text: String) -> MoneyProof {
+    let t = String(text.prefix(6000)), top = String(text.prefix(300)); var m = MoneyProof()
     m.sum = rxSum.test(t); guard m.sum else { return m }
     m.paid = rxPaid.test(t); m.who = rxWho.test(t); m.number = rxLabel.test(t); m.names = NAMES.first { $0.0.test(top) }?.1
     return m

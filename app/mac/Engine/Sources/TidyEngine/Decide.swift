@@ -133,7 +133,7 @@ public func decide(_ file: FileInfo, _ read: Reading = Reading(), _ ctx: Context
     }
     // What a paper must show. Looked at only where a guess could decide.
     let reads = ["pdf", "office", "oldoffice", "text", "image"].contains(g) && enough && ENDING[file.ext] == nil && PLAIN[file.ext] == nil
-    let money = reads && conf < 0.98 ? moneySigns(text) : MoneySigns(), exam = reads && isExamTicket(text)
+    let money = reads && conf < 0.98 ? moneySigns(text) : MoneyProof(), exam = reads && isExamTicket(text)
     if exam, kind == "identity" || kind == "ticket" || conf < SURE { // it carries the signs of an ID and of a ticket, and is neither
         alt = nil; kind = "note"; words = nil; hits = []; conf = 0.6; why = ["It is a ticket for an exam, so please check where you want it"]
     } else if g != "image", reads, conf < SURE, let n = money.names, money.all, text.count < 4000 {

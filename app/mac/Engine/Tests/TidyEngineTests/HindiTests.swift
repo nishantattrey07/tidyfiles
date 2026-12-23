@@ -45,6 +45,12 @@ final class HindiTests: XCTestCase {
         XCTAssertEqual(s.kind, "bill"); XCTAssertEqual(s.folder, "Finance"); XCTAssertEqual(s.date, "2026-12-10"); XCTAssertEqual(s.amount?.text, "₹1,840"); print("#", s.stem)
     }
     func testNoHindiMeansNoJoin() { XCTAssertNil(joinReadings(mac: [SeenWord("Total", x: 0.1, y: 0.1, w: 0.1, h: 0.02)], hindi: [SeenWord("शि", x: 0, y: 0, w: 0.1, h: 0.1, sure: 0.5)])) }
+    func testStrayHindiOnAnEnglishPageIsLeftOut() {
+        func row(_ t: String, _ i: Int, _ sure: Double) -> SeenWord { SeenWord(t, x: Double(i % 10) / 10, y: Double(i / 10) / 50, w: 0.08, h: 0.015, sure: sure) }
+        let stray = (0..<20).map { row("फल", $0 * 10, 0.6) }, noise = (0..<380).map { row("०8००८", $0, 0.1) }, mac = (0..<300).map { row("counter", $0, 0.9) }
+        XCTAssertNil(joinReadings(mac: mac, hindi: stray + noise))
+        XCTAssertNotNil(joinReadings(mac: mac, hindi: stray + noise.prefix(60)), "a page in both languages keeps its Hindi")
+    }
     func testSpotsHindiInDrawingOrder() {
         XCTAssertFalse(brokenHindi("प्रमाण पत्र\nसरस्वती विद्यालय, जयपुर\nप्रमाणित किया जाता है कि आशा वर्मा ने वार्षिक परीक्षा उत्तीर्ण की है।")); XCTAssertFalse(brokenHindi("Plain English text"))
         XCTAssertTrue(brokenHindi("प्रमाण पत्र ि कया जाता है ि क आशा वमार् ने वािषर्क परीक्षा ी ि")) ; XCTAssertTrue(brokenHindi("\u{FFFD}माण प\u{FFFD} सर\u{FFFD}ती विद्यालय"))

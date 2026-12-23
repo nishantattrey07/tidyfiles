@@ -23,7 +23,7 @@ extension AppModel {
 
 struct GroupCard: View {
     @Environment(AppModel.self) var m; var desk: Desk; var question: GroupQuestion; var more: Int
-    @State private var out: Set<String> = []
+    private var out: Set<String> { desk.unticked }
     var body: some View {
         let l = desk.items.filter { question.files.contains($0.id) }, ticked = Set(question.files).subtracting(out)
         VStack(alignment: .leading, spacing: 11) {
@@ -43,7 +43,7 @@ struct GroupCard: View {
     private func title(_ n: Int) -> Text { question.site.map { Text("These \(n) files came from \($0)") } ?? Text("These \(n) files look like \(KINDS[question.kind ?? ""]?.plural ?? "")") }
     private func row(_ i: TrayItem, _ l: [TrayItem]) -> some View {
         HStack(spacing: 9) {
-            Toggle(isOn: Binding(get: { !out.contains(i.id) }, set: { if $0 { out.remove(i.id) } else { out.insert(i.id) } })) { Text(verbatim: i.card.name) }.toggleStyle(.checkbox).labelsHidden()
+            Toggle(isOn: Binding(get: { !out.contains(i.id) }, set: { if $0 { desk.unticked.remove(i.id) } else { desk.unticked.insert(i.id) } })) { Text(verbatim: i.card.name) }.toggleStyle(.checkbox).labelsHidden()
             Button { m.viewer = ViewerState(cards: l.map(\.card), at: l.firstIndex(of: i) ?? 0) } label: { HStack(spacing: 9) { Thumb(card: i.card, size: 26); Text(verbatim: i.card.name).type(12.5, .medium).foregroundStyle(out.contains(i.id) ? Tint.faint : Tint.ink).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0) }.contentShape(Rectangle()) }.buttonStyle(.plain).help("Look at it")
         }.frame(height: 32)
     }

@@ -22,13 +22,17 @@ enum Page: Hashable { case folder(String), search, all, together, spending, deta
     @ObservationIgnored var run: Task<Void, Never>?; @ObservationIgnored var wanted = false; @ObservationIgnored var rush = false; @ObservationIgnored var shownAt = ContinuousClock.now - .seconds(1); @ObservationIgnored var closer: Task<Void, Never>?
     var isReading: Bool { if case .reading = phase { true } else { false } }
     /// A new reading or a sort: whatever still runs for this folder is too late.
-    func turnOver() { turn += 1; revision += 1; wanted = false; closer?.cancel(); closer = nil; looking = false }
+    func turnOver() { turn += 1; revision += 1; wanted = false; closer?.cancel(); closer = nil; retry?.cancel(); retry = nil; looking = false }
     var landing: [TrayItem] = [] { didSet { order = Dictionary(landing.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) } } // what the last sort moved, kept so the pieces can fly and stay
     var started: Date?; var epoch = 0; var _sets: [CopySet] = []; var order: [String: Int] = [:]
     nonisolated var id: String { root }
     var name: String { baseOf(root) }
     /// Questions about several waiting files at once, those you want to answer one by one, and what may become a rule.
     var questions: [GroupQuestion] = []; var oneByOne: Set<String> = []; var ask: RuleOffer?
+    /// Files you unticked. Kept here, because the card goes away for a moment when a new file arrives.
+    var unticked: Set<String> = []
+    /// Waits to ask a busy Mac again. Not in `closer`: a file that arrives in the meantime must not wait for it.
+    @ObservationIgnored var retry: Task<Void, Never>?
     init(_ root: String) { self.root = root }
     var ready: [TrayItem] { items.filter { $0.on && !$0.still } }
     var waiting: [TrayItem] { items.filter { $0.waits } }
@@ -94,7 +98,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
         if (settings.readers ?? 1) < 2 { shelf = Shelf(shelf.all.map { var c = $0; c.readAt = 0; return c }); saveCards(); settings.readers = 2 }
         // Kinds and senders in the saved list were found by older rules: they are found again from the saved text, without reading a file.
-        if (settings.labels ?? 1) < 4 { settings.labels = 4; if !shelf.cards.isEmpty { contextChanged(labels: true) } }
+        if (settings.labels ?? 1) < 5 { settings.labels = 5; if !shelf.cards.isEmpty { contextChanged(labels: true) } }
         if let b = store.load([String: [UInt64]].self, "baseline.json") { baseline = b.mapValues(Set.init) }
         if privatesLost { toast = Toast(text: String(localized: "I open no folder at the moment"), detail: String(localized: "The list of private folders can’t be read. See Settings, Folders."), bad: true) }
         if fixed > 0 { toast = Toast(text: String(localized: "TidyFiles had stopped in the middle of a sort"), detail: String(localized: "I checked every file. Nothing is lost, and History shows where each one is.")) }
@@ -113,7 +117,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     /// False once you took the folder away, even when a job for it still runs.
     private func has(_ root: String) -> Bool { settings.sources.contains { $0.path == root } }
     /// Before the app stops: what was read, what the second look found is written down, and a save that runs is finished.
-    func finishSaving() async { for d in desks.values { d.closer?.cancel() }; if unsaved { saveCards() }; await saving?.value }
+    func finishSaving() async { for d in desks.values { d.closer?.cancel(); d.retry?.cancel() }; if unsaved { saveCards() }; await saving?.value }
     func applyLook() {
         NSApp.appearance = settings.look == "light" ? NSAppearance(named: .aqua) : settings.look == "dark" ? NSAppearance(named: .darkAqua) : nil
         if settings.icon != "marble", let p = Bundle.main.path(forResource: "icon-\(settings.icon)", ofType: "png"), let i = NSImage(contentsOfFile: p) { NSApp.applicationIconImage = i } else { NSApp.applicationIconImage = nil }
@@ -238,6 +242,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
 
     /// Second look at what the first readers were not sure about: voice notes, then Apple's model. One file at a time. The next list decides with the answer and renews the label.
     private func lookCloser(_ d: Desk, again: Int = 0) async {
+        d.retry?.cancel(); d.retry = nil
         let turn = d.turn; var busy = false; func listens(_ c: Card) -> Bool { ["audio", "video"].contains(c.group) && c.segments.isEmpty && c.how != "speech" && voiceReady && (c.duration ?? 0) < 3600 && c.kind != "screenrec" }
         func asks(_ c: Card, _ it: TrayItem) -> Bool { settings.appleModel && modelState == .ready && c.unasked && (it.waits || (it.card.kind == "letter" && isUnclear(c.name))) && c.text.count > 20 }
         let todo = d.items.filter { listens($0.card) || asks($0.card, $0) }.map(\.id); guard !todo.isEmpty else { return }
@@ -250,7 +255,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             d.looked.0 = n + 1; saveSometimes()
         }
         // The Mac was too busy for Apple's model: ask again later, a few times. A new reading, a sort or quitting ends this.
-        if busy, again < ModelSays.pauses.count { d.closer = Task { try? await Task.sleep(for: .seconds(Speed.on ? 2 : ModelSays.pauses[again])); if !Task.isCancelled, d.turn == turn, d.phase == .ready { await lookCloser(d, again: again + 1) } } }
+        if busy, again < ModelSays.pauses.count { d.retry = Task { try? await Task.sleep(for: .seconds(Speed.on ? 2 : ModelSays.pauses[again])); if !Task.isCancelled, d.turn == turn, d.phase == .ready { d.retry = nil; d.closer = Task { await lookCloser(d, again: again + 1) } } } }
     }
     private func heard(_ c: Card) async -> Card {
         var c = c; let s = await Voice.listen(c.path, lang: settings.speech); c.segments = s; c.text = String(s.map(\.text).joined(separator: "\n").prefix(20000)); c.how = "speech"
