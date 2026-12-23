@@ -26,9 +26,23 @@ public struct ModelSays: Codable, Hashable, Sendable {
     public var kind: String? = nil; public var title: String? = nil; public var sender: String? = nil
     /// Which list of types it could choose from. Answers to an older list have an older number, or none.
     public var list: Int? = nil
+    /// How often this file got no answer although the model answers other questions. A Mac that was too busy is not counted.
+    public var tries: Int? = nil
     public init(kind: String? = nil, title: String? = nil, sender: String? = nil, list: Int? = ModelSays.list) { self.kind = kind; self.title = title; self.sender = sender; self.list = list }
     public static let list = 2
     public static let kinds = PAPER_KINDS + ["note", "other"]
+
+    /// How often a file without an answer is asked about, and after how many seconds a busy Mac is asked again. After the last one, the next reading of the folder asks.
+    public static let most = 2, pauses: [Double] = [60, 300, 900]
+    /// What to keep after asking. macOS refuses the model while memory is short: then nothing is known about the file, and what was kept stays.
+    public static func after(_ answer: ModelSays?, was: ModelSays?, busy: Bool) -> ModelSays? {
+        if let answer { return answer }; if busy { return was }
+        var none = ModelSays(); none.tries = (was?.list == list ? was?.tries ?? 0 : 0) + 1; return none
+    }
+}
+extension Card {
+    /// Never asked, asked when the model had fewer types to choose from, or left without an answer and not yet asked often enough.
+    public var unasked: Bool { says.map { $0.list != ModelSays.list || ($0.kind == nil && ($0.tries ?? 0) < ModelSays.most) } ?? true }
 }
 
 public enum RenameWhich: String, Codable, CaseIterable, Sendable { case unclear, all, never }

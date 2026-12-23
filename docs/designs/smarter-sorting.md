@@ -155,3 +155,12 @@ A short paper that names itself at its top (a fee statement, a receipt, an invoi
 On 20 made-up money papers and 20 lookalikes that were not used to build it, 13 money papers were ready instead of 12, and one lookalike was wrong before and after: the terms for paying invoices. The gain on papers it has never seen is small; the gain is fewer wrong ones.
 
 Not solved: a price calculator still waits as a receipt, and a lesson about planning like a plan. Other code files, such as `.css` and `.js`, are still judged by their ending.
+
+## When the Mac is too busy for Apple's model
+
+macOS refuses the model while memory is very short, and still calls it available. That says nothing about the file, so it must not be kept as "no answer". When a file gets no answer, the app asks one tiny fixed question:
+
+- **No answer to that either:** the Mac is busy. Nothing is kept, the other files are not asked about, and the app tries again after 1, 5 and 15 minutes. After that, the next reading of the folder asks.
+- **An answer:** it is this file. It is asked about once more at the next reading, then no more.
+
+Empty answers that were kept before this change are asked about again too. To test it with a made-up model that refuses twice, add `TIDYFILES_BUSY=2` to the speed test. It was not tested with a Mac that is really short of memory.

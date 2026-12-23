@@ -227,8 +227,8 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     }
 
     /// Second look at what the first readers were not sure about: voice notes, then Apple's model. One file at a time. The next list decides with the answer and renews the label.
-    private func lookCloser(_ d: Desk) async {
-        let turn = d.turn; func listens(_ c: Card) -> Bool { ["audio", "video"].contains(c.group) && c.segments.isEmpty && c.how != "speech" && voiceReady && (c.duration ?? 0) < 3600 && c.kind != "screenrec" }
+    private func lookCloser(_ d: Desk, again: Int = 0) async {
+        let turn = d.turn; var busy = false; func listens(_ c: Card) -> Bool { ["audio", "video"].contains(c.group) && c.segments.isEmpty && c.how != "speech" && voiceReady && (c.duration ?? 0) < 3600 && c.kind != "screenrec" }
         func asks(_ c: Card, _ it: TrayItem) -> Bool { settings.appleModel && modelState == .ready && c.unasked && (it.waits || (it.card.kind == "letter" && isUnclear(c.name))) && c.text.count > 20 }
         let todo = d.items.filter { listens($0.card) || asks($0.card, $0) }.map(\.id); guard !todo.isEmpty else { return }
         d.looking = true; d.looked = (0, todo.count); defer { if d.turn == turn { d.looking = false }; if unsaved { saveCards() } }
@@ -236,9 +236,11 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             guard !Task.isCancelled, d.turn == turn, d.phase == .ready else { return }
             guard let c = d.found[id], let it = d.items.first(where: { $0.id == id }), !it.byHand else { d.looked.0 = n + 1; continue }; let was = DecisionInput(c)
             if listens(c) { let h = await heard(c); if Task.isCancelled || d.turn != turn { return }; if update(d, id, ifSame: was, { $0.segments = h.segments; $0.text = h.text; $0.how = h.how; $0.ownTitle = h.ownTitle }) { unsaved = true; plan(d) } }
-            else if asks(c, it) { let a = await AppleModel.facts(c.text, name: c.name); if Task.isCancelled || d.turn != turn { return }; if update(d, id, ifSame: was, { $0.says = a ?? ModelSays() }) { unsaved = true; plan(d) } } // no answer is an answer too, or it would be asked for ever
+            else if !busy, asks(c, it) { let a = await AppleModel.ask(c.text, name: c.name); if Task.isCancelled || d.turn != turn { return }; busy = a.busy; if !busy, update(d, id, ifSame: was, { $0.says = ModelSays.after(a.says, was: c.says, busy: false) }) { unsaved = true; plan(d) } } // a file is asked about twice at most, or it would be asked for ever
             d.looked.0 = n + 1; saveSometimes()
         }
+        // The Mac was too busy for Apple's model: ask again later, a few times. A new reading, a sort or quitting ends this.
+        if busy, again < ModelSays.pauses.count { d.closer = Task { try? await Task.sleep(for: .seconds(Speed.on ? 2 : ModelSays.pauses[again])); if !Task.isCancelled, d.turn == turn, d.phase == .ready { await lookCloser(d, again: again + 1) } } }
     }
     private func heard(_ c: Card) async -> Card {
         var c = c; let s = await Voice.listen(c.path, lang: settings.speech); c.segments = s; c.text = String(s.map(\.text).joined(separator: "\n").prefix(20000)); c.how = "speech"
@@ -429,7 +431,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         for f in files { if let c = shelf.known(f, root: dirOf(f.path)), c.readAt > 1 { addRename(c) } else if Self.needsNoReading(f) { addRename(card(f, Reading(), root: dirOf(f.path))) } }
         let have = Set(rename.map(\.id)); await pool.read(files.filter { !have.contains($0.path) }) { f, r in
             var c = await self.card(f, r, root: dirOf(f.path)); if c.group == "audio", await self.voiceReady { c = await self.heard(c); await self.keep(c) }
-            if await self.settings.appleModel, await self.modelState == .ready, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name) }; await self.addRename(c)
+            if await self.settings.appleModel, await self.modelState == .ready, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name) ?? c.says }; await self.addRename(c)
         }
         await pool.rest()
     }
@@ -476,7 +478,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             var r = Reading(); if !Self.needsNoReading(f) { let b = Bag([]); await pool.read([f]) { _, x in _ = await b.add({ var c = Card(f, root: root); c.keep(x); return c }()) }; r = await b.all.first?.reading ?? r }
             guard has(root) else { break } // taken away while this file was read
             var c = card(f, r, root: root); if c.group == "audio", voiceReady { c = await heard(c) }
-            if settings.appleModel, modelState == .ready, !c.suggest(ctx).sure, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name); c.label(c.suggest(ctx)) }
+            if settings.appleModel, modelState == .ready, !c.suggest(ctx).sure, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name) ?? c.says; c.label(c.suggest(ctx)) }
             guard has(root) else { break }; baseline[root, default: []].insert(f.inode); shelf.put(c)
             let twins = shelf.all.filter { $0.root == root && $0.path != f.path && $0.size == f.size }.map(\.info) + [f], sets = await Task.detached { copies(twins, disk: disk) }.value.filter { $0.extra.contains { $0.path == f.path } }
             var t = settle(makeTray([c], ctx: ctx, copies: sets), root: root, existing: s.folders, disk: disk); guard !t.isEmpty else { continue }
@@ -518,8 +520,6 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     }
 }
 extension Card { var sayable: Bool { text.count > 20 && unasked }
-    /// Never asked, or asked when the model had fewer types to choose from.
-    var unasked: Bool { says.map { $0.list != ModelSays.list } ?? true }
     func sameLabel(_ c: Card) -> Bool { kind == c.kind && label == c.label && date == c.date && amount == c.amount && sender == c.sender && title == c.title } }
 extension Desk { var copySets: [CopySet] { get { _sets } set { _sets = newValue } } }
 

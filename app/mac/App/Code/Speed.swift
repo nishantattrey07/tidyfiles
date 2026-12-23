@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import Synchronization
 import TidyEngine
 
 /// Measures how long the window is stuck while the app works on hundreds of made-up files: used for testing, never in normal use.
@@ -7,7 +8,22 @@ import TidyEngine
 @MainActor enum Speed {
     nonisolated static let on = CommandLine.arguments.contains("--shots") && ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "speed"
     /// The answer of Apple's model in this test: always the same, so every run is alike and also works on a Mac without the model.
-    nonisolated static func answer() async -> ModelSays { try? await Task.sleep(for: .milliseconds(100)); return ModelSays(kind: "invoice") }
+    nonisolated static func answer(_ name: String) async -> ModelSays? {
+        try? await Task.sleep(for: .milliseconds(100)); asked.withLock { $0[name, default: 0] += 1 }
+        return refusals.withLock { $0 > 0 } || (busyTest && name == mute) ? nil : ModelSays(kind: "invoice")
+    }
+    /// TIDYFILES_BUSY=<n>: the made-up model refuses n times, as it does when memory is short, and never answers about one file.
+    nonisolated static let busyTest = ProcessInfo.processInfo.environment["TIDYFILES_BUSY"] != nil, mute = "scan1005.pdf"
+    private nonisolated static let refusals = Mutex(Int(ProcessInfo.processInfo.environment["TIDYFILES_BUSY"] ?? "") ?? 0), asked = Mutex([String: Int]())
+    nonisolated static func refuses() -> Bool { refusals.withLock { n in defer { n = max(0, n - 1) }; return n > 0 } }
+    private static func busy(_ m: AppModel, _ d: Desk, _ note: (String) -> Void) async {
+        func says() -> [ModelSays] { d.found.values.compactMap(\.says) }
+        func settled(_ s: Double) async { let end = Date().addingTimeInterval(s); while Date() < end, d.phase != .ready || d.looking { try? await Task.sleep(for: .milliseconds(20)) } }
+        await settled(200); note("busy: after the first refusal: \(says().count) answers kept, still looking: \(d.looking)")
+        let end = Date().addingTimeInterval(90); while Date() < end, says().isEmpty || d.looking { try? await Task.sleep(for: .milliseconds(20)) }
+        func tell(_ s: String) { note("busy: \(s): \(says().filter { $0.kind != nil }.count) answered, without an answer \(says().filter { $0.kind == nil }.map { $0.tries ?? 0 }), \(mute) was asked about \(asked.withLock { $0[mute] ?? 0 }) times, still looking: \(d.looking)") }
+        tell("later, by itself"); for i in 1...3 { await m.read(d.root); await settled(60); tell("reading \(i) more") }
+    }
 
     /// Asks the main thread for an answer every 5 ms and keeps how long it had to wait.
     final class Meter: @unchecked Sendable {
@@ -28,7 +44,7 @@ import TidyEngine
         let made = join(m.support, "Practice/Speed"); make(made); let root = (made as NSString).resolvingSymlinksInPath; let start = names(root)
         for i in 0..<5000 { var c = Card(FileInfo(path: "/nowhere/Archive/old \(i).pdf"), root: "/nowhere/Archive"), r = Reading(); r.text = page(i, 1500); c.keep(r); c.readAt = 2; m.shelf.put(c) }
         m.welcome = false; m.settings.camera = false; m.settings.motion = false; await wait(1); note("speed: \(start.count) files, 5,000 more remembered, memory \(memory()) MB")
-        let d = m.desk(root)
+        let d = m.desk(root); if busyTest { m.add(root); await busy(m, d, note); return }
         await measure("reading", note) { m.add(root); if m.sources.last?.path != root { note("speed: WRONG FOLDER, these numbers mean nothing") }; Task { await m.indexAll() }; await until(200) { d.phase == .ready } }
         note("speed: \(d.ready.count) ready, \(d.waiting.count) to check, memory \(memory()) MB")
         note("speed: files that could not be read while the search index was made too: \(d.items.filter { $0.card.problem != nil }.count)")

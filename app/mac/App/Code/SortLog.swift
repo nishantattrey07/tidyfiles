@@ -97,7 +97,7 @@ private func follow(_ root: String, _ support: String, _ out: String, _ saved: S
         if whyNot[it.id] == nil { asked.insert(it.id) }
     }
     let todo = made1.items.map(\.id).filter { asked.contains($0) && cards[$0]!.unasked }; if !todo.isEmpty { tell("Asking Apple's model about \(todo.count) files") }
-    for (n, id) in todo.enumerated() { let c = cards[id]!, x = await AppleModel.facts(c.text, name: c.name); cards[id]!.says = x ?? ModelSays(); if (n + 1) % 10 == 0 || n + 1 == todo.count { tell("  asked \(n + 1) of \(todo.count)") } }
+    for (n, id) in todo.enumerated() { let c = cards[id]!, x = await AppleModel.ask(c.text, name: c.name); if x.busy { tell("The Mac was too busy for Apple's model: \(todo.count - n) files were not asked about, so this log is not complete"); break }; cards[id]!.says = ModelSays.after(x.says, was: c.says, busy: false); if (n + 1) % 10 == 0 || n + 1 == todo.count { tell("  asked \(n + 1) of \(todo.count)") } }
     let made = todo.isEmpty && !voice ? made1 : try await list(), items = Dictionary(uniqueKeysWithValues: made.items.map { ($0.id, $0) })
 
     var logs: [FileLog] = [], same = true
