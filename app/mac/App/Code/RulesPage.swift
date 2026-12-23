@@ -4,6 +4,7 @@ import TidyEngine
 struct RulesPage: View {
     @Environment(AppModel.self) var m; @State private var text = ""; @State private var changing: String?; @FocusState private var typing: Bool
     @State private var read: Result<RuleReading, RuleError>?; @State private var fits: Fits?; @State private var open = false
+    enum Cursor { case there, away }
     /// The files that a sentence fits, counted away from the window.
     private struct Fits { var when: Rule.When; var files: [TrayItem] }
     private struct Ask: Equatable { var when: Rule.When?; var changes: Int; var number: Int }
@@ -15,7 +16,7 @@ struct RulesPage: View {
         Scroll {
             VStack(alignment: .leading, spacing: 7) { Heading(parts: [("Rules in ", false), ("plain words", true)]); Text("A rule comes before everything else. The first one that fits a file wins.").type(13).foregroundStyle(Tint.soft) }
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) { TextField("bank statements go to Finance by year", text: $text).textFieldStyle(.plain).type(15).focused($typing).onSubmit(add); if changing != nil { Button("Cancel") { changing = nil; text = "" }.buttonStyle(QuietButton()) }; Button(changing == nil ? "Add Rule" : "Save Rule", action: add).buttonStyle(MainButton()).disabled(!ready) }
+                HStack(spacing: 10) { TextField("bank statements go to Finance by year", text: $text, axis: .vertical).lineLimit(1...4).textFieldStyle(.plain).type(15).focused($typing).onSubmit(add); if changing != nil { Button("Cancel") { changing = nil; text = "" }.buttonStyle(QuietButton()) }; Button(changing == nil ? "Add Rule" : "Save Rule", action: add).buttonStyle(MainButton()).disabled(!ready) }
                 switch read {
                 case .success(let r): understood(r)
                 case .failure(let e): line("questionmark.circle.fill", Tint.gold) { (e.part == nil ? Text(LocalizedStringKey(e.say)) : Text(verbatim: e.say)).type(12.5).foregroundStyle(Tint.ink) }
@@ -32,7 +33,7 @@ struct RulesPage: View {
             guard let w = reading?.rule.when else { fits = nil; return }; try? await Task.sleep(for: .milliseconds(120)); if Task.isCancelled { return }
             let l = m.desks.values.flatMap(\.items), f = await Task.detached(priority: .userInitiated) { l.filter { TidyEngine.fits(w, $0) } }.value; if !Task.isCancelled { fits = Fits(when: w, files: f) }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .init("TidyRule"))) { n in if let t = n.object as? String { text = t } else if let o = n.object as? Bool { open = o } else { add() } } // for the pictures
+        .onReceive(NotificationCenter.default.publisher(for: .init("TidyRule"))) { n in if let t = n.object as? String { text = t } else if let c = n.object as? RulesPage.Cursor { typing = c == .there } else if let o = n.object as? Bool { open = o } else { add() } } // for the pictures
     }
     private func line<C: View>(_ icon: String, _ tint: Color, @ViewBuilder _ c: () -> C) -> some View { HStack(alignment: .firstTextBaseline, spacing: 7) { Image(systemName: icon).foregroundStyle(tint); c().fixedSize(horizontal: false, vertical: true); Spacer(minLength: 0) } }
     @ViewBuilder private func understood(_ r: RuleReading) -> some View {

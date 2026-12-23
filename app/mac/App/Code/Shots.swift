@@ -17,8 +17,11 @@ import TidyEngine
         shoot(w, name)
     }
     private static func shoot(_ w: NSWindow, _ name: String) {
-        w.displayIfNeeded(); let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-o", "-l\(w.windowNumber)", join(dir, "\(name).png")]; try? p.run(); let end = Date().addingTimeInterval(5); while p.isRunning, Date() < end { usleep(20_000) }; if p.isRunning { p.terminate(); note("\(name): the screen tool did not answer") }
-        if (try? Disk().stat(join(dir, "\(name).png"))) ?? nil == nil, let v = w.contentView, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) { v.cacheDisplay(in: v.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: join(dir, "\(name)-c.png"))); note("\(name): drawn without the screen tool") } else { note("\(name): ok") }
+        let to = join(dir, "\(name).png"); try? FileManager.default.removeItem(atPath: to) // an old picture must not pass for a new one
+        w.displayIfNeeded(); let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "-o", "-l\(w.windowNumber)", to]; try? p.run(); let end = Date().addingTimeInterval(5); while p.isRunning, Date() < end { usleep(20_000) }; if p.isRunning { p.terminate(); note("\(name): the screen tool did not answer") }
+        // A window that waits at the side of the screen gives a small, tilted picture. Then the window draws itself.
+        let wide = NSImageRep(contentsOfFile: to)?.pixelsWide ?? 0
+        if CGFloat(wide) < w.frame.width * 0.95, let v = w.contentView, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) { v.cacheDisplay(in: v.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: to)); note("\(name): ok, drawn by the window") } else { note("\(name): ok") }
     }
     /// A picture of every page of Settings: the largest window that is not the main one.
     private static func settings() async {
@@ -103,6 +106,13 @@ import TidyEngine
         m.settings.appleModel = false; m.add(r); let d = m.desk(r); _ = await until(60) { d.phase == .ready && !d.items.isEmpty }; await wait(1); m.page = .rules; await wait(0.6)
         func list(_ s: String) { note("rules: \(s): \(d.items.map { "\($0.card.name)\($0.card.locked ? " (locked)" : "") -> \($0.waits ? "to check" : $0.folder)" }.sorted())") }
         func say(_ x: Any?) async { NotificationCenter.default.post(name: .init("TidyRule"), object: x); await wait(0.8) }
+        // The box: with and without the cursor, short and long, large and small. Return must add the rule, not start a new line.
+        let long = "any pdf that is locked and name has KT or B Traders or Garden Club or Fence Makers or Lake House or Old Mill or Orchid Farm goes to finance", main = NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }
+        for (k, t) in [("short", "any pdf that is locked and name has KT or B Traders goes to finance"), ("long", long)] { for small in [false, true] { for c in [RulesPage.Cursor.away, .there] {
+            if small, let w = main { w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true) }; await say(t); await say(c); await snap("37-box-\(k)-\(small ? "small" : "large")-\(c == .there ? "cursor" : "plain")"); if small, let w = main { w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true) }; await wait(0.3)
+        } } }
+        if let w = main { w.makeKeyAndOrderFront(nil); for t in [NSEvent.EventType.keyDown, .keyUp] { if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36) { w.sendEvent(e) } }; await wait(1) }
+        note("rules: Return added the rule: \(m.settings.rules.map(\.text) == [long])\(m.page == .rules ? "" : ", BUT SOMEONE OPENED ANOTHER PAGE, this run means nothing")"); m.settings.rules = []; await say(RulesPage.Cursor.away)
         list("before"); let s = "any pdf that is locked and name has KT or B Traders goes to finance"
         await say(s); await snap("30-rule-read"); await say(true); await snap("31-rule-files"); if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) { let f = w.frame; w.setFrame(NSRect(x: 40, y: 60, width: 880, height: 600), display: true); await wait(1); await snap("32-rule-small"); w.setFrame(f, display: true); await wait(0.6) }
         await say("photos older than 2024 go to Old"); await say(nil); note("rules: a sentence that is not understood was saved: \(!m.settings.rules.isEmpty)"); await snap("33-rule-not-understood")
