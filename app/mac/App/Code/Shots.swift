@@ -37,6 +37,7 @@ import TidyEngine
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "cards" { m.welcome = false; await cards(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "board" { m.welcome = false; await board(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "alike" { m.welcome = false; await alike(m); return }
+        if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "numbers" { m.welcome = false; await numbers(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "rules" { m.welcome = false; await rules(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "sites" { m.welcome = false; await sites(m); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "arrivals" { m.welcome = false; await arrivals(m); return }
@@ -73,6 +74,28 @@ import TidyEngine
         await updates()
     }
     static var frames: [String: CGRect] = [:]
+    /// The numbers on the page at four moments, each with a copy of the saved files, so that a log of the same folder can be compared. Run it again with the same support folder for the numbers after a restart.
+    private static func numbers(_ m: AppModel) async {
+        let made = join(m.support, "Practice/Numbers"), again = (try? Disk().stat(made)) ?? nil != nil; try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath, old = Date(timeIntervalSinceNow: -86400)
+        func write(_ n: String, _ t: String, _ site: String? = nil) {
+            let p = join(r, n); try? t.write(toFile: p, atomically: true, encoding: .utf8); if let site, let d = try? PropertyListSerialization.data(fromPropertyList: ["https://\(site)/a"], format: .binary, options: 0) { _ = d.withUnsafeBytes { setxattr(p, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, d.count, 0, 0) } }
+            try? FileManager.default.setAttributes([.modificationDate: old, .creationDate: old], ofItemAtPath: p)
+        }
+        if !again {
+            let talk = ["Green suits the hedge. Grey hides the dust. Tomas likes neither of them, and Ira has not looked at the colours yet. The paint shop closes early on Saturday, so someone must go before noon.", "A wide gate lets the cart through. A narrow gate looks better from the road. We could keep the old posts and only change the hinges, which are loose since the storm.", "Frogs would come. So would the neighbour's cat. Leave it for spring, when the ground is soft and there is more time for digging and for carrying stones.", "The Nook. The Hideout. Shed number two. Ira wants a vote on Sunday, but nobody agrees on who may vote and whether the children count."]
+            for (i, t) in talk.enumerated() { write("talk \(i + 1).md", t, "chat.bluebark.example"); write("page \(i + 1).html", "<html><body><p>\(t)</p></body></html>", "pages.greenleaf.example"); write("loose \(i + 1).md", String(t.reversed().split(separator: " ").joined(separator: " "))) }
+            for i in 1...8 { write("bill \(i).txt", "INVOICE\nLantern Hardware\nInvoice no \(100 + i)\nDate: \(i) November 2026\nTotal due ₹\(i)40.00\nPlease pay within 15 days") }
+        }
+        m.add(r); let d = m.desk(r); _ = await until(60) { d.phase == .ready && !d.items.isEmpty }; _ = await until(120) { !d.looking }; await wait(1.5)
+        func tell(_ s: String) async {
+            m.saveCards(); await m.finishSaving(); await wait(0.6); let to = join(dir, "saved-\(s)"); try? Disk().mkdirAll(to); for n in ["settings.json", "cards.json"] { try? FileManager.default.copyItem(atPath: join(m.support, n), toPath: join(to, n)) }
+            try? "[]".write(toFile: join(to, "private.json"), atomically: true, encoding: .utf8); note("numbers: \(s): \(d.ready.count) ready, \(d.waiting.count) to check, \(d.openQuestions.count) question cards with \(d.openQuestions.reduce(0) { $0 + $1.files.count }) files, model \(m.modelState)")
+        }
+        if again { await tell("restarted"); return }
+        await tell("read"); await snap("60-numbers-read")
+        for (k, c) in d.found { var c = c; c.says = nil; d.found[k] = c; m.shelf.put(c) }; await m.read(r); _ = await until(120) { !d.looking }; await wait(1.5); await tell("asked-again")
+        while let q = d.openQuestions.first { m.answer(d, q, Set(q.files), "Garden"); await wait(0.5) }; await wait(1); await tell("answered"); await snap("61-numbers-answered")
+    }
     /// Pictures that look almost the same, and pictures that only have the same layout. All drawn here.
     private static func alike(_ m: AppModel) async {
         let made = join(m.support, "Practice/Pictures"); try? Disk().mkdirAll(made); let r = (made as NSString).resolvingSymlinksInPath, old = Date(timeIntervalSinceNow: -86400)

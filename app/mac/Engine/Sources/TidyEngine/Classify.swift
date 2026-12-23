@@ -43,7 +43,7 @@ public struct Bayes: Sendable {
     }
     /// Known words only: a text full of unknown words must not look certain.
     public func guess(_ text: String) -> [(kind: String, p: Double)] {
-        let seen = Set(words(String(text.prefix(12000))).prefix(1500)).filter { vocab.contains($0) }
+        let seen = Set(words(String(text.prefix(12000))).prefix(1500)).filter { vocab.contains($0) }.sorted() // in a fixed order, so the sum is the same to the last digit every time
         guard seen.count >= 3 else { return [] }
         let root = Double(seen.count).squareRoot()
         var scores: [(String, Double)] = docs.map { kind, n in

@@ -153,6 +153,8 @@ private func follow(_ root: String, _ support: String, _ out: String, _ saved: S
     func write(_ part: String, _ l: [FileLog]) throws { whole.part = part; whole.files = l; let p = join(out, "log-\(part).json"); try e.encode(whole).write(to: URL(fileURLWithPath: p), options: .atomic); try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p) }
     try write("work", logs.filter { !$0.aside }); try write("ASIDE", logs.filter(\.aside))
     let d = logs.filter { $0.answer != nil }, ready = d.filter { $0.answer!.ready }.count
+    let asks = made.questions, waits = Set(items.values.filter(\.waits).map(\.id)), held = Set(asks.flatMap(\.files)).intersection(waits).count
+    if held > 0 { tell("\(held) of the waiting files are in \(asks.count) question cards. The app does not save the answers to these cards, so this log cannot know them: when all are answered, the page shows \(ready + held) ready and \(d.count - ready - held) to check.") }
     tell("\(first.count) things: \(logs.count - d.count) skipped, \(ready) ready, \(d.count - ready) waiting. \(first == last ? "Nothing in the folder changed." : "NOTE: the folder changed while I looked.") \(same ? "The log and the app's own list agree." : "WARNING: the log and the app's own list differ.") \(Int(Date().timeIntervalSince(began))) s")
 }
 private actor Readings { var all: [String: Reading] = [:]; func add(_ p: String, _ r: Reading) -> Int { all[p] = r; return all.count } }
