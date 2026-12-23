@@ -14,11 +14,19 @@ public struct PaperDates: Hashable, Sendable { public var due: String? = nil; pu
 private let rxLabel = Rx(#"(?<!after )(?<!after the )(?<!before )(?<!before the )\b((?:payment )?due (?:date|by|on)|pay(?:ment)? (?:by|before|on or before)|last date(?: of| for)?(?: payment)?|to be paid by|fällig am|zahlbar bis)\b|(देय तिथि|अंतिम तिथि)|\b((?:date of )?expir(?:y|ation)(?: date| on)?|expires?(?: on)?|valid (?:until|till|upto|up to|thru|through)|validity (?:until|till|upto|up to)|valid(?:ity)? (?:date|end)|(?:policy|cover|warranty|lease|agreement) (?:end date|ends(?: on)?)|(?:warranty|guarantee) (?:until|till|upto|up to)|gültig bis)\b|\b(valid from|(?:period of|policy|insurance|cover|lease|warranty) (?:period|insurance|cover|term)(?: from)?)\b|\b((?:[a-z]+ )?date(?: of [a-z]+)?|dated|issued(?: on)?|from)\b"#)
 private let rxThing = Rx(#"\b(passport|visa|driving licen[cs]e|pollution|puc|warranty|guarantee|vehicle registration|registration certificate|health insurance|motor insurance|car insurance|travel insurance|life insurance|insurance|(?:rental|rent|lease|leave and license) agreement|agreement|membership|identity card|residence permit|permit|licen[cs]e|certificate)\b"#)
 private let THINGS = ["puc": "Pollution certificate", "pollution": "Pollution certificate", "guarantee": "Warranty", "driving license": "Driving licence", "license": "Licence", "rent agreement": "Rental agreement", "leave and license agreement": "Rental agreement", "vehicle registration": "Vehicle registration"]
+private let rxWarranty = Rx(#"\b(warranty|guarantee)\b"#)
 private let rxNoExpiry = Rx(#"\b(gift ?card|voucher|coupon|quotation|quote|estimate|pro-?\s?forma|offer|otp|boarding|reward points|cashback)\b"#), rxCardBill = Rx(#"\b(total|minimum|min\.?) (payment |amount )?due\b"#), rxTotalDue = Rx(#"\btotal (payment |amount )?due\b"#)
 
+/// Each name above has one of these in it. Looking for them first saves nearly all the time on long papers.
+private let rxStem = Rx(#"dat|due|pa[iy]|expir|valid|until|(?:cover|lease|warranty|guarantee|agreement|insurance|policy) |issued|from|fällig|zahlbar|gültig|तिथि"#)
+private func labels(_ t: String) -> [(hit: Rx.Hit, at: Int)] {
+    var out: [(Rx.Hit, Int)] = [], at = 0
+    for l in t.components(separatedBy: "\n") { if rxStem.test(l) { out += rxLabel.all(l).map { ($0, at + $0.at) } }; at += l.utf16.count + 1 }
+    return out
+}
 private struct Mark { var at: Int; var end: Int; var what: Int; var day: String } // what: 0 a date, 1 due, 2 runs out, 3 a period, 4 any other date's name
-private func marks(_ t: String) -> [Mark] {
-    let l = rxLabel.all(t).map { h in Mark(at: h.at, end: h.at + h[0].utf16.count, what: h.has(1) || h.has(2) ? 1 : h.has(3) ? 2 : h.has(4) ? 3 : 4, day: "") }
+private func marks(_ t: String, _ names: [(hit: Rx.Hit, at: Int)]) -> [Mark] {
+    let l = names.map { h, at in Mark(at: at, end: at + h[0].utf16.count, what: h.has(1) || h.has(2) ? 1 : h.has(3) ? 2 : h.has(4) ? 3 : 4, day: "") }
     let d = findDates(t).map { Mark(at: $0.at, end: $0.at + $0.raw.utf16.count, what: 0, day: $0.iso) }
     return (l + d).sorted { $0.at < $1.at }
 }
@@ -46,13 +54,13 @@ private func dayNo(_ iso: String?) -> Int? { iso.flatMap(dateOf(iso:)).map { Int
 
 public func paperDates(_ c: Card) -> PaperDates {
     var out = PaperDates(); if c.text.count < 12 || ["ticket", "hotel", "study", "book", "paper", "presentation", "spreadsheet", "resume"].contains(c.kind) { return out }
-    let t = fold(rupeeSign(String(c.text.prefix(12000)))); guard rxLabel.test(t) else { return out }; let m = marks(t), from = dayNo(c.date)
+    let t = fold(rupeeSign(String(c.text.prefix(12000)))); let names = labels(t); guard !names.isEmpty else { return out }; let m = marks(t, names), from = dayNo(c.date)
     out.due = day(1, m) { d in guard let a = from, let b = dayNo(d) else { return true }; return b >= a && b - a <= 120 }
     if out.due != nil, rxCardBill.test(t), c.kind == "statement" || t.contains("statement") { out.isCardBill = true; out.cardBill = t.split(separator: "\n").lazy.map(String.init).filter(rxTotalDue.test).compactMap { findAmounts($0).last { !$0.money.sign.isEmpty }?.money }.first }
     let top = t.split(separator: "\n").prefix(12).joined(separator: "\n"), thing = rxThing.all(top).map { $0[1] }.max { $0.count < $1.count }, buy = PAID_KINDS.contains(c.kind)
-    if buy ? Rx(#"\b(warranty|guarantee)\b"#).test(t) : ["identity", "insurance", "contract", "certificate"].contains(c.kind) || thing != nil, buy || !rxNoExpiry.test(top) {
+    if buy ? rxWarranty.test(t) : ["identity", "insurance", "contract", "certificate"].contains(c.kind) || thing != nil, buy || !rxNoExpiry.test(top) {
         let use = buy ? String(t[(t.range(of: "warranty") ?? t.range(of: "guarantee"))!.lowerBound...]) : t // on a receipt, only what is said about the warranty
-        if let d = day(2, buy ? marks(use) : m, ok: { d in guard let a = from, let b = dayNo(d) else { return true }; return b >= a }) { out.expires = d; let k = buy ? "warranty" : thing ?? ""; out.thing = k.isEmpty ? c.label : THINGS[k] ?? k.prefix(1).uppercased() + k.dropFirst() }
+        if let d = day(2, buy ? marks(use, labels(use)) : m, ok: { d in guard let a = from, let b = dayNo(d) else { return true }; return b >= a }) { out.expires = d; let k = buy ? "warranty" : thing ?? ""; out.thing = k.isEmpty ? c.label : THINGS[k] ?? k.prefix(1).uppercased() + k.dropFirst() }
     }
     return out
 }
