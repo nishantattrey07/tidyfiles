@@ -29,6 +29,14 @@ public struct Run: Hashable, Identifiable, Sendable {
     public var id: String; public var root: String; public var kind: String; public var at: Double; public var count: Int; public var ops: [Op] = []; public var dirs: [String] = []; public var ended = false; public var planned = false
     public var done: [Op] { ops.filter { $0.state == .done } }
     public var date: Date { Date(timeIntervalSince1970: at / 1000) }
+    /// "today 14:20", "yesterday 09:05", "4 Dec 14:20", with the year when it is another one. The clock is the one this Mac uses.
+    public func when(now: Date = Date(), calendar c: Calendar = .current, locale: Locale = .current) -> String {
+        let t = DateFormatter(), d = DateFormatter(); for f in [t, d] { f.locale = locale; f.timeZone = c.timeZone }; t.dateStyle = .none; t.timeStyle = .short; d.setLocalizedDateFormatFromTemplate(c.component(.year, from: date) == c.component(.year, from: now) ? "dMMM" : "dMMMy")
+        let days = c.dateComponents([.day], from: c.startOfDay(for: date), to: c.startOfDay(for: now)).day ?? -1
+        return (days == 0 ? "today" : days == 1 ? "yesterday" : d.string(from: date)) + " " + t.string(from: date)
+    }
+    /// False when a clean-up of code projects reached into more than one of your folders: then no single folder can be named.
+    public var inOneFolder: Bool { kind != "code" || done.allSatisfy { $0.from.hasPrefix(root + "/") } }
 }
 public struct StepResult: Hashable, Sendable { public var i: Int; public var state: String; public var why: String? = nil; public var renamed: String? = nil }
 

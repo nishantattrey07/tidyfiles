@@ -46,6 +46,18 @@ final class World {
 private func contents(_ t: [String: String]) -> [String] { t.values.sorted() }
 
 final class MoverTests: XCTestCase {
+    func testWhenARunHappened() {
+        var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Kolkata")!; let gb = Locale(identifier: "en_GB")
+        func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> Date { c.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))! }
+        func said(_ d: Date, now: Date) -> String { Run(id: "a", root: "/r", kind: "sort", at: d.timeIntervalSince1970 * 1000, count: 1).when(now: now, calendar: c, locale: gb) }
+        let now = at(2027, 1, 2, 0, 10)
+        XCTAssertEqual(said(at(2027, 1, 2, 0, 5), now: now), "today 00:05"); XCTAssertEqual(said(at(2027, 1, 1, 23, 55), now: now), "yesterday 23:55", "ten minutes ago, but another day")
+        XCTAssertEqual(said(at(2026, 12, 31, 14, 20), now: now), "31 Dec 2026 14:20"); XCTAssertEqual(said(at(2027, 1, 1, 9, 5), now: at(2027, 3, 1, 9, 0)), "1 Jan 09:05"); XCTAssertEqual(said(at(2027, 1, 3, 9, 5), now: now), "3 Jan 09:05", "a clock that was set back")
+    }
+    func testOneFolderOrMore() {
+        func run(_ kind: String, _ from: [String]) -> Run { var r = Run(id: "a", root: "/work/one", kind: kind, at: 0, count: from.count); r.ops = from.enumerated().map { var o = Op(i: $0.offset, act: .trash, from: $0.element, to: "", size: 1, inode: 1); o.state = .done; return o }; return r }
+        XCTAssertTrue(run("code", ["/work/one/app/build"]).inOneFolder); XCTAssertFalse(run("code", ["/work/one/app/build", "/work/one more/site/build"]).inOneFolder); XCTAssertTrue(run("camera", ["/card/IMG_1.jpg"]).inOneFolder)
+    }
     let NASTY = ["it's $(touch pwned) `id`; rm -rf ~.pdf": "a", "रसीद दिसंबर.pdf": "b", "🧾 bill 🙂.png": "c", "-rf": "d", "no extension": "e", "two  spaces .txt": "f", "\"quoted\" & <b>.txt": "g", "a\\b.txt": "h", "*?[x].txt": "i"]
 
     func testDifficultNamesAndFullUndo() throws {

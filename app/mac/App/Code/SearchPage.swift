@@ -78,16 +78,17 @@ struct Flow: Layout {
 /// ⌘K: search and commands from anywhere.
 struct Palette: View {
     @Environment(AppModel.self) var m; @FocusState private var typing: Bool; @State private var at = 0
-    private struct Go: Identifiable { var id: String; var icon: String; var title: String; var run: () -> Void }
+    private struct Go: Identifiable { var id: String; var icon: String; var title: String; var words: String? = nil; var run: () -> Void }
     private var goes: [Go] {
         let q = fold(m.query); var l: [Go] = []
         if case .folder(let r) = m.page, m.desk(r).phase == .ready, !m.desk(r).ready.isEmpty { l.append(Go(id: "sort", icon: "square.grid.3x3.fill", title: String(localized: "Sort \(files(m.desk(r).ready.count)) in \(m.title(r))")) { Task { await m.sort(r) } }) }
-        if let r = m.runs.first(where: { !$0.done.isEmpty }) { l.append(Go(id: "undo", icon: "arrow.uturn.backward", title: String(localized: "Undo the last sort (\(r.kind == "code" ? folders(r.done.count) : files(r.done.count)))")) { Task { await m.undo(r.id) } }) }
+        if let r = m.runs.first(where: { !$0.done.isEmpty }) { l.append(Go(id: "undo", icon: "arrow.uturn.backward", title: undoTitle(r), words: String(localized: "Undo the last sort (\(r.kind == "code" ? folders(r.done.count) : files(r.done.count)))")) { Task { await m.undo(r.id) } }) }
         l.append(Go(id: "auto", icon: "bolt", title: m.settings.auto ? String(localized: "Turn auto-sort off") : String(localized: "Turn auto-sort on")) { m.setAuto(!m.settings.auto) })
         l.append(Go(id: "private", icon: "lock", title: String(localized: "Make a folder private")) { m.privatesOpen = true })
         l.append(Go(id: "clean", icon: "sparkles", title: String(localized: "Find files you may not need")) { m.page = .clean }); l.append(Go(id: "code", icon: "hammer", title: String(localized: "Clear space in code projects")) { m.page = .projects }); l.append(Go(id: "history", icon: "clock.arrow.circlepath", title: String(localized: "Open History")) { m.page = .history }); l.append(Go(id: "together", icon: "rectangle.stack", title: String(localized: "Trips, tax years and receipts")) { m.page = .together }); l.append(Go(id: "map", icon: "square.split.bottomrightquarter", title: String(localized: "Open the File Map")) { m.page = .map }); l.append(Go(id: "rules", icon: "text.badge.checkmark", title: String(localized: "Write a rule")) { m.page = .rules }); l.append(Go(id: "add", icon: "plus", title: String(localized: "Add a folder")) { m.addFolder() })
-        return q.isEmpty ? l : l.filter { fold($0.title).contains(q) }
+        return q.isEmpty ? l : l.filter { fold($0.words ?? $0.title).contains(q) } // the folder and the time do not count: "downloads" and Return must not undo a sort
     }
+    private func undoTitle(_ r: Run) -> String { let n = r.kind == "code" ? folders(r.done.count) : files(r.done.count); return r.inOneFolder ? String(localized: "Undo the last sort: \(m.title(r.root)), \(r.when()) (\(n))") : String(localized: "Undo the last sort: \(r.when()) (\(n))") }
     var body: some View {
         @Bindable var m = m; let g = goes, files = m.query.isEmpty ? [] : Array(m.found.prefix(7)), n = g.count + files.count
         VStack(spacing: 0) {
@@ -104,5 +105,5 @@ struct Palette: View {
     }
     private func close() { m.palette = false }
     private func go(_ g: [Go], _ f: [Found]) { if at < g.count { close(); g[at].run() } else if at - g.count < f.count { close(); m.viewer = ViewerState(cards: f.map(\.card), at: at - g.count, moment: f[at - g.count].moment?.at) } else if !m.query.isEmpty { close(); m.page = .search } }
-    private func line(_ i: Int, _ icon: Image, _ t: String, _ d: String?, _ go: @escaping () -> Void) -> some View { Button(action: go) { HStack(spacing: 11) { icon.font(.system(size: 13, weight: .medium)).foregroundStyle(Tint.green).frame(width: 28); Text(verbatim: t).type(13).foregroundStyle(Tint.ink); Spacer() }.padding(.horizontal, 10).frame(height: 36).background(RoundedRectangle(cornerRadius: 9).fill(at == i ? Tint.card : .clear)).contentShape(Rectangle()) }.buttonStyle(.plain).onHover { if $0 { at = i } } }
+    private func line(_ i: Int, _ icon: Image, _ t: String, _ d: String?, _ go: @escaping () -> Void) -> some View { Button(action: go) { HStack(spacing: 11) { icon.font(.system(size: 13, weight: .medium)).foregroundStyle(Tint.green).frame(width: 28); Text(verbatim: t).type(13).foregroundStyle(Tint.ink).lineLimit(1).truncationMode(.middle); Spacer() }.padding(.horizontal, 10).frame(height: 36).background(RoundedRectangle(cornerRadius: 9).fill(at == i ? Tint.card : .clear)).contentShape(Rectangle()) }.buttonStyle(.plain).onHover { if $0 { at = i } } }
 }
