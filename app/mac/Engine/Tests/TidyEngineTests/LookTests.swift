@@ -14,7 +14,7 @@ final class LookTests: XCTestCase {
     func testWhichFilesAreShownAsText() {
         for e in ["txt", "text", "md", "markdown", "rtf", "rtfd", "odt", "tsv", "json", "log", "xml", "plist", "swift", "py", "js", "c", "h", "java", "sh", "sql", "patch"] { XCTAssertTrue(looksAsText("/nowhere/a." + e, walls: walls), e) }
         XCTAssertTrue(looksAsText("/nowhere/NOTES.TXT", walls: walls))
-        for e in ["html", "htm", "xhtml", "svg", "csv", "ics", "vcf", "pdf", "png", "jpg", "docx", "doc", "xlsx", "mp3", "mov", "zip", "webloc", "ts", "madeupending"] { XCTAssertFalse(looksAsText("/nowhere/a." + e, walls: walls), e) }
+        for e in ["html", "htm", "xhtml", "svg", "dae", "obj", "usda", "csv", "ics", "vcf", "pdf", "png", "jpg", "docx", "doc", "xlsx", "mp3", "mov", "zip", "webloc", "ts", "madeupending"] { XCTAssertFalse(looksAsText("/nowhere/a." + e, walls: walls), e) }
         XCTAssertTrue(looksAsText(put("README", "Hello"), walls: walls)); XCTAssertFalse(looksAsText(put("things", Data([1, 2, 0, 3])), walls: walls)); XCTAssertFalse(looksAsText(join(top, "gone"), walls: walls))
     }
     func testTheAlphabets() {

@@ -13,16 +13,16 @@ public struct LookPage: Equatable, Sendable {
     public var body = Body.plain(""); public var cut = false; public var problem: Problem?
 }
 /// Enough for hundreds of pages. A line is laid out as a whole, so one that never ends would stop the window.
-public let LOOK_CAP = 1_000_000, LOOK_LINE = 20_000, LOOK_RICH = 20_000_000
+public let LOOK_CAP = 1_000_000, LOOK_LINE = 10_000, LOOK_RICH = 20_000_000
 
 #if canImport(UniformTypeIdentifiers)
-/// True for the files the app shows itself: text of every kind. Not the kinds that macOS shows as more than text: web pages, drawings, tables, dates and contacts.
-/// Markdown is shown as it is written, because macOS shows it with its text preview too: always before macOS 27, and a long one also there.
+/// True for the files the app shows itself: text of every kind. Not the kinds that macOS shows as more than text: web pages, drawings, models, tables, dates and contacts.
+/// Markdown is shown as it is written, because macOS shows it with its text preview too: on some versions always, on others when it is long. It is named here, as not every Mac may know its ending.
 public func looksAsText(_ path: String, walls: PrivateFolders = .shared) -> Bool {
-    let e = extOf(path); if ["rtfd", "odt", "plist"].contains(e) { return true }
+    let e = extOf(path); if ["md", "markdown", "rtfd", "odt", "plist"].contains(e) { return true }
     if e.isEmpty, walls.coversReally(path) { return true } // its type is only known from the file: the page then says that it is private
     guard let t = e.isEmpty ? (try? URL(fileURLWithPath: path).resourceValues(forKeys: [.contentTypeKey]))?.contentType : UTType(filenameExtension: e) else { return false }
-    return t.conforms(to: .text) && t.identifier != "public.xhtml" && ![.html, .image, .commaSeparatedText, .calendarEvent, .vCard].contains(where: t.conforms(to:))
+    return t.conforms(to: .text) && t.identifier != "public.xhtml" && ![.html, .image, .threeDContent, .commaSeparatedText, .calendarEvent, .vCard].contains(where: t.conforms(to:))
 }
 #endif
 
@@ -60,7 +60,7 @@ func letters(_ data: Data, more: Bool) -> String? {
     return String(bytes: b, encoding: .utf8) ?? String(bytes: b, encoding: .windowsCP1252) ?? String(bytes: b, encoding: .isoLatin1)
 }
 /// Leaves out the rest of every line that is longer than this, and says whether there was one.
-func cutLines(_ t: String, _ most: Int) -> (String, Bool) {
+public func cutLines(_ t: String, _ most: Int) -> (String, Bool) {
     var out: [UInt8] = [], n = 0, cut = false, over = false; out.reserveCapacity(t.utf8.count)
     for b in t.utf8 {
         if b == 10 || b == 13 { n = 0; over = false } else { n += 1; if !over, n > most, b & 0xC0 != 0x80 { over = true; cut = true; out += Array(" …".utf8) }; if over { continue } }

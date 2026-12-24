@@ -43,8 +43,12 @@ struct TextLook: View {
         case .rtfd: rich = (try? FileWrapper(url: URL(fileURLWithPath: path))).flatMap { NSAttributedString(rtfdFileWrapper: $0, documentAttributes: &info) }
         }
         guard let rich else { return Ready(path: path, problem: .notText) }; if rich.length == 0 { return Ready(path: path, problem: .empty) }
-        let most = 300_000, cut = rich.length > most
-        return Ready(path: path, text: cut ? rich.attributedSubstring(from: (rich.string as NSString).rangeOfComposedCharacterSequences(for: NSRange(location: 0, length: most))) : rich, paper: info?[NSAttributedString.DocumentAttributeKey.backgroundColor] as? NSColor ?? .white, cut: cut)
+        let most = 300_000, out = NSMutableAttributedString(attributedString: rich.length > most ? rich.attributedSubstring(from: (rich.string as NSString).rangeOfComposedCharacterSequences(for: NSRange(location: 0, length: most))) : rich); var cut = rich.length > most, at = out.length
+        while at > 0 { // from the end, so that the places before it stay right
+            let t = out.string as NSString, r = t.paragraphRange(for: NSRange(location: at - 1, length: 0)); at = r.location; let s = r.length > LOOK_LINE / 3 ? t.substring(with: r) : "", (short, over) = cutLines(s, LOOK_LINE)
+            if over { let keep = (short as NSString).range(of: " …", options: .backwards).location, end = r.location + r.length - (s.last?.isNewline == true ? 1 : 0); cut = true; out.replaceCharacters(in: NSRange(location: r.location + keep, length: end - r.location - keep), with: " …") }
+        }
+        return Ready(path: path, text: out, paper: info?[NSAttributedString.DocumentAttributeKey.backgroundColor] as? NSColor ?? .white, cut: cut)
     }
 }
 
