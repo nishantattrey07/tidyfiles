@@ -14,14 +14,12 @@ struct TextLook: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                let page = ready?.page ?? isMarkdown(path) // a formatted page has a text view of its own, because tables need macOS's older way to lay out text. Both stay, so the keys never lose the one that has them.
-                TextBox(text: page ? nil : ready?.text, paper: ready?.paper, page: false, key: key).opacity(ready?.problem == nil && !page ? 1 : 0).allowsHitTesting(!page)
-                if isMarkdown(path) { TextBox(text: page ? ready?.text : nil, paper: MarkdownPage.paper, page: true, key: key).opacity(ready?.problem == nil && page ? 1 : 0).allowsHitTesting(page) }
+                TextBox(text: ready?.text, paper: ready?.paper ?? (isMarkdown(path) && ready == nil ? MarkdownPage.paper : nil), page: ready?.page ?? isMarkdown(path), key: key).opacity(ready?.problem == nil ? 1 : 0)
                 if let p = ready?.problem { VStack(spacing: 14) { Image(nsImage: NSWorkspace.shared.icon(for: UTType(filenameExtension: extOf(path)) ?? .data)).resizable().frame(width: 96, height: 96); Text(say(p)).type(13).foregroundStyle(Tint.soft).multilineTextAlignment(.center) }.padding(30).accessibilityElement(children: .combine) }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
             if ready?.cut == true { Tint.cardEdge.frame(height: 1); Text("This is only a part of the file. Open shows all of it.").type(12).foregroundStyle(Tint.soft).padding(.vertical, 8) }
         }
-        .task(id: path) { let p = path, r = await Task.detached(priority: .userInitiated) { Self.make(p) }.value; if !Task.isCancelled { last = r } }
+        .task(id: path) { let p = path, work = Task.detached(priority: .userInitiated) { Self.make(p) }, r = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }; if !Task.isCancelled { last = r } } // a file that was passed quickly is not read to the end
     }
     private func say(_ p: LookPage.Problem) -> LocalizedStringKey {
         switch p {
@@ -40,7 +38,7 @@ struct TextLook: View {
         var info: NSDictionary?; let rich: NSAttributedString?
         switch p.body {
         case .plain(let t):
-            if isMarkdown(path), let b = readMarkdown(t), let page = MarkdownPage.make(b) { return Ready(path: path, text: page, cut: p.cut, page: true) }
+            if isMarkdown(path), let b = readMarkdown(t), let page = MarkdownPage.make(b) { return Ready(path: path, text: page, paper: MarkdownPage.paper, cut: p.cut, page: true) }
             return Ready(path: path, text: NSAttributedString(string: t, attributes: [.font: NSFont(name: "Menlo", size: extOf(path) == "json" ? 10 : 11) ?? .monospacedSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor.textColor]), cut: p.cut) // as macOS's preview has it
         case .rtf(let d): rich = NSAttributedString(rtf: d, documentAttributes: &info)
         case .odt(let d): rich = try? NSAttributedString(data: d, options: [.documentType: NSAttributedString.DocumentType.openDocument], documentAttributes: &info)
@@ -58,22 +56,26 @@ struct TextLook: View {
 
 private struct TextBox: NSViewRepresentable {
     var text: NSAttributedString?; var paper: NSColor?; var page: Bool; var key: (NSEvent) -> Bool
-    func makeNSView(context: NSViewRepresentableContext<TextBox>) -> NSScrollView {
-        let s = NSScrollView(), t = PageText(usingTextLayoutManager: !page); s.hasVerticalScroller = true; s.autohidesScrollers = false; s.documentView = t
-        t.isEditable = false; t.isSelectable = true; t.usesAdaptiveColorMappingForDarkAppearance = !page; t.textContainerInset = page ? NSSize(width: 23, height: 22) : NSSize(width: 3, height: 3); if page { t.layoutManager?.allowsNonContiguousLayout = true }
-        t.isVerticallyResizable = true; t.autoresizingMask = .width; t.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude); t.textContainer?.widthTracksTextView = true
-        return s
-    }
+    /// The view of plain text stays. A formatted page needs macOS's older way to lay out text, for its tables, and each page gets a new view: to put a page in the place of another was measured to stop the window for up to 900 ms.
+    final class Views { let plain = PageText.make(page: false) }
+    func makeCoordinator() -> Views { Views() }
+    func makeNSView(context: NSViewRepresentableContext<TextBox>) -> NSScrollView { let s = NSScrollView(); s.hasVerticalScroller = true; s.autohidesScrollers = false; s.documentView = context.coordinator.plain; return s }
     func updateNSView(_ s: NSScrollView, context: NSViewRepresentableContext<TextBox>) {
-        guard let t = s.documentView as? PageText else { return }; t.key = key
-        guard t.shown !== text else { return }; t.shown = text // the place and the selection stay while only the side panel changes
-        t.backgroundColor = paper ?? .textBackgroundColor; t.textStorage?.setAttributedString(text ?? NSAttributedString()); t.setSelectedRange(NSRange(location: 0, length: 0)); t.scroll(.zero)
+        guard let old = s.documentView as? PageText else { return }; let plain = context.coordinator.plain, t = !page ? plain : old === plain || old.shown !== text ? PageText.make(page: true) : old; t.key = key
+        if t !== old { // the old view hands on the keys if it had them
+            let keys = old.window?.firstResponder === old; t.setFrameSize(s.contentSize); t.show(text, paper ?? .textBackgroundColor); s.documentView = t; t.scroll(.zero); if keys { t.window?.makeFirstResponder(t) }; if old === plain { old.show(nil, .textBackgroundColor) }
+        } else if t.shown !== text { t.show(text, paper ?? .textBackgroundColor) } // the place and the selection stay while only the side panel changes
     }
     /// The place in the window decides the size, never the text.
     func sizeThatFits(_ p: ProposedViewSize, nsView: NSScrollView, context: NSViewRepresentableContext<TextBox>) -> CGSize? { p.replacingUnspecifiedDimensions() }
 }
 private final class PageText: NSTextView {
     var key: (NSEvent) -> Bool = { _ in false }; var shown: NSAttributedString?
+    static func make(page: Bool) -> PageText {
+        let t = PageText(usingTextLayoutManager: !page); t.isEditable = false; t.isSelectable = true; t.usesAdaptiveColorMappingForDarkAppearance = !page; t.textContainerInset = page ? NSSize(width: 23, height: 22) : NSSize(width: 3, height: 3); if page { t.layoutManager?.allowsNonContiguousLayout = true }
+        t.isVerticallyResizable = true; t.autoresizingMask = .width; t.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude); t.textContainer?.widthTracksTextView = true; return t
+    }
+    func show(_ text: NSAttributedString?, _ paper: NSColor) { shown = text; backgroundColor = paper; textStorage?.setAttributedString(text ?? NSAttributedString()); setSelectedRange(NSRange(location: 0, length: 0)); scroll(.zero) }
     override func keyDown(with e: NSEvent) { if !key(e) { super.keyDown(with: e) } }
     override func clicked(onLink link: Any, at i: Int) {} // a preview opens nothing by itself
 }

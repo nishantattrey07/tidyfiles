@@ -16,7 +16,7 @@ struct MarkdownPage {
     private let out = NSMutableAttributedString(); private var quotes: [Int: (NSTextBlock, Int)] = [:]
 
     static func make(_ blocks: [MarkBlock]) -> NSAttributedString? {
-        var p = MarkdownPage(); for (i, b) in blocks.enumerated() { if !p.add(b, next: i + 1 < blocks.count ? blocks[i + 1] : nil) { return nil } }; return p.out
+        var p = MarkdownPage(); for (i, b) in blocks.enumerated() { if !p.add(b, next: i + 1 < blocks.count ? blocks[i + 1] : nil) { return nil } }; p.out.fixAttributes(in: NSRange(location: 0, length: p.out.length)); return p.out // finds the fonts of other alphabets here and not on the main thread
     }
 
     // MARK: Blocks
@@ -69,18 +69,18 @@ struct MarkdownPage {
         let room = Self.narrow - depth - CGFloat(boxes.count) * 17; var size: CGFloat = 14, side: CGFloat = 12
         func floor() -> [CGFloat] { least.map { $0 * size / 14 + side * 2 + 2 } }
         if floor().reduce(0, +) > room { size = 12; side = 6 }; if floor().reduce(0, +) > room { return list(rows, boxes, depth) } // smaller letters first
-        let low = floor(), wish = wide.map { $0 * size / 14 + side * 2 + 2 }, fits = wish.reduce(0, +) <= room, more = zip(wish, low).map { min($0, 440) - min($1, 440) }, spare = room - low.reduce(0, +), all = max(1, more.reduce(0, +)), shares = zip(low, more).map { $0 + spare * $1 / all }, sum = shares.reduce(0, +)
+        let low = floor(), wish = wide.map { $0 * size / 14 + side * 2 + 2 }, fits = wish.reduce(0, +) <= room, more = zip(wish, low).map { min($0, 440) - min($1, 440) }, spare = room - low.reduce(0, +), all = max(1, more.reduce(0, +)), shares = fits ? wish : zip(low, more).map { $0 + spare * $1 / all }, sum = shares.reduce(0, +)
         var t = NSTextTable(), outer = boxes
         for (n, r) in rows.enumerated() {
             if n % Self.together == 0 {
-                t = NSTextTable(); t.numberOfColumns = sides.count; t.layoutAlgorithm = .fixedLayoutAlgorithm; t.collapsesBorders = true; t.hidesEmptyCells = false; if !fits { t.setContentWidth(100, type: .percentageValueType) }
+                t = NSTextTable(); t.numberOfColumns = sides.count; t.layoutAlgorithm = .fixedLayoutAlgorithm; t.collapsesBorders = true; t.hidesEmptyCells = false; t.setContentWidth(fits ? sum : 100, type: fits ? .absoluteValueType : .percentageValueType)
                 if depth > 0 { let i = Self.box(); i.setWidth(depth, type: .absoluteValueType, for: .padding, edge: .minX); outer = boxes + [i] }
             }
             for (c, cell) in r.enumerated() {
                 let b = NSTextTableBlock(table: t, startingRow: n % Self.together, rowSpan: 1, startingColumn: c, columnSpan: 1); b.setBorderColor(Self.line); b.setWidth(1, type: .absoluteValueType, for: .border)
                 for e in [NSRectEdge.minY, .maxY] { b.setWidth(6, type: .absoluteValueType, for: .padding, edge: e) }; for e in [NSRectEdge.minX, .maxX] { b.setWidth(side, type: .absoluteValueType, for: .padding, edge: e) }
                 if n > 0, n % Self.together == 0 { b.setWidth(0, type: .absoluteValueType, for: .border, edge: .minY) }
-                if fits { b.setContentWidth(wish[c] - side * 2, type: .absoluteValueType) } else { b.setContentWidth(shares[c] / sum * 100, type: .percentageValueType) }
+                b.setContentWidth(shares[c] / sum * 100, type: .percentageValueType)
                 let s = NSMutableParagraphStyle(); s.lineSpacing = 3; s.textBlocks = outer + [b]; s.alignment = sides[c] == .right ? .right : sides[c] == .middle ? .center : .natural
                 let x = NSMutableAttributedString(attributedString: Self.letters(cell, size, n == 0 ? .semibold : .regular)); x.append(NSAttributedString(string: "\n", attributes: [.font: Self.font(size)])); x.addAttribute(.paragraphStyle, value: s, range: NSRange(location: 0, length: x.length)); out.append(x)
             }

@@ -20,18 +20,18 @@ public struct MarkBlock: Equatable, Sendable {
 public enum MarkTable { public enum Side: Sendable { case left, middle, right } }
 
 /// A longer file is shown as it is written: reading it as a page would keep you waiting.
-public let MARK_CAP = 400_000
+public let MARK_CAP = 200_000
 public func isMarkdown(_ path: String) -> Bool { ["md", "markdown"].contains(extOf(path)) }
 
 /// The page, or nil when the text is better shown as it is written: too long, nested too deep, or something would be missing.
 public func readMarkdown(_ source: String, cap: Int = MARK_CAP) -> [MarkBlock]? {
     if source.utf8.count > cap { return nil }
-    let all = source.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n"), (front, body) = frontMatter(all)
+    let (front, body) = frontMatter(lines(source))
     guard let page = try? AttributedString(markdown: body, options: .init(allowsExtendedAttributes: false, interpretedSyntax: .full, failurePolicy: .returnPartiallyParsedIfPossible)) else { return nil }
     var blocks: [MarkBlock] = [], open: Int?, row = -1, cell = -1, marked: Set<Int> = [], steps = 0, shown = [Int](repeating: 0, count: 1024)
     if let front { blocks.append(MarkBlock(kind: .code, pieces: [MarkPiece(text: front)])) }
     for r in page.runs {
-        var text = String(page[r.range].characters); let parts = r.presentationIntent?.components ?? [], own = parts.first?.identity ?? -1; steps += parts.count; if steps > 400_000 || parts.count > 200 { return nil }
+        var text = String(page[r.range].characters); let parts = r.presentationIntent?.components ?? [], own = parts.first?.identity ?? -1; steps += parts.count; if steps > 400_000 || parts.count > 200 || Task.isCancelled { return nil }
         var s: MarkStyle = []; let i = r.inlinePresentationIntent ?? []
         if i.contains(.stronglyEmphasized) { s.insert(.bold) }; if i.contains(.emphasized) { s.insert(.italic) }; if i.contains(.strikethrough) { s.insert(.strike) }; if i.contains(.code) { s.insert(.code) }; if r.link != nil { s.insert(.link) }
         if let p = r.imageURL { s.insert(.picture); if text == "\u{FFFC}" { text = baseOf(p.path) } } // a picture is never loaded: its description is shown, or its name
@@ -78,12 +78,17 @@ private func frontMatter(_ t: String) -> (String?, String) {
 
 // MARK: Nothing gets lost
 
-private func count(_ t: String, _ into: inout [Int]) { for u in t.unicodeScalars where u.properties.isAlphabetic { into[Int(u.value % 1024)] += 1 } }
-/// Left out on purpose: the addresses of links and pictures, the name of the language of code, and the names of signs ("&amp;").
-private let rxAddress = Rx(#"\]\((?:[^()\n]|\([^()\n]*\))*\)|\]\[[^\]\n]*\]|(?m)^ {0,3}(?:```+|~~~+)[^`\n]*$|&#?\w+;"#), rxReference = Rx(any: #"(?m)^[ >]*\[[^\]\n]+\]:[^\n]*(?:\n[ \t]*(?:"[^"\n]*"|'[^'\n]*')[ \t]*$)?"#)
-/// Whether every letter of a Markdown text is in what is shown of it.
-public func keepsLetters(_ source: String, in shown: String) -> Bool { var n = [Int](repeating: 0, count: 1024); count(shown, &n); return keeps(frontMatter(source).1, n) }
+private func count(_ t: String, _ into: inout [Int]) { for u in t.unicodeScalars where u.value < 128 ? (u.value | 32 >= 97 && u.value | 32 <= 122 || u.value >= 48 && u.value <= 57) : u.properties.isAlphabetic || u.properties.numericType != nil { into[Int(u.value % 1024)] += 1 } }
+/// Left out on purpose: the addresses of links and pictures with their hidden titles, the name of the language of code, the names of signs ("&amp;"), and at the start of a point its number and its "[x]", because both are drawn anew.
+private let rxPoint = Rx(#"(?m)^(?:[ \t]*(?:>|[-*+](?=[ \t]|$)|\d{1,9}[.)](?=[ \t]|$)))+"#), rxFence = Rx("(?m)^\u{1}?[ \\t]*(?:```+|~~~+)[^`\\n]*$"), rxDone = Rx("\u{1}[ \\t]*\\[[xX]\\](?=[ \\t])"), rxAddress = Rx(#"\]\((?:[^()\n]|\([^()\n]*\))*\)|\]\[[^\]\n]*\]|&#?\w+;"#)
+/// "[name]: address". A single word after the colon could be a note, so it has to look like an address.
+private let rxReference = Rx(any: #"(?m)^[ >]*\[[^\]\n]+\]:[ \t]*(?=[^\n]*(?:[/:#]|\.\w))[^\n]*(?:\n[ \t]*(?:"[^"\n]*"|'[^'\n]*')[ \t]*$)?"#)
+/// Whether every letter and digit of a Markdown text is in what is shown of it.
+public func keepsLetters(_ source: String, in shown: String) -> Bool {
+    var n = [Int](repeating: 0, count: 1024), front = n; count(shown, &n); let (facts, body) = frontMatter(lines(source)); count(facts ?? "", &front); return keeps(body, zip(n, front).map { $0 - $1 })
+}
 /// Every letter of the file is on the page. The page may have more: what is left out of the count here can also be a part of the text.
 private func keeps(_ source: String, _ shown: [Int]) -> Bool {
-    var had = [Int](repeating: 0, count: 1024); count(rxAddress.sub(rxReference.sub(source, " "), " "), &had); return zip(had, shown).allSatisfy { $0 <= $1 }
+    var had = [Int](repeating: 0, count: 1024), t = rxReference.sub(source, " "); t = rxPoint.sub(t, "\u{1}"); t = rxFence.sub(t, " "); t = rxDone.sub(t, " "); t = rxAddress.sub(t, " "); count(t, &had); return zip(had, shown).allSatisfy { $0 <= $1 }
 }
+private func lines(_ t: String) -> String { t.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n") }
