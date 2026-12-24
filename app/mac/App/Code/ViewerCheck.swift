@@ -28,6 +28,7 @@ import TidyEngine
             let before = Date(); m.viewer = ViewerState(cards: cards, at: i); await wait(10)
             if !cards[i].name.hasSuffix(".csv"), starts[cards[i].name]?.isEmpty == false { while text(w)?.string.hasPrefix(starts[cards[i].name] ?? "") != true, Date().timeIntervalSince(before) < 5 { await wait(5) }; shows.append((Date().timeIntervalSince(before) * 1000, cards[i].name)) } // until the text is there
             await wait(260)
+            if let s = text(w)?.enclosingScrollView, abs(s.contentView.bounds.minY + s.contentView.contentInsets.top) > 4 { wrong.append("\(cards[i].name) does not start at the top but at \(s.contentView.bounds.minY)") } // plain text has a margin of 3 points
             if let s = text(w)?.enclosingScrollView { for k in 1...3 { s.contentView.scroll(to: NSPoint(x: 0, y: k * 900)); s.reflectScrolledClipView(s.contentView); await wait(20) } }
             if opened % 5 == 0 { w.setContentSize(NSSize(width: z.0 - 37, height: z.1 - 21)); await wait(60); w.setContentSize(NSSize(width: z.0, height: z.1)); await wait(60) }
             waits.append((meter.end().longest, cards[i].name)); if let bad = await other(w, root, cards[i].name) { wrong.append(bad) }
