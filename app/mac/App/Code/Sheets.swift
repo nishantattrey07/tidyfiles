@@ -121,18 +121,23 @@ struct ViewerSheet: View {
             VStack(spacing: 0) {
                 top(c, v); Tint.cardEdge.frame(height: 1)
                 HStack(spacing: 0) {
-                Group { if ["audio", "video"].contains(c.group) { if let p = player { PlayerView(player: p) } else { Color.clear } } else { QuickLook(path: c.path) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Tint.well)
+                Group { if ["audio", "video"].contains(c.group) { if let p = player { PlayerView(player: p) } else { Color.clear } } else if looksAsText(c.path) { TextLook(path: c.path, key: key).transition(.identity) } else { QuickLook(path: c.path).transition(.identity) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Tint.well)
                 Tint.cardEdge.frame(width: 1); ScrollView { side(c) }.frame(width: 272)
                 }
             }
             .background(Tint.marble).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Tint.cardEdge)).shadow(color: .black.opacity(0.3), radius: 40, y: 18).frame(maxWidth: 1240).padding(.horizontal, 44).padding(.vertical, 40).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .focusable().focusEffectDisabled().focused($focus).onAppear { focus = true; load(c, v.moment) }.onChange(of: c.path) { load(m.viewer?.card ?? c, m.viewer?.moment) }.onDisappear { player?.pause() }
-            .onKeyPress(.leftArrow) { go(-1) }.onKeyPress(.rightArrow) { go(1) }.onKeyPress(.upArrow) { go(-1) }.onKeyPress(.downArrow) { go(1) }.onKeyPress(.space) { m.viewer = nil; return .handled }
+            .focusable().focusEffectDisabled().focused($focus).onAppear { focus = true; load(c, v.moment) }.onChange(of: c.path) { focus = true; load(m.viewer?.card ?? c, m.viewer?.moment) }.onDisappear { player?.pause() }
+            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { k in k.modifiers.isDisjoint(with: [.command, .shift, .option, .control]) ? go([.leftArrow, .upArrow].contains(k.key) ? -1 : 1) : .ignored }.onKeyPress(.space) { m.viewer = nil; return .handled }
             .translationTask(config) { s in let t = source; if let r = try? await s.translate(t) { translated = r.targetText } else { translated = String(localized: "macOS could not translate this. The language may still need a download in System Settings.") }; busy = false }
             .transition(.scale(scale: 0.97).combined(with: .opacity))
         }
     }
     private func go(_ d: Int) -> KeyPress.Result { guard let v = m.viewer, v.cards.count > 1 else { return .ignored }; m.viewer = ViewerState(cards: v.cards, at: (v.at + d + v.cards.count) % v.cards.count); return .handled }
+    /// The same keys after a click in the text, which may then get them first. False for a key that the text may use, such as Shift and an arrow.
+    private func key(_ e: NSEvent) -> Bool {
+        guard e.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]) else { return false }
+        switch e.keyCode { case 123, 126: return go(-1) == .handled; case 124, 125: return go(1) == .handled; case 49, 53: m.viewer = nil; return true; default: return false } // left and up, right and down, space and Escape
+    }
     private func load(_ c: Card, _ t: Double?) { sum = []; translated = ""; config = nil; player?.pause(); player = nil; if ["audio", "video"].contains(c.group) { let p = AVPlayer(url: URL(fileURLWithPath: c.path)); if let t { p.seek(to: CMTime(seconds: max(0, t - 0.5), preferredTimescale: 600)); p.play() }; player = p } }
     /// The name and everything you can do with the file, in one row. Nothing lies over the page itself.
     private func top(_ c: Card, _ v: ViewerState) -> some View {
