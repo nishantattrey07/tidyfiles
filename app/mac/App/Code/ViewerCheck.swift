@@ -5,7 +5,7 @@ import TidyEngine
 /// `TIDYFILES_ONLY=viewer TIDYFILES_SUPPORT=<empty folder> TidyFiles --shots <folder> [--dark] [-AppleShowScrollBars Always]`
 /// The log is written before each file is opened, so after a crash its last line names the file. `TIDYFILES_OPENS=<n>` sets how many files are opened (200).
 /// `TIDYFILES_FILES=notes 1.txt,*.md` takes only these files.
-/// `TIDYFILES_VIEWER=pictures` takes a picture of one file of each kind instead (`TIDYFILES_SIZE=880x620` sets the window) and `TIDYFILES_VIEWER=keys` clicks in a text and presses the keys.
+/// `TIDYFILES_VIEWER=pictures` takes a picture of one file of each kind instead (`TIDYFILES_SIZE=880x620` sets the window; without `pictures` it stands for the smallest sizes) and `TIDYFILES_VIEWER=keys` clicks in a text and presses the keys.
 @MainActor enum ViewerCheck {
     nonisolated static let on = CommandLine.arguments.contains("--shots") && ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "viewer"
     private static func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
@@ -18,7 +18,7 @@ import TidyEngine
         let root = join(m.support, "Practice/Viewer"), names = asked(make(root) + odd(root) + marks(root)), cards = names.map { n -> Card in var c = Card(FileInfo(path: join(root, n)), root: root), r = Reading(); r.text = String((contents[n] ?? "").prefix(4000)); c.keep(r); return c }
         switch ProcessInfo.processInfo.environment["TIDYFILES_VIEWER"] { case "pictures": await pictures(m, w, root, picture); return; case "keys": await keys(m, w, cards, note); return; default: break }
         if cards.isEmpty { note("viewer: NO SUCH FILE"); return }
-        let sizes = [(1300, 860), (1180, 760), (1512, 900), (1000, 640), (1247, 811), (1100, 700)], count = Int(ProcessInfo.processInfo.environment["TIDYFILES_OPENS"] ?? "") ?? 200
+        let small = ProcessInfo.processInfo.environment["TIDYFILES_SIZE"] != nil, sizes = small ? [(880, 620), (1000, 640), (900, 620), (960, 700)] : [(1300, 860), (1180, 760), (1512, 900), (1000, 640), (1247, 811), (1100, 700)], count = Int(ProcessInfo.processInfo.environment["TIDYFILES_OPENS"] ?? "") ?? 200
         note("viewer: \(names.count) made-up files, scroll bars \(NSScroller.preferredScrollerStyle == .legacy ? "always" : "when scrolling"), \(CommandLine.arguments.contains("--dark") ? "dark" : "light"), memory \(memory()) MB")
         for (what, name) in [("text", "code 0.swift"), ("page", "notes 1.md"), ("table", "table 0.csv")] where names.contains(name) { let meter = Speed.Meter(); m.viewer = ViewerState(cards: cards.filter { $0.name == name }, at: 0); await wait(1000); note(String(format: "viewer: the very first %@: longest wait %.0f ms", what, meter.end().longest)); m.viewer = nil; await wait(400) }
         var waits: [(Double, String)] = [], wrong: [String] = [], opened = 0, fast = 0, quick: [Double] = [], shows: [(Double, String)] = []; let whole = Speed.Meter()
@@ -110,6 +110,7 @@ import TidyEngine
             ("long words.md", "Long words\n", "# Long words\n\n" + rows(12, 3) { r, c in c == 1 ? String(repeating: "kettleladder", count: 5 + r * 8) : "short \(r)" }), ("only a table.md", "Column 0\n", rows(3, 2) { "cell \($0) \($1)" }),
             ("one line.md", "One line\n", "# One line\n\n" + String(repeating: "garden kettle ", count: 30_000)), ("one paragraph.md", "# One paragraph", "# One paragraph\n\n" + String(repeating: "garden kettle window\n", count: 3000)),
             ("languages.md", "भाषाएँ\n", "# भाषाएँ\n\n" + String(repeating: hindi, count: 30) + "\n\n" + String(repeating: arabic, count: 20) + "\n\n- " + hindi + "\n- " + arabic + "\n- 🎉 👩‍👩‍👧 🇮🇳\n\n| नाम | اسم |\n|---|---|\n| केतली | غلاية |\n"), ("long in Hindi.md", "लंबा\n", "# लंबा\n\n" + String(repeating: hindi + hindi + hindi + "\n\n", count: 480)),
+            ("many languages.md", "नदी\n", "# नदी\n\n" + (1...25).map { "## Part \($0)\n\n" + String(repeating: hindi, count: 12) + "\n\n" + String(repeating: arabic, count: 12) + "\n\n- " + arabic + "\n- 🎉 👩‍👩‍👧 🇮🇳 " + hindi + "\n\n| नाम | اسم |\n|---|---|\n| केतली | غلاية |\n\n" }.joined()),
             ("front matter.md", "title: Kettle\n", "---\ntitle: Kettle\ntags: [garden, river]\n---\n\n# After the facts\n\nText.\n"), ("empty.md", "", ""), ("long code.md", "Long code\n", "# Long code\n\n```\n" + String(repeating: "let kettle = ladder(river: 12) // garden\n", count: 4600) + "```\n"),
             ("nearly too long.md", "Nearly\n", "# Nearly\n\n" + String(repeating: part, count: 195_000 / part.utf8.count)), ("1 MB.md", "# One", "# One megabyte\n\n" + String(repeating: part, count: 990_000 / part.utf8.count))]
         for (n, start, t) in files { contents[n] = t; starts[n] = start; try? Data(t.utf8).write(to: URL(fileURLWithPath: join(root, n))) }; return files.map(\.0)
@@ -119,6 +120,7 @@ import TidyEngine
         func pick(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(n)) }
         func say(_ n: Int) -> String { (0..<n).map { _ in words[pick(words.count)] }.joined(separator: " ") }
         func fill(_ size: Int, _ part: () -> String) -> String { var s = ""; while s.utf8.count < size { s += part() }; return s }
+        contents = [:]
         func notes(_ i: Int, _ size: Int) -> String { "# Notes \(i)\n\n" + fill(size) { "## \(say(3))\n\n\(say([8, 40, 120][pick(3)]))\n\n- \(say(6))\n- \(say(30))\n\n| a | b |\n|---|---|\n| \(say(3)) | \(say(14)) |\n\n```\n  \(say(35))\n```\n\n" } }
         for (i, size) in [300, 1500, 3000, 7000, 13_000, 40_000].enumerated() { contents["notes \(i).txt"] = notes(i, size); contents["notes \(i).md"] = notes(i + 6, size) }
         for (i, size) in [600, 9000, 60_000].enumerated() {
