@@ -22,17 +22,18 @@ import TidyEngine
         note("viewer: \(names.count) made-up files, scroll bars \(NSScroller.preferredScrollerStyle == .legacy ? "always" : "when scrolling"), \(CommandLine.arguments.contains("--dark") ? "dark" : "light"), memory \(memory()) MB")
         for (what, name) in [("text", "code 0.swift"), ("page", "notes 1.md"), ("table", "table 0.csv")] where names.contains(name) { let meter = Speed.Meter(); m.viewer = ViewerState(cards: cards.filter { $0.name == name }, at: 0); await wait(1000); note(String(format: "viewer: the very first %@: longest wait %.0f ms", what, meter.end().longest)); m.viewer = nil; await wait(400) }
         var waits: [(Double, String)] = [], wrong: [String] = [], opened = 0, fast = 0, quick: [Double] = [], shows: [(Double, String)] = []; let whole = Speed.Meter()
+        /// Until the text of this file is there; how long that took.
+        func there(_ name: String) async -> Double? { if name.hasSuffix(".csv") || starts[name]?.isEmpty != false { return nil }; let t = Date(); while text(w)?.string.hasPrefix(starts[name] ?? "") != true, Date().timeIntervalSince(t) < 5 { await wait(5) }; return Date().timeIntervalSince(t) * 1000 }
         while opened < count {
             let round = opened / cards.count, i = opened % cards.count, z = sizes[round % sizes.count]; if i == 0 { w.setContentSize(NSSize(width: z.0, height: z.1)); await wait(200) }
             opened += 1; note("viewer: open \(opened) \(z.0)x\(z.1) \(cards[i].name)"); let meter = Speed.Meter()
-            let before = Date(); m.viewer = ViewerState(cards: cards, at: i); await wait(10)
-            if !cards[i].name.hasSuffix(".csv"), starts[cards[i].name]?.isEmpty == false { while text(w)?.string.hasPrefix(starts[cards[i].name] ?? "") != true, Date().timeIntervalSince(before) < 5 { await wait(5) }; shows.append((Date().timeIntervalSince(before) * 1000, cards[i].name)) } // until the text is there
+            m.viewer = ViewerState(cards: cards, at: i); await wait(10); if let ms = await there(cards[i].name) { shows.append((ms + 10, cards[i].name)) }
             await wait(260)
             if let s = text(w)?.enclosingScrollView, abs(s.contentView.bounds.minY + s.contentView.contentInsets.top) > 4 { wrong.append("\(cards[i].name) does not start at the top but at \(s.contentView.bounds.minY)") } // plain text has a margin of 3 points
             if let s = text(w)?.enclosingScrollView { for k in 1...3 { s.contentView.scroll(to: NSPoint(x: 0, y: k * 900)); s.reflectScrolledClipView(s.contentView); await wait(20) } }
             if opened % 5 == 0 { w.setContentSize(NSSize(width: z.0 - 37, height: z.1 - 21)); await wait(60); w.setContentSize(NSSize(width: z.0, height: z.1)); await wait(60) }
             waits.append((meter.end().longest, cards[i].name)); if let bad = await other(w, root, cards[i].name) { wrong.append(bad) }
-            if opened % 9 == 0 { let meter = Speed.Meter(); defer { quick.append(meter.end().longest) }; for k in 1...8 { fast += 1; m.viewer = ViewerState(cards: cards, at: (i + k) % cards.count); await wait(k % 3 * 12) }; await wait(400); if let bad = await other(w, root, cards[(i + 8) % cards.count].name) { wrong.append(bad) } } // as fast as a held arrow key
+            if opened % 9 == 0 { let meter = Speed.Meter(); defer { quick.append(meter.end().longest) }; for k in 1...8 { fast += 1; m.viewer = ViewerState(cards: cards, at: (i + k) % cards.count); await wait(k % 3 * 12) }; await wait(400); _ = await there(cards[(i + 8) % cards.count].name); if let bad = await other(w, root, cards[(i + 8) % cards.count].name) { wrong.append(bad) } } // as fast as a held arrow key
             if round % 2 == 1 { m.viewer = nil; await wait(300) }
         }
         m.viewer = nil; await wait(400); let all = waits.map(\.0).sorted(), r = whole.end()
