@@ -13,10 +13,15 @@ struct MarkdownPage {
     /// Long tables, code and quotes are made of short boxes that touch. macOS lays out a box as a whole, so one box of thousands of lines would stop the window.
     private static let together = 30, inQuote = 8
 
+    /// A page with more letters is laid out only where it is seen. macOS's older text layout gets confused by that in Arabic or Hebrew ("invalid glyph index"), so long files with such letters are shown as they are written.
+    static let whole = 5000
+    private static func rightToLeft(_ u: Unicode.Scalar) -> Bool { switch u.value { case 0x590...0x8FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF, 0x10800...0x10FFF, 0x1E800...0x1EFFF: true; default: false } }
+
     private let out = NSMutableAttributedString(); private var quotes: [Int: (NSTextBlock, Int)] = [:]
 
     static func make(_ blocks: [MarkBlock]) -> NSAttributedString? {
-        var p = MarkdownPage(); for (i, b) in blocks.enumerated() { if !p.add(b, next: i + 1 < blocks.count ? blocks[i + 1] : nil) { return nil } }; p.out.fixAttributes(in: NSRange(location: 0, length: p.out.length)); return p.out // finds the fonts of other alphabets here and not on the main thread
+        var p = MarkdownPage(); for (i, b) in blocks.enumerated() { if !p.add(b, next: i + 1 < blocks.count ? blocks[i + 1] : nil) { return nil } }; if p.out.length > whole, p.out.string.unicodeScalars.contains(where: rightToLeft) { return nil }
+        p.out.fixAttributes(in: NSRange(location: 0, length: p.out.length)); return p.out // finds the fonts of other alphabets here and not on the main thread
     }
 
     // MARK: Blocks

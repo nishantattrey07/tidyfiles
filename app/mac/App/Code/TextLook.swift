@@ -80,7 +80,7 @@ private final class PageText: NSTextView {
         guard textLayoutManager == nil, let c = enclosingScrollView?.contentView, c.bounds.minY < 1 else { super.setFrameSize(n); return }
         super.setFrameSize(n); if c.bounds.minY >= 1 { c.scroll(to: NSPoint(x: c.bounds.minX, y: 0)); enclosingScrollView?.reflectScrolledClipView(c) }
     }
-    func show(_ text: NSAttributedString?, _ paper: NSColor) { shown = text; backgroundColor = paper; if textLayoutManager == nil { layoutManager?.allowsNonContiguousLayout = (text?.length ?? 0) > 5000 } // a long page is laid out only where it is seen, a short one at once
+    func show(_ text: NSAttributedString?, _ paper: NSColor) { shown = text; backgroundColor = paper; if textLayoutManager == nil { layoutManager?.allowsNonContiguousLayout = (text?.length ?? 0) > MarkdownPage.whole } // a long page is laid out only where it is seen, a short one at once
         textStorage?.setAttributedString(text ?? NSAttributedString()); setSelectedRange(NSRange(location: 0, length: 0)); scroll(.zero) }
     override func keyDown(with e: NSEvent) { if !key(e) { super.keyDown(with: e) } }
     override func clicked(onLink link: Any, at i: Int) {} // a preview opens nothing by itself
