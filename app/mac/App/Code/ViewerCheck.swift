@@ -4,21 +4,23 @@ import TidyEngine
 /// Opens made-up text files in the viewer, one after another and at several window sizes, and measures how long the window is stuck: used for testing, never in normal use.
 /// `TIDYFILES_ONLY=viewer TIDYFILES_SUPPORT=<empty folder> TidyFiles --shots <folder> [--dark] [-AppleShowScrollBars Always]`
 /// The log is written before each file is opened, so after a crash its last line names the file. `TIDYFILES_OPENS=<n>` sets how many files are opened (200).
-/// `TIDYFILES_VIEWER=pictures` takes a picture of one file of each kind instead (or of the ones named in `TIDYFILES_FILES`, with commas between), and `TIDYFILES_VIEWER=keys` clicks in a text and presses the keys.
+/// `TIDYFILES_FILES=notes 1.txt,*.md` takes only these files.
+/// `TIDYFILES_VIEWER=pictures` takes a picture of one file of each kind instead  and `TIDYFILES_VIEWER=keys` clicks in a text and presses the keys.
 @MainActor enum ViewerCheck {
     nonisolated static let on = CommandLine.arguments.contains("--shots") && ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "viewer"
     private static func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
     private static func views<V: NSView>(_ v: NSView?) -> [V] { guard let v else { return [] }; return ((v as? V).map { [$0] } ?? []) + v.subviews.flatMap { views($0) as [V] } }
     /// The text beside the side panel, whoever shows it.
-    static func text(_ w: NSWindow) -> NSTextView? { (views(w.contentView) as [NSTextView]).filter { $0.frame.width > 300 && !$0.isHiddenOrHasHiddenAncestor }.last }
+    static func text(_ w: NSWindow) -> NSTextView? { let l = (views(w.contentView) as [NSTextView]).filter { $0.frame.width > 300 && !$0.isHiddenOrHasHiddenAncestor }; return l.last { !$0.string.isEmpty } ?? l.last }
 
     static func run(_ m: AppModel, note: @escaping (String) -> Void, memory: @escaping () -> Int, picture: (NSWindow, String) -> Void) async {
         guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) else { note("viewer: no window"); return }
-        let root = join(m.support, "Practice/Viewer"), names = make(root) + odd(root), cards = names.map { n -> Card in var c = Card(FileInfo(path: join(root, n)), root: root), r = Reading(); r.text = String((contents[n] ?? "").prefix(4000)); c.keep(r); return c }
+        let root = join(m.support, "Practice/Viewer"), names = asked(make(root) + odd(root) + marks(root)), cards = names.map { n -> Card in var c = Card(FileInfo(path: join(root, n)), root: root), r = Reading(); r.text = String((contents[n] ?? "").prefix(4000)); c.keep(r); return c }
         switch ProcessInfo.processInfo.environment["TIDYFILES_VIEWER"] { case "pictures": await pictures(m, w, root, picture); return; case "keys": await keys(m, w, cards, note); return; default: break }
+        if cards.isEmpty { note("viewer: NO SUCH FILE"); return }
         let sizes = [(1300, 860), (1180, 760), (1512, 900), (1000, 640), (1247, 811), (1100, 700)], count = Int(ProcessInfo.processInfo.environment["TIDYFILES_OPENS"] ?? "") ?? 200
         note("viewer: \(names.count) made-up files, scroll bars \(NSScroller.preferredScrollerStyle == .legacy ? "always" : "when scrolling"), \(CommandLine.arguments.contains("--dark") ? "dark" : "light"), memory \(memory()) MB")
-        for (what, name) in [("text", "code 0.swift"), ("table", "table 0.csv")] { let meter = Speed.Meter(); m.viewer = ViewerState(cards: cards.filter { $0.name == name }, at: 0); await wait(1000); note(String(format: "viewer: the very first %@: longest wait %.0f ms", what, meter.end().longest)); m.viewer = nil; await wait(400) }
+        for (what, name) in [("text", "code 0.swift"), ("page", "notes 1.md"), ("table", "table 0.csv")] where names.contains(name) { let meter = Speed.Meter(); m.viewer = ViewerState(cards: cards.filter { $0.name == name }, at: 0); await wait(1000); note(String(format: "viewer: the very first %@: longest wait %.0f ms", what, meter.end().longest)); m.viewer = nil; await wait(400) }
         var waits: [(Double, String)] = [], wrong: [String] = [], opened = 0, fast = 0, quick: [Double] = []; let whole = Speed.Meter()
         while opened < count {
             let round = opened / cards.count, i = opened % cards.count, z = sizes[round % sizes.count]; if i == 0 { w.setContentSize(NSSize(width: z.0, height: z.1)); await wait(200) }
@@ -38,12 +40,13 @@ import TidyEngine
     /// What is wrong when the text on the screen is not the start of this file.
     private static func other(_ w: NSWindow, _ name: String) -> String? {
         guard let shown = text(w)?.string else { return name.hasSuffix(".csv") ? nil : "\(name) shows no text" }; if name.hasSuffix(".csv") { return "\(name) still has a text over it: “\(shown.prefix(30))”" }
-        guard let start = starts[name] else { return "\(name) has no known start" }; return start.isEmpty ? (shown.isEmpty ? nil : "\(name) shows “\(shown.prefix(30))”") : shown.hasPrefix(start) ? nil : "\(name) shows “\(shown.prefix(30))”"
+        guard let start = starts[name] else { return "\(name) has no known start" }; return start.isEmpty ? (shown.isEmpty ? nil : "\(name) shows “\(shown.prefix(30))”") : shown.hasPrefix(start) ? (isMarkdown(name) && !keepsLetters(contents[name] ?? "", in: shown) ? "\(name) HAS LOST LETTERS" : nil) : "\(name) shows “\(shown.prefix(30))”"
     }
+    /// The files named in `TIDYFILES_FILES`; "*.md" stands for all with that ending.
+    private static func asked(_ all: [String]) -> [String] { guard let l = ProcessInfo.processInfo.environment["TIDYFILES_FILES"]?.split(separator: ",").map(String.init) else { return all }; return all.filter { n in l.contains { $0 == n || $0.hasPrefix("*") && n.hasSuffix($0.dropFirst()) } } }
     private static func pictures(_ m: AppModel, _ w: NSWindow, _ root: String, _ picture: (NSWindow, String) -> Void) async {
         w.setContentSize(NSSize(width: 1300, height: 860))
-        let asked = ProcessInfo.processInfo.environment["TIDYFILES_FILES"]?.split(separator: ",").map(String.init)
-        for n in asked ?? ["notes 1.txt", "notes 1.md", "letter 1.rtf", "list 1.json", "table 1.csv", "run 1.log", "code 1.swift"] + odd(root) + ["gone.txt"] { m.viewer = ViewerState(cards: [Card(FileInfo(path: join(root, n)), root: root)], at: 0); await wait(1500); picture(w, n.replacingOccurrences(of: " ", with: "-")); m.viewer = nil; await wait(400) }
+        for n in ProcessInfo.processInfo.environment["TIDYFILES_FILES"] != nil ? asked(make(root) + odd(root) + marks(root)) : ["notes 1.txt", "notes 1.md", "letter 1.rtf", "list 1.json", "table 1.csv", "run 1.log", "code 1.swift"] + odd(root) + marks(root) + ["gone.txt"] { m.viewer = ViewerState(cards: [Card(FileInfo(path: join(root, n)), root: root)], at: 0); await wait(1500); picture(w, n.replacingOccurrences(of: " ", with: "-")); m.viewer = nil; await wait(400) }
     }
     /// Presses the keys as a person would, before and after a click in the text.
     private static func keys(_ m: AppModel, _ w: NSWindow, _ files: [Card], _ note: (String) -> Void) async {
@@ -79,6 +82,22 @@ import TidyEngine
         starts.merge(["empty.txt": "", "not text.txt": "", "README": "A file without", "settings.yaml": "garden: kettle", "one line.json": "{\"list\": [", "one line in Hindi.txt": "एक बगीचे", "long in Hindi.txt": "दो\n", "very long.log": "2026-01-02 10:00:00 [river] the", "dark paper.rtf": "White letters", "one line in Hindi.rtf": "Start\nबगीचे", "page.odt": "An open document", "page.rtfd": "A heading", "settings.plist": "<?xml", "very long.rtf": "The kettle"]) { $1 }
         return files.keys.sorted() + ["page.rtfd"]
     }
+    /// Markdown files that are hard to show as a page. The ones that are too much for a page are shown as they are written.
+    private static func marks(_ root: String) -> [String] {
+        let hindi = "बगीचे की केतली नदी के पास रखी है और खिड़की खुली है ", arabic = "الغلاية على السلم بجانب النهر والنافذة مفتوحة ", part = "## The ladder\n\nThe **kettle** is *on* the `ladder` by the [river](https://river.example/a).\n\n- one\n- two\n  - three\n\n| a | b |\n|---|---|\n| copper | signal |\n\n```\ncode\n```\n\n> a quote\n\n"
+        func rows(_ n: Int, _ c: Int, _ cell: (Int, Int) -> String) -> String { "|" + (0..<c).map { " Column \($0) |" }.joined() + "\n|" + String(repeating: "---|", count: c) + "\n" + (0..<n).map { r in "|" + (0..<c).map { " \(cell(r, $0)) |" }.joined() + "\n" }.joined() }
+        let files: [(String, String, String)] = [
+            ("everything.md", "Everything\n", "# Everything\n\nWith **bold**, *italic*, ~~struck~~, `code`, a [link](https://garden.example/x) and ![a red kettle](kettle.png).\n\n- a point\n  1. a number inside\n- [ ] to do\n- [x] done\n\n> A quote\n>\n> > in a quote\n\n| Name | Amount | Where |\n|:--|--:|:-:|\n| Kettle | 12.50 | station |\n| Ladder, with a long description that has to wrap inside its cell, because it is too long for one line | 40 | |\n\n---\n\n### Third\n#### Fourth\n##### Fifth\n###### Sixth\n\n```swift\nlet kettle = 1\n    // indented\n```\n\n<div>HTML as text</div>\n"),
+            ("broken.md", "Broken\n", "# Broken\n\n**never closed *and `not this\n\n| a | b\n|--|\n| c |\n\n[no address](\n\n![\n\n> - > 1.\n\n<div <b>\n\n```\nnever closed **either**\n"),
+            ("deep.md", "Deep\n", "# Deep\n\n" + (0..<60).map { String(repeating: "  ", count: $0) + "- step \($0)\n" }.joined() + "\n" + String(repeating: "> ", count: 60) + "bottom\n"), ("too deep.md", "# Too deep", "# Too deep\n\n" + String(repeating: ">", count: 5000) + " bottom\n"),
+            ("huge table.md", "Huge table\n", "# Huge table\n\n" + rows(1500, 3) { "cell \($0) \($1) garden" }), ("wide table.md", "Wide table\n", "# Wide table\n\n" + rows(60, 40) { "cell \($0) \($1)" }), ("too many cells.md", "# Too many", "# Too many cells\n\n" + rows(4000, 4) { "\($0) \($1)" }),
+            ("long words.md", "Long words\n", "# Long words\n\n" + rows(12, 3) { r, c in c == 1 ? String(repeating: "kettleladder", count: 5 + r * 8) : "short \(r)" }), ("only a table.md", "Column 0\n", rows(3, 2) { "cell \($0) \($1)" }),
+            ("one line.md", "One line\n", "# One line\n\n" + String(repeating: "garden kettle ", count: 30_000)), ("one paragraph.md", "# One paragraph", "# One paragraph\n\n" + String(repeating: "garden kettle window\n", count: 3000)),
+            ("languages.md", "भाषाएँ\n", "# भाषाएँ\n\n" + String(repeating: hindi, count: 30) + "\n\n" + String(repeating: arabic, count: 20) + "\n\n- " + hindi + "\n- " + arabic + "\n- 🎉 👩‍👩‍👧 🇮🇳\n\n| नाम | اسم |\n|---|---|\n| केतली | غلاية |\n"), ("long in Hindi.md", "लंबा\n", "# लंबा\n\n" + String(repeating: hindi + hindi + hindi + "\n\n", count: 850)),
+            ("front matter.md", "title: Kettle\n", "---\ntitle: Kettle\ntags: [garden, river]\n---\n\n# After the facts\n\nText.\n"), ("empty.md", "", ""), ("long code.md", "Long code\n", "# Long code\n\n```\n" + String(repeating: "let kettle = ladder(river: 12) // garden\n", count: 9000) + "```\n"),
+            ("nearly too long.md", "Nearly\n", "# Nearly\n\n" + String(repeating: part, count: 390_000 / part.utf8.count)), ("1 MB.md", "# One", "# One megabyte\n\n" + String(repeating: part, count: 990_000 / part.utf8.count))]
+        for (n, start, t) in files { contents[n] = t; starts[n] = start; try? Data(t.utf8).write(to: URL(fileURLWithPath: join(root, n))) }; return files.map(\.0)
+    }
     private static func make(_ root: String) -> [String] {
         let words = "garden kettle window ladder river pencil station blanket copper market signal bridge".split(separator: " ").map(String.init); var seed: UInt64 = 4
         func pick(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(n)) }
@@ -93,7 +112,7 @@ import TidyEngine
             contents["code \(i).swift"] = "// Sample \(i)\nimport Foundation\n\n" + fill(size) { "/// \(say(16))\nfunc \(say(1))\(pick(9000))(_ x: Int) -> String {\n    let \(say(1)) = \"\(say(24))\"\n    return x > \(pick(90)) ? \(say(1)) : \"\"\n}\n\n" }
             contents["letter \(i).rtf"] = #"{\rtf1\ansi\ansicpg1252{\fonttbl\f0\fswiss Helvetica;\f1\froman Times-Roman;}{\colortbl;\red174\green59\blue37;}"# + "\\f0\\fs32\\b Letter \(i)\\b0\\par\n" + fill(size) { "\\f\(pick(2))\\fs\(22 + pick(3) * 2) \(say(40)) \\cf1 \(say(3))\\cf0  \\i \(say(5))\\i0 .\\par\\par\n" } + "}"
         }
-        for (n, t) in contents { starts[n] = n.hasPrefix("letter") ? "Letter \(n.filter(\.isNumber))\n" : String(t.prefix(200)) }
+        for (n, t) in contents { starts[n] = n.hasPrefix("letter") ? "Letter \(n.filter(\.isNumber))\n" : isMarkdown(n) ? String(t.dropFirst(2).prefix { $0 != "\n" }) + "\n" : String(t.prefix(200)) }
         let d = Disk(); try? d.mkdirAll(root); for (n, t) in contents { try? Data(t.utf8).write(to: URL(fileURLWithPath: join(root, n))) }; return contents.keys.sorted()
     }
 }

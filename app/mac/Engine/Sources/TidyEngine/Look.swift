@@ -17,7 +17,7 @@ public let LOOK_CAP = 1_000_000, LOOK_LINE = 10_000, LOOK_RICH = 20_000_000
 
 #if canImport(UniformTypeIdentifiers)
 /// True for the files the app shows itself: text of every kind. Not the kinds that macOS shows as more than text: web pages, drawings, models, tables, dates and contacts.
-/// Markdown is shown as it is written, because macOS shows it with its text preview too: on some versions always, on others when it is long. It is named here, as not every Mac may know its ending.
+/// Markdown too, as a page of our own (`Markdown.swift`), because macOS shows it with its text preview too: on some versions always, on others when it is long. It is named here, as not every Mac may know its ending.
 public func looksAsText(_ path: String, walls: PrivateFolders = .shared) -> Bool {
     let e = extOf(path); if ["md", "markdown", "rtfd", "odt", "plist"].contains(e) { return true }
     if e.isEmpty, walls.coversReally(path) { return true } // its type is only known from the file: the page then says that it is private
