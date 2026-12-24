@@ -4,6 +4,7 @@ import TidyEngine
 /// Opens made-up text files in the viewer, one after another and at several window sizes, and measures how long the window is stuck: used for testing, never in normal use.
 /// `TIDYFILES_ONLY=viewer TIDYFILES_SUPPORT=<empty folder> TidyFiles --shots <folder> [--dark] [-AppleShowScrollBars Always]`
 /// The log is written before each file is opened, so after a crash its last line names the file. `TIDYFILES_OPENS=<n>` sets how many files are opened (200).
+/// `TIDYFILES_VIEWER=pictures` takes a picture of one file of each kind instead (or of the ones named in `TIDYFILES_FILES`, with commas between), and `TIDYFILES_VIEWER=keys` clicks in a text and presses the keys.
 @MainActor enum ViewerCheck {
     nonisolated static let on = CommandLine.arguments.contains("--shots") && ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "viewer"
     private static func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
@@ -11,12 +12,14 @@ import TidyEngine
     /// The text beside the side panel, whoever shows it.
     static func text(_ w: NSWindow) -> NSTextView? { (views(w.contentView) as [NSTextView]).filter { $0.frame.width > 300 && !$0.isHiddenOrHasHiddenAncestor }.last }
 
-    static func run(_ m: AppModel, note: @escaping (String) -> Void, memory: @escaping () -> Int) async {
+    static func run(_ m: AppModel, note: @escaping (String) -> Void, memory: @escaping () -> Int, picture: (NSWindow, String) -> Void) async {
         guard let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) else { note("viewer: no window"); return }
-        let root = join(m.support, "Practice/Viewer"), names = make(root), cards = names.map { n -> Card in var c = Card(FileInfo(path: join(root, n)), root: root), r = Reading(); r.text = String((contents[n] ?? "").prefix(4000)); c.keep(r); return c }
+        let root = join(m.support, "Practice/Viewer"), names = make(root) + odd(root), cards = names.map { n -> Card in var c = Card(FileInfo(path: join(root, n)), root: root), r = Reading(); r.text = String((contents[n] ?? "").prefix(4000)); c.keep(r); return c }
+        switch ProcessInfo.processInfo.environment["TIDYFILES_VIEWER"] { case "pictures": await pictures(m, w, root, picture); return; case "keys": await keys(m, w, cards, note); return; default: break }
         let sizes = [(1300, 860), (1180, 760), (1512, 900), (1000, 640), (1247, 811), (1100, 700)], count = Int(ProcessInfo.processInfo.environment["TIDYFILES_OPENS"] ?? "") ?? 200
         note("viewer: \(names.count) made-up files, scroll bars \(NSScroller.preferredScrollerStyle == .legacy ? "always" : "when scrolling"), \(CommandLine.arguments.contains("--dark") ? "dark" : "light"), memory \(memory()) MB")
-        var waits: [(Double, String)] = [], wrong: [String] = [], opened = 0, fast = 0; let whole = Speed.Meter()
+        for (what, name) in [("text", "code 0.swift"), ("table", "table 0.csv")] { let meter = Speed.Meter(); m.viewer = ViewerState(cards: cards.filter { $0.name == name }, at: 0); await wait(1000); note(String(format: "viewer: the very first %@: longest wait %.0f ms", what, meter.end().longest)); m.viewer = nil; await wait(400) }
+        var waits: [(Double, String)] = [], wrong: [String] = [], opened = 0, fast = 0, quick: [Double] = []; let whole = Speed.Meter()
         while opened < count {
             let round = opened / cards.count, i = opened % cards.count, z = sizes[round % sizes.count]; if i == 0 { w.setContentSize(NSSize(width: z.0, height: z.1)); await wait(200) }
             opened += 1; note("viewer: open \(opened) \(z.0)x\(z.1) \(cards[i].name)"); let meter = Speed.Meter()
@@ -24,21 +27,54 @@ import TidyEngine
             if let s = text(w)?.enclosingScrollView { for k in 1...3 { s.contentView.scroll(to: NSPoint(x: 0, y: k * 900)); s.reflectScrolledClipView(s.contentView); await wait(20) } }
             if opened % 5 == 0 { w.setContentSize(NSSize(width: z.0 - 37, height: z.1 - 21)); await wait(60); w.setContentSize(NSSize(width: z.0, height: z.1)); await wait(60) }
             waits.append((meter.end().longest, cards[i].name))
-            if opened % 9 == 0 { for k in 1...8 { fast += 1; m.viewer = ViewerState(cards: cards, at: (i + k) % cards.count); await wait(k % 3 * 12) }; await wait(400); if let bad = other(w, cards[(i + 8) % cards.count].name) { wrong.append(bad) } } // as fast as a held arrow key
+            if opened % 9 == 0 { let meter = Speed.Meter(); defer { quick.append(meter.end().longest) }; for k in 1...8 { fast += 1; m.viewer = ViewerState(cards: cards, at: (i + k) % cards.count); await wait(k % 3 * 12) }; await wait(400); if let bad = other(w, cards[(i + 8) % cards.count].name) { wrong.append(bad) } } // as fast as a held arrow key
             if round % 2 == 1 { m.viewer = nil; await wait(300) }
         }
         m.viewer = nil; await wait(400); let all = waits.map(\.0).sorted(), r = whole.end()
         note(String(format: "viewer: finished without a crash: %d opened and %d passed quickly; longest wait %.0f ms, usual longest wait of a file %.0f ms, %d waits over 100 ms; memory %d MB", opened, fast, r.longest, all[all.count / 2], r.over, memory()))
+        for (what, l) in [("text files", waits.filter { !$0.1.hasSuffix(".csv") }.map(\.0)), ("tables", waits.filter { $0.1.hasSuffix(".csv") }.map(\.0)), ("quick changes", quick)] { note("viewer: longest waits, \(what): \(l.sorted(by: >).prefix(6).map { Int($0) }) ms") }
         note("viewer: slowest: \(waits.sorted { $0.0 > $1.0 }.prefix(5).map { "\($0.1) \(Int($0.0)) ms" })"); note("viewer: another file's text after quick changes: \(wrong.isEmpty ? "never" : "\(wrong)")")
     }
     /// What is wrong when the text on the screen is not the start of this file.
     private static func other(_ w: NSWindow, _ name: String) -> String? {
-        guard !name.hasSuffix(".rtf"), let t = text(w) else { return nil }; let start = String((contents[name] ?? "").prefix(200)); return t.string.hasPrefix(start) ? nil : "\(name) shows “\(t.string.prefix(30))”"
+        guard let t = text(w) else { return nil }; if name.hasSuffix(".csv") { return "\(name) still has a text over it: “\(t.string.prefix(30))”" }; if name.hasSuffix(".rtf") { return t.string.hasPrefix("Letter \(name.filter(\.isNumber))") || t.string.hasPrefix("{\\rtf") ? nil : "\(name) shows “\(t.string.prefix(30))”" }; let start = String((contents[name] ?? "").prefix(200)); return t.string.hasPrefix(start) ? nil : "\(name) shows “\(t.string.prefix(30))”"
+    }
+    private static func pictures(_ m: AppModel, _ w: NSWindow, _ root: String, _ picture: (NSWindow, String) -> Void) async {
+        w.setContentSize(NSSize(width: 1300, height: 860))
+        let asked = ProcessInfo.processInfo.environment["TIDYFILES_FILES"]?.split(separator: ",").map(String.init)
+        for n in asked ?? ["notes 1.txt", "notes 1.md", "letter 1.rtf", "list 1.json", "table 1.csv", "run 1.log", "code 1.swift"] + odd(root) + ["gone.txt"] { m.viewer = ViewerState(cards: [Card(FileInfo(path: join(root, n)), root: root)], at: 0); await wait(1500); picture(w, n.replacingOccurrences(of: " ", with: "-")); m.viewer = nil; await wait(400) }
+    }
+    /// Presses the keys as a person would, before and after a click in the text.
+    private static func keys(_ m: AppModel, _ w: NSWindow, _ files: [Card], _ note: (String) -> Void) async {
+        Speed.pdf("A made-up page", join(files[0].root, "page.pdf")); let text = files.filter { $0.ext == "txt" }, page = Card(FileInfo(path: join(files[0].root, "page.pdf")), root: files[0].root), cards = [text[4], text[5], page, text[3]]
+        w.makeKeyAndOrderFront(nil); await wait(800); note("keys: the window has the keys: \(w.isKeyWindow)")
+        func press(_ code: UInt16, _ s: String, _ flags: NSEvent.ModifierFlags = []) async { for t in [NSEvent.EventType.keyDown, .keyUp] { if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: (123...126).contains(code) ? flags.union([.function, .numericPad]) : flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: s, charactersIgnoringModifiers: s, isARepeat: false, keyCode: code) { NSApp.postEvent(e, atStart: false) } }; await wait(500) }
+        func click(_ v: NSView) async { let p = v.convert(NSPoint(x: v.visibleRect.midX, y: v.visibleRect.minY + 60), to: nil); for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { if let e = NSEvent.mouseEvent(with: t, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) } }; await wait(400) }
+        func at(_ s: String, _ want: Int?) { note("keys: \(m.viewer?.at == want ? "ok" : "WRONG, at \(m.viewer.map { "\($0.at)" } ?? "closed")"): \(s)") }
+        let right: UInt16 = 124, left: UInt16 = 123, down: UInt16 = 125, up: UInt16 = 126
+        m.viewer = ViewerState(cards: cards, at: 0); await wait(900); await press(right, "\u{F703}"); at("right arrow before a click", 1); await press(left, "\u{F702}"); at("left arrow before a click", 0)
+        if let t = Self.text(w) { await click(t); note("keys: the click went into the text: \(w.firstResponder === t)") } else { note("keys: NO TEXT TO CLICK") }
+        await press(down, "\u{F701}"); at("down arrow after a click", 1); await press(right, "\u{F703}"); at("on to a PDF", 2); await press(right, "\u{F703}"); at("past the PDF", 3); await press(up, "\u{F700}"); at("back to the PDF", 2); await press(left, "\u{F702}"); at("back to the text", 1)
+        if let t = Self.text(w) { await click(t); let was = t.string; await press(0, "a"); note("keys: a letter changes nothing: \(t.string == was)"); await press(0, "a", .command); note("keys: Command-A marks all: \(t.selectedRange().length == (t.string as NSString).length)"); at("still the same file", 1); await click(t); await press(right, "\u{F703}", .shift); note("keys: Shift and an arrow mark letters: \(t.selectedRange().length), the text has the keys: \(w.firstResponder === t)"); at("still the same file", 1) }
+        await press(49, " "); at("space closes after a click", nil)
+        m.viewer = ViewerState(cards: cards, at: 0); await wait(900); if let t = Self.text(w) { await click(t) }; await press(53, "\u{1B}"); at("Escape closes after a click", nil)
+        m.viewer = ViewerState(cards: [cards[0]], at: 0); await wait(900); if let t = Self.text(w) { await click(t) }; await press(49, " "); at("space closes a single file", nil)
+        m.viewer = ViewerState(cards: cards, at: 0); await wait(900); await press(49, " "); at("space closes before a click", nil)
     }
 
     // MARK: Made-up files
 
     private static var contents: [String: String] = [:]
+    /// The files that are hard to show: very long, not text, or of a kind that has to be read whole.
+    private static func odd(_ root: String) -> [String] {
+        let hindi = "बगीचे की केतली नदी के पास रखी है और खिड़की खुली है ", white = NSAttributedString(string: "White letters on black paper.\n", attributes: [.foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 14)]), black = NSAttributedString(string: "A heading\nand a line below it.\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 15)])
+        func rich(_ a: NSAttributedString, _ t: NSAttributedString.DocumentType, _ paper: NSColor = .white) -> Data { (try? a.data(from: NSRange(location: 0, length: a.length), documentAttributes: [.documentType: t, .backgroundColor: paper])) ?? Data() }
+        let files: [String: Data] = ["empty.txt": Data(), "not text.txt": Data((0..<3000).map { UInt8($0 % 256) }), "README": Data("A file without an ending.\nIts second line.\n".utf8), "settings.yaml": Data("garden: kettle\nlist:\n  - ladder\n".utf8),
+            "one line.json": Data(("{\"list\": [" + String(repeating: "{\"name\": \"kettle\", \"count\": 12}, ", count: 40_000) + "{}]}").utf8), "one line in Hindi.txt": Data(String(repeating: hindi, count: 3000).utf8), "long in Hindi.txt": Data(String(repeating: hindi + hindi + "\n", count: 8000).utf8), "very long.log": Data(String(repeating: "2026-01-02 10:00:00 [river] the kettle is on the ladder\n", count: 100_000).utf8),
+            "dark paper.rtf": rich(white, .rtf, .black), "page.odt": rich(black, .openDocument), "settings.plist": (try? PropertyListSerialization.data(fromPropertyList: ["garden": "kettle"], format: .binary, options: 0)) ?? Data(), "very long.rtf": Data((#"{\rtf1\ansi{\fonttbl\f0\fswiss Helvetica;}\f0\fs24 "# + String(repeating: #"The \b kettle\b0  is on the ladder.\par "#, count: 60_000) + "}").utf8)]
+        for (n, d) in files { try? d.write(to: URL(fileURLWithPath: join(root, n))) }; try? black.rtfdFileWrapper(from: NSRange(location: 0, length: black.length))?.write(to: URL(fileURLWithPath: join(root, "page.rtfd")), options: .atomic, originalContentsURL: nil)
+        return files.keys.sorted() + ["page.rtfd"]
+    }
     private static func make(_ root: String) -> [String] {
         let words = "garden kettle window ladder river pencil station blanket copper market signal bridge".split(separator: " ").map(String.init); var seed: UInt64 = 4
         func pick(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(n)) }

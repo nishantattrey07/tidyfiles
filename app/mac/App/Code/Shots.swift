@@ -29,7 +29,7 @@ import TidyEngine
         for (k, tab) in SettingsView.tabs.enumerated() { NotificationCenter.default.post(name: .init("TidySettingsTab"), object: tab); await wait(0.7); if let w = NSApp.windows.filter({ $0.isVisible && $0.styleMask.contains(.titled) && $0.identifier?.rawValue.contains("main") != true && $0.identifier?.rawValue.contains("rename") != true }).max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) { shoot(w, "2\(3 + k)-settings-\(tab)") } else { note("settings did not open"); break } }
     }
     private static func run(_ m: AppModel) async {
-        if ViewerCheck.on { m.welcome = false; await wait(1.2); await ViewerCheck.run(m, note: note, memory: memory); return } // does not come to the front, so it can run while the Mac is used
+        if ViewerCheck.on { m.welcome = false; await wait(1.2); await ViewerCheck.run(m, note: note, memory: memory, picture: shoot); return } // does not come to the front, so it can run while the Mac is used
         NSApp.activate(ignoringOtherApps: true); await wait(1.2); if let w = NSApp.windows.first(where: { $0.styleMask.contains(.titled) && $0.isVisible }) { w.setFrame(NSRect(x: 40, y: 60, width: 1240, height: 820), display: true) } else { note("the window did not open") }
         if Speed.on { await Speed.run(m, note: note, memory: memory); return }
         if ProcessInfo.processInfo.environment["TIDYFILES_ONLY"] == "settings" { m.welcome = false; await settings(); return }
