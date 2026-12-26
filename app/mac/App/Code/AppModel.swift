@@ -107,7 +107,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         voiceReady = Voice.ready(settings.speech); showPrivates(); if store.hasRetired { Task { await dropRetired() } }
         settings.memory.dropUnmarked(); bayes = Bayes(extra: settings.memory.papers); offers = settings.memory.offers(); ctx = settings.context(bayes)
         checkRules(); let fixed = mover.recoverAll(); runs = mover.list()
-        if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c) }
+        if let c = store.load([Card].self, "cards.json") { shelf = Shelf(c.map { var c = $0; if c.unread { c.readAt = 0 }; return c }) }
         // Before version 2, two jobs could disturb each other's readers: texts are missing, or belong to another file. Everything is read once more.
         if (settings.readers ?? 1) < 2 { shelf = Shelf(shelf.all.map { var c = $0; c.readAt = 0; return c }); saveCards(); settings.readers = 2 }
         // Kinds and senders in the saved list were found by older rules: they are found again from the saved text, without reading a file.
@@ -196,13 +196,21 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     static func needsNoReading(_ f: FileInfo) -> Bool { ["installer", "archive", "code", "font", "design", "other"].contains(f.group) || f.ext == "mobi" || f.ext == "azw3" }
     private actor Bag { var all: [Card]; init(_ c: [Card]) { all = c }; func add(_ c: Card) -> Int { all.append(c); return all.count } }
     private func took(_ f: FileInfo, _ r: Reading, desk d: Desk, turn: Int, total: Int) {
-        guard d.turn == turn else { return }; let c = blank(f, r, root: d.root); d.found[c.path] = c; shelf.put(c); unsaved = true; saveSometimes(); plan(d)
+        if r.unread { readLater() }; guard d.turn == turn else { return }; let c = blank(f, r, root: d.root); d.found[c.path] = c; shelf.put(c); unsaved = true; saveSometimes(); plan(d)
     }
     /// The card of a file that was read, before anything is decided about it.
     private func blank(_ f: FileInfo, _ r: Reading, root: String) -> Card {
-        var c = Card(f, root: root); c.keep(r); c.readAt = Date().timeIntervalSince1970
+        var c = Card(f, root: root); c.keep(r); c.readAt = r.unread ? 0 : Date().timeIntervalSince1970
         if settings.eventsForPhotos, c.group == "image", let day = c.takenDate { c.event = Events.at(day, c.takenTime) }
         return c
+    }
+    @ObservationIgnored private var later: Task<Void, Never>?; @ObservationIgnored private var pause = 60.0
+    /// A reader that did not start says nothing about the file. Such files are read again: after a minute, then less and less often.
+    private func readLater() {
+        guard later == nil else { return }
+        later = Task { try? await Task.sleep(for: .seconds(pause)); later = nil; pause = min(pause * 2, 3600)
+            for s in settings.sources where s.on { if s.auto { await arrive(s.path) }; if desks[s.path]?.found.values.contains(where: \.unread) == true { await lookAgain(s.path) } }
+            await indexAll(); if later == nil { pause = 60 } }
     }
     private func card(_ f: FileInfo, _ r: Reading, root: String) -> Card { var c = blank(f, r, root: root); c.label(c.suggest(ctx)); return c }
 
@@ -385,7 +393,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
     }
     /// Starts to get search by meaning ready, if it is on and not at work already.
     private func prepareSearch() { if settings.meaning, measuring == nil { measuring = Task(priority: .background) { await measure(); measuring = nil; prepared = nil } } }
-    private func keepRead(_ f: FileInfo, _ r: Reading, root: String, era: Int) { if era == readings, has(root), (shelf.known(f, root: root)?.readAt ?? 0) == 0 { shelf.put(blank(f, r, root: root)); unsaved = true } } // the open page may have read it first, and the model may have answered
+    private func keepRead(_ f: FileInfo, _ r: Reading, root: String, era: Int) { if r.unread { readLater() }; if era == readings, has(root), (shelf.known(f, root: root)?.readAt ?? 0) == 0 { shelf.put(blank(f, r, root: root)); unsaved = true } } // the open page may have read it first, and the model may have answered
     private func label(_ l: [Card]) async { guard !l.isEmpty, let made = try? await maker.decide(l, ctx, number, keep: false) else { return }; for c in l { if let s = made[c.path] { shelf.update(c.path, ifSame: DecisionInput(c)) { $0.label(s) } } } }
     /// Search by meaning gets ready last, and gently: after reading and the second look, resting twice as long as it works.
     private func measure() async {
@@ -506,7 +514,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
         if s.refused != nil { d.turnOver(); d.phase = .idle; await read(root); return }
         d.left = s.left; d.existing = s.folders; var slow: [FileInfo] = []
         let here = Set(s.files.map(\.path) + s.left.map { join(root, $0.name) }); for p in d.found.keys where !here.contains(p) { drop(d, p) } // one that is being saved stays for now
-        for f in s.files { if let c = d.found[f.path], c.size == f.size, abs(c.mtime - f.mtime) < 1 { continue }; if let c = shelf.known(f, root: root), c.readAt > 0 { d.found[f.path] = c } else if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = Date().timeIntervalSince1970; shelf.put(c); d.found[f.path] = c } else { slow.append(f) } }
+        for f in s.files { if let c = d.found[f.path], c.size == f.size, abs(c.mtime - f.mtime) < 1, !c.unread { continue }; if let c = shelf.known(f, root: root), c.readAt > 0 { d.found[f.path] = c } else if Self.needsNoReading(f) { var c = Card(f, root: root); c.readAt = Date().timeIntervalSince1970; shelf.put(c); d.found[f.path] = c } else { slow.append(f) } }
         if !slow.isEmpty { await pool.read(slow, each: { f, r in await self.took(f, r, desk: d, turn: turn, total: slow.count) }); await pool.rest() }
         let infos = Array(d.found.values).map(\.info), sets = await Task.detached { copies(infos, disk: disk) }.value, alike = await alikeNow(Array(d.found.values), anyShape: true); guard d.turn == turn, d.phase == .ready else { return }
         d.copySets = sets; d.alike = alike; plan(d, rush: true); await d.run?.value; guard d.turn == turn, d.phase == .ready else { return }; touch(); d.epoch = stamp; saveCards()
@@ -545,6 +553,7 @@ struct Arrived: Identifiable, Equatable { let id = UUID(); var path: String; var
             if held { while desk(root).phase == .sorting { try? await Task.sleep(for: .milliseconds(300)) }; guard settings.auto else { break }; if ((try? disk.stat(f.path)) ?? nil)?.inode != f.inode { continue } } // you sorted it yourself meanwhile
             var r = Reading(); if !Self.needsNoReading(f) { let b = Bag([]); await pool.read([f]) { _, x in _ = await b.add({ var c = Card(f, root: root); c.keep(x); return c }()) }; r = await b.all.first?.reading ?? r }
             guard has(root) else { break } // taken away while this file was read
+            if r.unread { joins(desk(root), card(f, r, root: root), []); readLater(); continue } // stays new
             var c = card(f, r, root: root); if c.group == "audio", voiceReady { c = await heard(c) }
             if settings.appleModel, modelState == .ready, !c.suggest(ctx).sure, c.sayable { c.says = await AppleModel.facts(c.text, name: c.name) ?? c.says; c.label(c.suggest(ctx)) }
             guard has(root) else { break }; baseline[root, default: []].insert(f.inode); shelf.put(c)
