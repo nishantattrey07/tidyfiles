@@ -5,9 +5,15 @@ import TidyEngine
 
 @main enum Start {
     static func main() {
+        if !Set(CommandLine.arguments).isDisjoint(with: ["--reader", "--read"]) { stayHidden() }
         if CommandLine.arguments.contains("--reader") { runReaderHelper() }
         if let i = CommandLine.arguments.firstIndex(of: "--read") { readAndPrint(Array(CommandLine.arguments[(i + 1)...])) }
         TidyFilesApp.main()
+    }
+    /// A reader is this same app, and macOS shows it in the Dock as soon as it opens a PDF. So before anything is opened, it says that it only works in the background.
+    private static func stayHidden() {
+        if let i = CFBundleGetInfoDictionary(CFBundleGetMainBundle()) as? NSMutableDictionary { i["LSBackgroundOnly"] = true; if Bundle.main.object(forInfoDictionaryKey: "LSBackgroundOnly") as? Bool == true { return } }
+        var me = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess)); TransformProcessType(&me, ProcessApplicationTransformState(kProcessTransformToBackgroundApplication)) // the slower way: the icon may show for a moment
     }
 }
 
