@@ -28,19 +28,17 @@ public final class GitReader: @unchecked Sendable {
     /// Exit codes in `ok` are answers. Everything else, too much text and too much time are not.
     func run(_ dir: String, _ args: [String], input: Data? = nil, env: [String: String] = [:], ok: Set<Int32> = [0]) -> (code: Int32, out: Data)? {
         if walls.bars(git: dir) { return nil }
-        let p = Process(), out = Pipe(), into = Pipe(); p.executableURL = URL(fileURLWithPath: path)
+        let p = Process(); p.executableURL = URL(fileURLWithPath: path)
         p.arguments = ["-C", dir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "maintenance.auto=false", "-c", "gc.auto=0"] + args
         var e = ["GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1", "LC_ALL": "C", "HOME": ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory(), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"]
-        e.merge(env) { $1 }; p.environment = e; p.standardOutput = out; p.standardError = FileHandle.nullDevice; p.standardInput = input == nil ? FileHandle.nullDevice : into
-        let ended = DispatchSemaphore(value: 0), read = DispatchSemaphore(value: 0); p.terminationHandler = { _ in ended.signal() }
-        do { try p.run() } catch { return nil }
-        final class Box: @unchecked Sendable { var data = Data(), over = false }
-        let box = Box(), most = most, h = out.fileHandleForReading
-        DispatchQueue.global(qos: .utility).async { while let d = try? h.read(upToCount: 1 << 16), !d.isEmpty { if box.data.count + d.count > most { box.over = true; p.terminate(); break }; box.data.append(d) }; read.signal() }
-        if let input { let w = into.fileHandleForWriting; DispatchQueue.global(qos: .utility).async { signal(SIGPIPE, SIG_IGN); try? w.write(contentsOf: input); try? w.close() } }
-        let end = DispatchTime.now() + limit
-        guard read.wait(timeout: end) == .success, ended.wait(timeout: end) == .success else { p.terminate(); if ended.wait(timeout: .now() + 1) != .success { kill(p.processIdentifier, SIGKILL) }; return nil }
-        return box.over || !ok.contains(p.terminationStatus) || p.terminationReason != .exit ? nil : (p.terminationStatus, box.data)
+        e.merge(env) { $1 }; p.environment = e
+        let ended = DispatchSemaphore(value: 0); p.terminationHandler = { _ in ended.signal() }
+        guard let (into, out) = try? startPiped(p, input: input != nil) else { return nil }; defer { out.shut() }
+        if let input, let into { DispatchQueue.global(qos: .utility).async { _ = into.write(input); into.shut() } }
+        let end = ContinuousClock.now + .seconds(limit); var data = Data(), over = false, whole = false
+        while let d = out.next(until: end) { if d.isEmpty { whole = true; break }; if data.count + d.count > most { over = true; p.terminate(); break }; data.append(d) }
+        guard whole || over, ended.wait(timeout: .now() + max(0, (end - .now) / .seconds(1))) == .success else { p.terminate(); if ended.wait(timeout: .now() + 1) != .success { kill(p.processIdentifier, SIGKILL) }; return nil }
+        return over || !ok.contains(p.terminationStatus) || p.terminationReason != .exit ? nil : (p.terminationStatus, data)
     }
     private func text(_ dir: String, _ args: [String], ok: Set<Int32> = [0]) -> String? { run(dir, args, ok: ok).map { String(decoding: $0.out, as: UTF8.self).trimmingCharacters(in: .newlines) } }
     private func split(_ d: Data) -> [String] { d.split(separator: 0).map { String(decoding: $0, as: UTF8.self) } }

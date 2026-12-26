@@ -77,4 +77,21 @@ final class ReadersTests: XCTestCase {
         await ReaderPool(URL(fileURLWithPath: "/made up/reader"), []).read(files(1)) { _, r in await b.add(r) }; try await pool("exit 1").read(files(1)) { _, r in await b.add(r) }
         let l = await b.all.map { r in var c = Card(FileInfo(path: "/made up/note.txt"), root: "/made up"); c.keep(r); return [r.unread, c.unread] }; XCTAssertEqual(l, [[true, true], [false, false]])
     }
+    func testGitWithNoRoomForMoreOpenFilesHasNoAnswer() async {
+        let g = GitReader(path: "/bin/cat")!; _ = Pipe(); var old = rlimit(); getrlimit(RLIMIT_NOFILE, &old); var low = old; low.rlim_cur = 128; var held: [Int32] = [], answers: [Bool] = []
+        do {
+            setrlimit(RLIMIT_NOFILE, &low); defer { held.forEach { close($0) }; setrlimit(RLIMIT_NOFILE, &old) }
+            for room in 0..<9 { while true { let f = open("/dev/null", O_RDONLY); if f < 0 { break }; held.append(f) }; for _ in 0..<room { if let f = held.popLast() { close(f) } }; answers.append(await Task.detached { g.run("/", [], input: Data("lamp".utf8), ok: [0, 1]) != nil }.value) }
+        }
+        XCTAssertEqual(answers.first, false); XCTAssertEqual(answers.last, true)
+    }
+    func testGitLeavesNoPipesOpen() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("git-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); addTeardownBlock { try? FileManager.default.removeItem(at: d) }
+        func program(_ n: String, _ s: String) throws -> GitReader { let p = d.appendingPathComponent(n).path; try "#!/bin/sh\n\(s)\n".write(toFile: p, atomically: true, encoding: .utf8); try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: p); return GitReader(path: p)! }
+        let good = try program("good", "cat"), slow = try program("slow", "exec sleep 30"), loud = try program("loud", "exec yes"), none = GitReader(path: "/made up/git")!; slow.limit = 0.2; loud.most = 1 << 17
+        let long = Data(repeating: 97, count: 300_000)
+        func ask(_ g: GitReader, _ n: Int, _ input: Data?) async -> (left: Int, answers: Int) { var a = 0; let l = await left { for _ in 0..<n { a += await Task.detached { g.run("/", [], input: input).map { $0.out == input ?? Data() } == true ? 1 : 0 }.value } }; return (l, a) }
+        let a = await ask(good, 20, long), b = await ask(good, 20, nil), c = await ask(slow, 4, nil), e = await ask(slow, 4, long), f = await ask(loud, 4, nil), g = await ask(none, 20, long)
+        XCTAssertEqual([a, b].map(\.answers), [20, 20]); XCTAssertEqual([c, e, f, g].map(\.answers), [0, 0, 0, 0]); XCTAssertEqual([a, b, c, e, f, g].map(\.left), [0, 0, 0, 0, 0, 0])
+    }
 }
