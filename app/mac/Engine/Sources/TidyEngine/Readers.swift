@@ -39,7 +39,7 @@ actor Helper {
     }
 }
 extension Reading {
-    static let noReader = "the reader did not start"
+    public static let noReader = "the reader did not start"
     /// True when the reader did not start. That says nothing about the file, so it is read again later.
     public var unread: Bool { problem == Reading.noReader }
 }

@@ -169,7 +169,7 @@ private func explain(_ x: FileLog, _ t: DecisionTrace) -> (String, String) {
         for s in a.reversed() where s.conf >= SURE && (s.was ?? 0) < SURE { let w = s.at == "words" && !(t.points.first { $0.kind == s.kind }.map { $0.words > 0 } ?? false) ? "name" : s.at; return (w, w) }
         return ("ending", "ending")
     }
-    if x.locked { return ("", "locked") }; if x.problem != nil { return ("", "damaged") }
+    if x.locked { return ("", "locked") }; if x.problem == Reading.noReader { return ("", "unread") }; if x.problem != nil { return ("", "damaged") }
     if x.group == "other" { return ("", "unknown") }
     if x.group != "image", x.letters <= 25 { return ("", "notext") }
     if let s = t.stages.first(where: { $0.at == "trained" }), s.note == "held" || s.conf < (s.was ?? 0) { return ("", "disagree") }
