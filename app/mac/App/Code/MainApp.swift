@@ -12,7 +12,8 @@ import TidyEngine
     }
     /// A reader is this same app, and macOS shows it in the Dock as soon as it opens a PDF. So before anything is opened, it says that it only works in the background.
     private static func stayHidden() {
-        if let i = CFBundleGetInfoDictionary(CFBundleGetMainBundle()) as? NSMutableDictionary { i["LSBackgroundOnly"] = true; if Bundle.main.object(forInfoDictionaryKey: "LSBackgroundOnly") as? Bool == true { return } }
+        // Apple does not promise that this list can be changed, and changing one that can't be would stop the reader. So only the kind that surely can.
+        if let i = CFBundleGetInfoDictionary(CFBundleGetMainBundle()) as AnyObject?, NSStringFromClass(object_getClass(i)!) == "__NSDictionaryM", let l = i as? NSMutableDictionary { l["LSBackgroundOnly"] = true; return }
         var me = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess)); TransformProcessType(&me, ProcessApplicationTransformState(kProcessTransformToBackgroundApplication)) // the slower way: the icon may show for a moment
     }
 }
