@@ -32,4 +32,49 @@ final class ReadersTests: XCTestCase {
         let right = await t.right, problems = await t.problems
         XCTAssertEqual(right, 6); XCTAssertEqual(problems.sorted(), ["it took too long to read", "the reader stopped, so it may be damaged"])
     }
+
+    // MARK: Open files
+
+    /// How many pipes this process has open.
+    private static func pipes() -> Int { (Int32(0)..<4096).filter { var s = stat(); return fstat($0, &s) == 0 && s.st_mode & S_IFMT == S_IFIFO }.count }
+    /// Runs the jobs and says how many pipes are open more than before. A program that has just ended gets a moment.
+    private func left(after jobs: () async throws -> Void) async rethrows -> Int {
+        let before = Self.pipes(); try await jobs()
+        for _ in 0..<40 { if Self.pipes() <= before { break }; try? await Task.sleep(for: .milliseconds(50)) }
+        return Self.pipes() - before
+    }
+    func testPipesAreClosedAfterEveryWayOut() async throws {
+        let many = try pool(), l = files(320), t = Tally()
+        let jobs = await left { for _ in 0..<30 { await many.read(files(2)) { _, _ in }; await many.rest() } }
+        let restarts = await left { await many.read(l) { await t.add($0, $1) }; await many.rest() }; let right = await t.right
+        let dying = try pool("exit 1"), dead = await left { for _ in 0..<5 { await dying.read(files(4)) { _, _ in }; await dying.rest() } }
+        let slow = try pool("exec sleep 30", limit: 0.2), late = await left { for _ in 0..<3 { await slow.read(files(2)) { _, _ in }; await slow.rest() } }
+        let none = ReaderPool(URL(fileURLWithPath: "/made up/reader"), []), failed = await left { for _ in 0..<20 { await none.read(files(2)) { _, _ in }; await none.rest() } }
+        let stopped = await left { for _ in 0..<10 { let job = Task { await many.read(l) { _, _ in } }; try? await Task.sleep(for: .milliseconds(20)); job.cancel(); await job.value; await many.rest() } }
+        let dropped = try await left { for _ in 0..<10 { let p = try pool(); await p.read(files(2)) { _, _ in } } }
+        XCTAssertEqual(jobs, 0, "many jobs"); XCTAssertEqual(restarts, 0, "a fresh start after 150 files"); XCTAssertEqual(right, 320); XCTAssertEqual(dead, 0, "a reader that dies"); XCTAssertEqual(late, 0, "too slow"); XCTAssertEqual(failed, 0, "a start that fails"); XCTAssertEqual(stopped, 0, "cancelled"); XCTAssertEqual(dropped, 0, "never told to rest")
+    }
+    /// With no room for another open file, a reader can't start. The app goes on, says so, and reads the file when there is room.
+    func testNoRoomForMoreOpenFilesIsNotTheEnd() async throws {
+        let p = try pool(); await p.read(files(1)) { _, _ in }; await p.rest(); _ = Pipe() // the first pipe of Foundation raises the limit: that comes before it is lowered
+        var old = rlimit(); getrlimit(RLIMIT_NOFILE, &old); var low = old; low.rlim_cur = 128; var held: [Int32] = []
+        func fill() { while true { let f = open("/dev/null", O_RDONLY); if f < 0 { break }; held.append(f) } }
+        var said: [Int: [String]] = [:], after: [Int: Int] = [:], kept = true
+        do {
+            setrlimit(RLIMIT_NOFILE, &low); defer { held.forEach { close($0) }; setrlimit(RLIMIT_NOFILE, &old) }
+            for room in 0..<9 {
+                fill(); for _ in 0..<room { if let f = held.popLast() { close(f) } }
+                let t = Tally(); await p.read(files(1)) { await t.add($0, $1) }; await p.rest(); let wrong = await t.wrong; said[room] = await t.problems + (wrong > 0 ? ["wrong"] : [])
+                held.forEach { close($0) }; held = []; let u = Tally(); await p.read(files(2)) { await u.add($0, $1) }; await p.rest(); after[room] = await u.right
+                var now = rlimit(); getrlimit(RLIMIT_NOFILE, &now); if now.rlim_cur != 128 { kept = false }
+            }
+        }
+        XCTAssertTrue(kept, "the limit was not low"); for room in 0..<9 { XCTAssertTrue([[], ["the reader did not start"]].contains(said[room]), "\(room) free: \(said[room] ?? [])"); XCTAssertEqual(after[room], 2, "\(room) free") }
+        XCTAssertEqual(said[0], ["the reader did not start"]); XCTAssertEqual(said[8], [])
+    }
+    func testAFileIsUnreadOnlyWhenTheReaderDidNotStart() async throws {
+        actor Bag { var all: [Reading] = []; func add(_ r: Reading) { all.append(r) } }; let b = Bag()
+        await ReaderPool(URL(fileURLWithPath: "/made up/reader"), []).read(files(1)) { _, r in await b.add(r) }; try await pool("exit 1").read(files(1)) { _, r in await b.add(r) }
+        let l = await b.all.map { r in var c = Card(FileInfo(path: "/made up/note.txt"), root: "/made up"); c.keep(r); return [r.unread, c.unread] }; XCTAssertEqual(l, [[true, true], [false, false]])
+    }
 }

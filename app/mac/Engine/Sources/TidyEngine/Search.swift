@@ -13,6 +13,8 @@ public struct Card: Codable, Hashable, Identifiable, Sendable {
         text = String(r.text.prefix(20000)); ownTitle = r.title; pages = r.pages; how = r.how; takenDate = r.takenDate; takenTime = r.takenTime; locked = r.locked; problem = r.problem; sawAbout = r.about; labels = r.labels; photoGroup = r.photoGroup; segments = r.segments; duration = r.duration; look = r.look; camera = r.camera; place = r.place
         about = r.about ?? (r.labels.isEmpty ? nil : r.labels.joined(separator: ", "))
     }
+    /// The reader did not start, so the file is still to be read.
+    public var unread: Bool { problem == Reading.noReader }
     public var reading: Reading {
         var r = Reading(); r.text = text; r.title = ownTitle; r.pages = pages; r.how = how; r.takenDate = takenDate; r.takenTime = takenTime; r.locked = locked; r.problem = problem; r.about = event ?? sawAbout; r.labels = labels; r.photoGroup = photoGroup; r.segments = segments; r.duration = duration; r.look = look; r.camera = camera; r.place = place; return r
     }

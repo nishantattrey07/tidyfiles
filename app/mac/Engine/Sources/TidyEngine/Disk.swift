@@ -220,4 +220,4 @@ public func realPath(_ p: String) -> String? { guard let r = realpath(p, nil) el
 #if !canImport(Darwin)
 @_silgen_name("renameat2") private func renameNoReplace(_ a: Int32, _ from: UnsafePointer<CChar>, _ b: Int32, _ to: UnsafePointer<CChar>, _ flags: UInt32) -> Int32
 #endif
-@inline(__always) private func sysWrite(_ fd: Int32, _ p: UnsafeRawPointer, _ n: Int) -> Int { write(fd, p, n) }
+@inline(__always) func sysWrite(_ fd: Int32, _ p: UnsafeRawPointer, _ n: Int) -> Int { write(fd, p, n) }
