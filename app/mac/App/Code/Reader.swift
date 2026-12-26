@@ -176,11 +176,12 @@ enum Hindi {
         let k = min(1, 2000 / CGFloat(max(img.width, img.height, 1))), w = Int(CGFloat(img.width) * k), h = Int(CGFloat(img.height) * k); guard w > 20, h > 20 else { return nil }
         var g = [UInt8](repeating: 255, count: w * h)
         guard g.withUnsafeMutableBytes({ p -> Bool in guard let c = CGContext(data: p.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }; c.interpolationQuality = .high; c.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h)); return true }) else { return nil }
-        let q = Process(), i = Pipe(), o = Pipe(); q.executableURL = program; q.arguments = ["stdin", "stdout", "--tessdata-dir", data, "-l", "hin", "--psm", "3", "-c", "tessedit_create_tsv=1", "-c", "tessedit_create_txt=0"]; q.standardInput = i; q.standardOutput = o; q.standardError = FileHandle.nullDevice
-        do { try q.run() } catch { return nil }
-        let pic = Data("P5\n\(w) \(h)\n255\n".utf8) + Data(g); DispatchQueue.global().async { try? i.fileHandleForWriting.write(contentsOf: pic); try? i.fileHandleForWriting.close() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 20) { if q.isRunning { q.terminate() } }
-        let d = o.fileHandleForReading.readDataToEndOfFile(); q.waitUntilExit(); return q.terminationStatus == 0 ? wordsFromTSV(String(decoding: d, as: UTF8.self), width: w, height: h) : nil
+        let q = Process(); q.executableURL = program; q.arguments = ["stdin", "stdout", "--tessdata-dir", data, "-l", "hin", "--psm", "3", "-c", "tessedit_create_tsv=1", "-c", "tessedit_create_txt=0"]
+        guard let (into, out) = try? startPiped(q, input: true) else { return nil }; defer { out.shut() }
+        let pic = Data("P5\n\(w) \(h)\n255\n".utf8) + Data(g); DispatchQueue.global().async { _ = into?.write(pic); into?.shut() }
+        let end = ContinuousClock.now + .seconds(20); var d = Data(), whole = false
+        while let x = out.next(until: end) { if x.isEmpty { whole = true; break }; d.append(x) }
+        if !whole { q.terminate() }; q.waitUntilExit(); return q.terminationStatus == 0 ? wordsFromTSV(String(decoding: d, as: UTF8.self), width: w, height: h) : nil
     }
 }
 
